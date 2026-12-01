@@ -1,15 +1,14 @@
+import BaseLayout from "@/components/layouts/base";
 import { ReactNode } from "react";
 import { Toaster } from "sonner";
-import { getTheme } from "../_components/settings";
 
+// BaseLayout renders <html> and <body> (with the user's theme), like every other route group's layout.
 const Layout = async ({ children }: { children: ReactNode }) => {
-  const theme = await getTheme();
-
   return (
-    <div className={`theme-${theme} min-h-dvh`}>
+    <BaseLayout>
       {children}
       <Toaster />
-    </div>
+    </BaseLayout>
   );
 };
 

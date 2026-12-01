@@ -414,7 +414,11 @@ export const ModelName = {
   EntryWatchProvider: 'EntryWatchProvider',
   Collection: 'Collection',
   Entry: 'Entry',
-  UserForgotPassword: 'UserForgotPassword'
+  UserForgotPassword: 'UserForgotPassword',
+  OAuthClient: 'OAuthClient',
+  OAuthAuthorizationCode: 'OAuthAuthorizationCode',
+  OAuthToken: 'OAuthToken',
+  OAuthEmbedTicket: 'OAuthEmbedTicket'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -430,7 +434,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSetting" | "userActivity" | "userFollow" | "userEntry" | "userList" | "userListEntry" | "userListChallengeTimed" | "userListPoll" | "userListPollVote" | "session" | "company" | "country" | "language" | "person" | "genre" | "watchProvider" | "department" | "job" | "entryProductionCompany" | "entryProductionCountry" | "entrySpokenLanguage" | "entryAlternativeTitle" | "entryTranslation" | "entryCast" | "entryCrew" | "entryGenre" | "entryWatchProvider" | "collection" | "entry" | "userForgotPassword"
+    modelProps: "user" | "userSetting" | "userActivity" | "userFollow" | "userEntry" | "userList" | "userListEntry" | "userListChallengeTimed" | "userListPoll" | "userListPollVote" | "session" | "company" | "country" | "language" | "person" | "genre" | "watchProvider" | "department" | "job" | "entryProductionCompany" | "entryProductionCountry" | "entrySpokenLanguage" | "entryAlternativeTitle" | "entryTranslation" | "entryCast" | "entryCrew" | "entryGenre" | "entryWatchProvider" | "collection" | "entry" | "userForgotPassword" | "oAuthClient" | "oAuthAuthorizationCode" | "oAuthToken" | "oAuthEmbedTicket"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2480,6 +2484,270 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    OAuthClient: {
+      payload: Prisma.$OAuthClientPayload<ExtArgs>
+      fields: Prisma.OAuthClientFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OAuthClientFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OAuthClientFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        findFirst: {
+          args: Prisma.OAuthClientFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OAuthClientFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        findMany: {
+          args: Prisma.OAuthClientFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>[]
+        }
+        create: {
+          args: Prisma.OAuthClientCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        createMany: {
+          args: Prisma.OAuthClientCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.OAuthClientDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        update: {
+          args: Prisma.OAuthClientUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        deleteMany: {
+          args: Prisma.OAuthClientDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OAuthClientUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.OAuthClientUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthClientPayload>
+        }
+        aggregate: {
+          args: Prisma.OAuthClientAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOAuthClient>
+        }
+        groupBy: {
+          args: Prisma.OAuthClientGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthClientGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OAuthClientCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthClientCountAggregateOutputType> | number
+        }
+      }
+    }
+    OAuthAuthorizationCode: {
+      payload: Prisma.$OAuthAuthorizationCodePayload<ExtArgs>
+      fields: Prisma.OAuthAuthorizationCodeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OAuthAuthorizationCodeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OAuthAuthorizationCodeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        findFirst: {
+          args: Prisma.OAuthAuthorizationCodeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OAuthAuthorizationCodeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        findMany: {
+          args: Prisma.OAuthAuthorizationCodeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>[]
+        }
+        create: {
+          args: Prisma.OAuthAuthorizationCodeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        createMany: {
+          args: Prisma.OAuthAuthorizationCodeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.OAuthAuthorizationCodeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        update: {
+          args: Prisma.OAuthAuthorizationCodeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        deleteMany: {
+          args: Prisma.OAuthAuthorizationCodeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OAuthAuthorizationCodeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.OAuthAuthorizationCodeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthAuthorizationCodePayload>
+        }
+        aggregate: {
+          args: Prisma.OAuthAuthorizationCodeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOAuthAuthorizationCode>
+        }
+        groupBy: {
+          args: Prisma.OAuthAuthorizationCodeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthAuthorizationCodeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OAuthAuthorizationCodeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthAuthorizationCodeCountAggregateOutputType> | number
+        }
+      }
+    }
+    OAuthToken: {
+      payload: Prisma.$OAuthTokenPayload<ExtArgs>
+      fields: Prisma.OAuthTokenFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OAuthTokenFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OAuthTokenFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        findFirst: {
+          args: Prisma.OAuthTokenFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OAuthTokenFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        findMany: {
+          args: Prisma.OAuthTokenFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>[]
+        }
+        create: {
+          args: Prisma.OAuthTokenCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        createMany: {
+          args: Prisma.OAuthTokenCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.OAuthTokenDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        update: {
+          args: Prisma.OAuthTokenUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        deleteMany: {
+          args: Prisma.OAuthTokenDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OAuthTokenUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.OAuthTokenUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthTokenPayload>
+        }
+        aggregate: {
+          args: Prisma.OAuthTokenAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOAuthToken>
+        }
+        groupBy: {
+          args: Prisma.OAuthTokenGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthTokenGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OAuthTokenCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthTokenCountAggregateOutputType> | number
+        }
+      }
+    }
+    OAuthEmbedTicket: {
+      payload: Prisma.$OAuthEmbedTicketPayload<ExtArgs>
+      fields: Prisma.OAuthEmbedTicketFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OAuthEmbedTicketFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OAuthEmbedTicketFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        findFirst: {
+          args: Prisma.OAuthEmbedTicketFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OAuthEmbedTicketFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        findMany: {
+          args: Prisma.OAuthEmbedTicketFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>[]
+        }
+        create: {
+          args: Prisma.OAuthEmbedTicketCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        createMany: {
+          args: Prisma.OAuthEmbedTicketCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.OAuthEmbedTicketDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        update: {
+          args: Prisma.OAuthEmbedTicketUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        deleteMany: {
+          args: Prisma.OAuthEmbedTicketDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OAuthEmbedTicketUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.OAuthEmbedTicketUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OAuthEmbedTicketPayload>
+        }
+        aggregate: {
+          args: Prisma.OAuthEmbedTicketAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOAuthEmbedTicket>
+        }
+        groupBy: {
+          args: Prisma.OAuthEmbedTicketGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthEmbedTicketGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OAuthEmbedTicketCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OAuthEmbedTicketCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2919,6 +3187,67 @@ export const UserForgotPasswordScalarFieldEnum = {
 export type UserForgotPasswordScalarFieldEnum = (typeof UserForgotPasswordScalarFieldEnum)[keyof typeof UserForgotPasswordScalarFieldEnum]
 
 
+export const OAuthClientScalarFieldEnum = {
+  id: 'id',
+  clientId: 'clientId',
+  clientSecretHash: 'clientSecretHash',
+  name: 'name',
+  redirectUris: 'redirectUris',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OAuthClientScalarFieldEnum = (typeof OAuthClientScalarFieldEnum)[keyof typeof OAuthClientScalarFieldEnum]
+
+
+export const OAuthAuthorizationCodeScalarFieldEnum = {
+  id: 'id',
+  codeHash: 'codeHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  redirectUri: 'redirectUri',
+  scope: 'scope',
+  codeChallenge: 'codeChallenge',
+  codeChallengeMethod: 'codeChallengeMethod',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthAuthorizationCodeScalarFieldEnum = (typeof OAuthAuthorizationCodeScalarFieldEnum)[keyof typeof OAuthAuthorizationCodeScalarFieldEnum]
+
+
+export const OAuthTokenScalarFieldEnum = {
+  id: 'id',
+  accessTokenHash: 'accessTokenHash',
+  refreshTokenHash: 'refreshTokenHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  scope: 'scope',
+  accessExpiresAt: 'accessExpiresAt',
+  refreshExpiresAt: 'refreshExpiresAt',
+  revokedAt: 'revokedAt',
+  lastUsedAt: 'lastUsedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthTokenScalarFieldEnum = (typeof OAuthTokenScalarFieldEnum)[keyof typeof OAuthTokenScalarFieldEnum]
+
+
+export const OAuthEmbedTicketScalarFieldEnum = {
+  id: 'id',
+  ticketHash: 'ticketHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthEmbedTicketScalarFieldEnum = (typeof OAuthEmbedTicketScalarFieldEnum)[keyof typeof OAuthEmbedTicketScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3115,6 +3444,43 @@ export const UserForgotPasswordOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserForgotPasswordOrderByRelevanceFieldEnum = (typeof UserForgotPasswordOrderByRelevanceFieldEnum)[keyof typeof UserForgotPasswordOrderByRelevanceFieldEnum]
+
+
+export const OAuthClientOrderByRelevanceFieldEnum = {
+  clientId: 'clientId',
+  clientSecretHash: 'clientSecretHash',
+  name: 'name',
+  redirectUris: 'redirectUris'
+} as const
+
+export type OAuthClientOrderByRelevanceFieldEnum = (typeof OAuthClientOrderByRelevanceFieldEnum)[keyof typeof OAuthClientOrderByRelevanceFieldEnum]
+
+
+export const OAuthAuthorizationCodeOrderByRelevanceFieldEnum = {
+  codeHash: 'codeHash',
+  redirectUri: 'redirectUri',
+  scope: 'scope',
+  codeChallenge: 'codeChallenge',
+  codeChallengeMethod: 'codeChallengeMethod'
+} as const
+
+export type OAuthAuthorizationCodeOrderByRelevanceFieldEnum = (typeof OAuthAuthorizationCodeOrderByRelevanceFieldEnum)[keyof typeof OAuthAuthorizationCodeOrderByRelevanceFieldEnum]
+
+
+export const OAuthTokenOrderByRelevanceFieldEnum = {
+  accessTokenHash: 'accessTokenHash',
+  refreshTokenHash: 'refreshTokenHash',
+  scope: 'scope'
+} as const
+
+export type OAuthTokenOrderByRelevanceFieldEnum = (typeof OAuthTokenOrderByRelevanceFieldEnum)[keyof typeof OAuthTokenOrderByRelevanceFieldEnum]
+
+
+export const OAuthEmbedTicketOrderByRelevanceFieldEnum = {
+  ticketHash: 'ticketHash'
+} as const
+
+export type OAuthEmbedTicketOrderByRelevanceFieldEnum = (typeof OAuthEmbedTicketOrderByRelevanceFieldEnum)[keyof typeof OAuthEmbedTicketOrderByRelevanceFieldEnum]
 
 
 
@@ -3339,6 +3705,10 @@ export type GlobalOmitConfig = {
   collection?: Prisma.CollectionOmit
   entry?: Prisma.EntryOmit
   userForgotPassword?: Prisma.UserForgotPasswordOmit
+  oAuthClient?: Prisma.OAuthClientOmit
+  oAuthAuthorizationCode?: Prisma.OAuthAuthorizationCodeOmit
+  oAuthToken?: Prisma.OAuthTokenOmit
+  oAuthEmbedTicket?: Prisma.OAuthEmbedTicketOmit
 }
 
 /* Types for Logging */

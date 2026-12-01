@@ -69,6 +69,10 @@ model User {
   lists           UserList[]
   votes           UserListPollVote[]
   settings        UserSetting[]
+
+  oauthCodes        OAuthAuthorizationCode[]
+  oauthTokens       OAuthToken[]
+  oauthEmbedTickets OAuthEmbedTicket[]
 }
 
 model UserSetting {
@@ -510,4 +514,69 @@ model UserForgotPassword {
   used      Boolean
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+}
+
+// OAuth2: apps that connect to a Medialog account (see "Connecting apps" in the README).
+model OAuthClient {
+  id               Int    @id @default(autoincrement()) @db.UnsignedInt
+  clientId         String @unique @db.VarChar(64)
+  clientSecretHash String @db.VarChar(64)
+  name             String
+  // Newline separated; a redirect_uri must match one of these exactly.
+  redirectUris     String @db.Text
+
+  codes        OAuthAuthorizationCode[]
+  tokens       OAuthToken[]
+  embedTickets OAuthEmbedTicket[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model OAuthAuthorizationCode {
+  id                  Int         @id @default(autoincrement()) @db.UnsignedInt
+  codeHash            String      @unique @db.VarChar(64)
+  clientId            Int         @db.UnsignedInt
+  client              OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId              Int         @db.UnsignedInt
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri         String      @db.Text
+  scope               String
+  codeChallenge       String?     @db.VarChar(128)
+  codeChallengeMethod String?     @db.VarChar(16)
+  expiresAt           DateTime
+  usedAt              DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+model OAuthToken {
+  id               Int         @id @default(autoincrement()) @db.UnsignedInt
+  accessTokenHash  String      @unique @db.VarChar(64)
+  refreshTokenHash String      @unique @db.VarChar(64)
+  clientId         Int         @db.UnsignedInt
+  client           OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId           Int         @db.UnsignedInt
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope            String
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+model OAuthEmbedTicket {
+  id          Int         @id @default(autoincrement()) @db.UnsignedInt
+  ticketHash  String      @unique @db.VarChar(64)
+  clientId    Int         @db.UnsignedInt
+  client      OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId      Int         @db.UnsignedInt
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userEntryId Int         @db.UnsignedInt
+  expiresAt   DateTime
+  usedAt      DateTime?
+
+  createdAt DateTime @default(now())
 }

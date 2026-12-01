@@ -15,6 +15,13 @@ import { useQueryClient } from '@tanstack/react-query';
 
 export const api = createTRPCReact<AppRouter>();
 
+// Embedded views (/embed/*) live in another site's iframe, where Medialog's cookie isn't sent: they hand their
+// short embed session token here and every tRPC call carries it as a Bearer token instead.
+let authToken: string | null = null;
+export const setTRPCAuthToken = (token: string | null) => {
+  authToken = token;
+};
+
 /**
  * Inference helper for inputs.
  *
@@ -51,6 +58,7 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
             headers() {
               const headers = new Headers();
               headers.set('x-trpc-source', 'react-no-stream');
+              if (authToken) headers.set('authorization', `Bearer ${authToken}`);
               return headers;
             },
           }),
@@ -60,6 +68,7 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
             headers() {
               const headers = new Headers();
               headers.set('x-trpc-source', 'react-stream');
+              if (authToken) headers.set('authorization', `Bearer ${authToken}`);
               return headers;
             },
           }),

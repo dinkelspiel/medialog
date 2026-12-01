@@ -316,6 +316,9 @@ export type UserWhereInput = {
   lists?: Prisma.UserListListRelationFilter
   votes?: Prisma.UserListPollVoteListRelationFilter
   settings?: Prisma.UserSettingListRelationFilter
+  oauthCodes?: Prisma.OAuthAuthorizationCodeListRelationFilter
+  oauthTokens?: Prisma.OAuthTokenListRelationFilter
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -345,6 +348,9 @@ export type UserOrderByWithRelationInput = {
   lists?: Prisma.UserListOrderByRelationAggregateInput
   votes?: Prisma.UserListPollVoteOrderByRelationAggregateInput
   settings?: Prisma.UserSettingOrderByRelationAggregateInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeOrderByRelationAggregateInput
+  oauthTokens?: Prisma.OAuthTokenOrderByRelationAggregateInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketOrderByRelationAggregateInput
   _relevance?: Prisma.UserOrderByRelevanceInput
 }
 
@@ -378,6 +384,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   lists?: Prisma.UserListListRelationFilter
   votes?: Prisma.UserListPollVoteListRelationFilter
   settings?: Prisma.UserSettingListRelationFilter
+  oauthCodes?: Prisma.OAuthAuthorizationCodeListRelationFilter
+  oauthTokens?: Prisma.OAuthTokenListRelationFilter
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketListRelationFilter
 }, "id" | "username" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -446,6 +455,9 @@ export type UserCreateInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -473,6 +485,9 @@ export type UserUncheckedCreateInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -499,6 +514,9 @@ export type UserUpdateInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -526,6 +544,9 @@ export type UserUncheckedUpdateInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -927,6 +948,48 @@ export type UserUpdateOneRequiredWithoutForgotPasswordsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutForgotPasswordsInput, Prisma.UserUpdateWithoutForgotPasswordsInput>, Prisma.UserUncheckedUpdateWithoutForgotPasswordsInput>
 }
 
+export type UserCreateNestedOneWithoutOauthCodesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthCodesInput, Prisma.UserUncheckedCreateWithoutOauthCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthCodesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutOauthCodesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthCodesInput, Prisma.UserUncheckedCreateWithoutOauthCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthCodesInput
+  upsert?: Prisma.UserUpsertWithoutOauthCodesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOauthCodesInput, Prisma.UserUpdateWithoutOauthCodesInput>, Prisma.UserUncheckedUpdateWithoutOauthCodesInput>
+}
+
+export type UserCreateNestedOneWithoutOauthTokensInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthTokensInput, Prisma.UserUncheckedCreateWithoutOauthTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutOauthTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthTokensInput, Prisma.UserUncheckedCreateWithoutOauthTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthTokensInput
+  upsert?: Prisma.UserUpsertWithoutOauthTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOauthTokensInput, Prisma.UserUpdateWithoutOauthTokensInput>, Prisma.UserUncheckedUpdateWithoutOauthTokensInput>
+}
+
+export type UserCreateNestedOneWithoutOauthEmbedTicketsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedCreateWithoutOauthEmbedTicketsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthEmbedTicketsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutOauthEmbedTicketsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedCreateWithoutOauthEmbedTicketsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthEmbedTicketsInput
+  upsert?: Prisma.UserUpsertWithoutOauthEmbedTicketsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOauthEmbedTicketsInput, Prisma.UserUpdateWithoutOauthEmbedTicketsInput>, Prisma.UserUncheckedUpdateWithoutOauthEmbedTicketsInput>
+}
+
 export type UserCreateWithoutInviteesInput = {
   username: string
   email: string
@@ -950,6 +1013,9 @@ export type UserCreateWithoutInviteesInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInviteesInput = {
@@ -976,6 +1042,9 @@ export type UserUncheckedCreateWithoutInviteesInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInviteesInput = {
@@ -1006,6 +1075,9 @@ export type UserCreateWithoutInvitedByInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInvitedByInput = {
@@ -1032,6 +1104,9 @@ export type UserUncheckedCreateWithoutInvitedByInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInvitedByInput = {
@@ -1078,6 +1153,9 @@ export type UserUpdateWithoutInviteesInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInviteesInput = {
@@ -1104,6 +1182,9 @@ export type UserUncheckedUpdateWithoutInviteesInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithWhereUniqueWithoutInvitedByInput = {
@@ -1165,6 +1246,9 @@ export type UserCreateWithoutSettingsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSettingsInput = {
@@ -1191,6 +1275,9 @@ export type UserUncheckedCreateWithoutSettingsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSettingsInput = {
@@ -1232,6 +1319,9 @@ export type UserUpdateWithoutSettingsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSettingsInput = {
@@ -1258,6 +1348,9 @@ export type UserUncheckedUpdateWithoutSettingsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutActivityInput = {
@@ -1283,6 +1376,9 @@ export type UserCreateWithoutActivityInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutActivityInput = {
@@ -1309,6 +1405,9 @@ export type UserUncheckedCreateWithoutActivityInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutActivityInput = {
@@ -1350,6 +1449,9 @@ export type UserUpdateWithoutActivityInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActivityInput = {
@@ -1376,6 +1478,9 @@ export type UserUncheckedUpdateWithoutActivityInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFollowingInput = {
@@ -1401,6 +1506,9 @@ export type UserCreateWithoutFollowingInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowingInput = {
@@ -1427,6 +1535,9 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowingInput = {
@@ -1457,6 +1568,9 @@ export type UserCreateWithoutFollowersInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowersInput = {
@@ -1483,6 +1597,9 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowersInput = {
@@ -1524,6 +1641,9 @@ export type UserUpdateWithoutFollowingInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowingInput = {
@@ -1550,6 +1670,9 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutFollowersInput = {
@@ -1586,6 +1709,9 @@ export type UserUpdateWithoutFollowersInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowersInput = {
@@ -1612,6 +1738,9 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserEntriesInput = {
@@ -1637,6 +1766,9 @@ export type UserCreateWithoutUserEntriesInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserEntriesInput = {
@@ -1663,6 +1795,9 @@ export type UserUncheckedCreateWithoutUserEntriesInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserEntriesInput = {
@@ -1704,6 +1839,9 @@ export type UserUpdateWithoutUserEntriesInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserEntriesInput = {
@@ -1730,6 +1868,9 @@ export type UserUncheckedUpdateWithoutUserEntriesInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutListsInput = {
@@ -1755,6 +1896,9 @@ export type UserCreateWithoutListsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutListsInput = {
@@ -1781,6 +1925,9 @@ export type UserUncheckedCreateWithoutListsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutListsInput = {
@@ -1822,6 +1969,9 @@ export type UserUpdateWithoutListsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutListsInput = {
@@ -1848,6 +1998,9 @@ export type UserUncheckedUpdateWithoutListsInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVotesInput = {
@@ -1873,6 +2026,9 @@ export type UserCreateWithoutVotesInput = {
   forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVotesInput = {
@@ -1899,6 +2055,9 @@ export type UserUncheckedCreateWithoutVotesInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVotesInput = {
@@ -1940,6 +2099,9 @@ export type UserUpdateWithoutVotesInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVotesInput = {
@@ -1966,6 +2128,9 @@ export type UserUncheckedUpdateWithoutVotesInput = {
   forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -1991,6 +2156,9 @@ export type UserCreateWithoutSessionsInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -2017,6 +2185,9 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -2058,6 +2229,9 @@ export type UserUpdateWithoutSessionsInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -2084,6 +2258,9 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutShowMediaMetaInInput = {
@@ -2109,6 +2286,9 @@ export type UserCreateWithoutShowMediaMetaInInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutShowMediaMetaInInput = {
@@ -2135,6 +2315,9 @@ export type UserUncheckedCreateWithoutShowMediaMetaInInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutShowMediaMetaInInput = {
@@ -2186,6 +2369,9 @@ export type UserCreateWithoutForgotPasswordsInput = {
   lists?: Prisma.UserListCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutForgotPasswordsInput = {
@@ -2212,6 +2398,9 @@ export type UserUncheckedCreateWithoutForgotPasswordsInput = {
   lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
   votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
   settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutForgotPasswordsInput = {
@@ -2253,6 +2442,9 @@ export type UserUpdateWithoutForgotPasswordsInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutForgotPasswordsInput = {
@@ -2279,6 +2471,399 @@ export type UserUncheckedUpdateWithoutForgotPasswordsInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutOauthCodesInput = {
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  showMediaMetaIn?: Prisma.LanguageCreateNestedOneWithoutUserShowMediaMetaInInput
+  invitedBy?: Prisma.UserCreateNestedOneWithoutInviteesInput
+  invitees?: Prisma.UserCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutOauthCodesInput = {
+  id?: number
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  showMediaMetaInId?: number | null
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  invitedById?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  invitees?: Prisma.UserUncheckedCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowUncheckedCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowUncheckedCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryUncheckedCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityUncheckedCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutOauthCodesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthCodesInput, Prisma.UserUncheckedCreateWithoutOauthCodesInput>
+}
+
+export type UserUpsertWithoutOauthCodesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOauthCodesInput, Prisma.UserUncheckedUpdateWithoutOauthCodesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthCodesInput, Prisma.UserUncheckedCreateWithoutOauthCodesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOauthCodesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOauthCodesInput, Prisma.UserUncheckedUpdateWithoutOauthCodesInput>
+}
+
+export type UserUpdateWithoutOauthCodesInput = {
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  showMediaMetaIn?: Prisma.LanguageUpdateOneWithoutUserShowMediaMetaInNestedInput
+  invitedBy?: Prisma.UserUpdateOneWithoutInviteesNestedInput
+  invitees?: Prisma.UserUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOauthCodesInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  invitedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  invitees?: Prisma.UserUncheckedUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUncheckedUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUncheckedUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUncheckedUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUncheckedUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutOauthTokensInput = {
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  showMediaMetaIn?: Prisma.LanguageCreateNestedOneWithoutUserShowMediaMetaInInput
+  invitedBy?: Prisma.UserCreateNestedOneWithoutInviteesInput
+  invitees?: Prisma.UserCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutOauthTokensInput = {
+  id?: number
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  showMediaMetaInId?: number | null
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  invitedById?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  invitees?: Prisma.UserUncheckedCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowUncheckedCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowUncheckedCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryUncheckedCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityUncheckedCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutOauthTokensInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthTokensInput, Prisma.UserUncheckedCreateWithoutOauthTokensInput>
+}
+
+export type UserUpsertWithoutOauthTokensInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOauthTokensInput, Prisma.UserUncheckedUpdateWithoutOauthTokensInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthTokensInput, Prisma.UserUncheckedCreateWithoutOauthTokensInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOauthTokensInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOauthTokensInput, Prisma.UserUncheckedUpdateWithoutOauthTokensInput>
+}
+
+export type UserUpdateWithoutOauthTokensInput = {
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  showMediaMetaIn?: Prisma.LanguageUpdateOneWithoutUserShowMediaMetaInNestedInput
+  invitedBy?: Prisma.UserUpdateOneWithoutInviteesNestedInput
+  invitees?: Prisma.UserUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOauthTokensInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  invitedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  invitees?: Prisma.UserUncheckedUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUncheckedUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUncheckedUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUncheckedUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUncheckedUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutOauthEmbedTicketsInput = {
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  showMediaMetaIn?: Prisma.LanguageCreateNestedOneWithoutUserShowMediaMetaInInput
+  invitedBy?: Prisma.UserCreateNestedOneWithoutInviteesInput
+  invitees?: Prisma.UserCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutOauthEmbedTicketsInput = {
+  id?: number
+  username: string
+  email: string
+  password: string
+  ratingStyle?: $Enums.RatingStyle
+  theme?: $Enums.Theme
+  showMediaMetaInId?: number | null
+  dailyStreakStarted?: Date | string
+  dailyStreakUpdated?: Date | string
+  dailyStreakLength?: number
+  dailyStreakLongest?: number
+  invitedById?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  invitees?: Prisma.UserUncheckedCreateNestedManyWithoutInvitedByInput
+  following?: Prisma.UserFollowUncheckedCreateNestedManyWithoutUserInput
+  followers?: Prisma.UserFollowUncheckedCreateNestedManyWithoutFollowInput
+  userEntries?: Prisma.UserEntryUncheckedCreateNestedManyWithoutUserInput
+  activity?: Prisma.UserActivityUncheckedCreateNestedManyWithoutUserInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedCreateNestedManyWithoutUserInput
+  lists?: Prisma.UserListUncheckedCreateNestedManyWithoutUserInput
+  votes?: Prisma.UserListPollVoteUncheckedCreateNestedManyWithoutUserInput
+  settings?: Prisma.UserSettingUncheckedCreateNestedManyWithoutUserInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedCreateNestedManyWithoutUserInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutOauthEmbedTicketsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedCreateWithoutOauthEmbedTicketsInput>
+}
+
+export type UserUpsertWithoutOauthEmbedTicketsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedUpdateWithoutOauthEmbedTicketsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedCreateWithoutOauthEmbedTicketsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOauthEmbedTicketsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOauthEmbedTicketsInput, Prisma.UserUncheckedUpdateWithoutOauthEmbedTicketsInput>
+}
+
+export type UserUpdateWithoutOauthEmbedTicketsInput = {
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  showMediaMetaIn?: Prisma.LanguageUpdateOneWithoutUserShowMediaMetaInNestedInput
+  invitedBy?: Prisma.UserUpdateOneWithoutInviteesNestedInput
+  invitees?: Prisma.UserUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOauthEmbedTicketsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
+  dailyStreakLongest?: Prisma.IntFieldUpdateOperationsInput | number
+  invitedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  invitees?: Prisma.UserUncheckedUpdateManyWithoutInvitedByNestedInput
+  following?: Prisma.UserFollowUncheckedUpdateManyWithoutUserNestedInput
+  followers?: Prisma.UserFollowUncheckedUpdateManyWithoutFollowNestedInput
+  userEntries?: Prisma.UserEntryUncheckedUpdateManyWithoutUserNestedInput
+  activity?: Prisma.UserActivityUncheckedUpdateManyWithoutUserNestedInput
+  forgotPasswords?: Prisma.UserForgotPasswordUncheckedUpdateManyWithoutUserNestedInput
+  lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
+  votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
+  settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInvitedByInput = {
@@ -2320,6 +2905,9 @@ export type UserUpdateWithoutInvitedByInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInvitedByInput = {
@@ -2346,6 +2934,9 @@ export type UserUncheckedUpdateWithoutInvitedByInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutInvitedByInput = {
@@ -2403,6 +2994,9 @@ export type UserUpdateWithoutShowMediaMetaInInput = {
   lists?: Prisma.UserListUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutShowMediaMetaInInput = {
@@ -2429,6 +3023,9 @@ export type UserUncheckedUpdateWithoutShowMediaMetaInInput = {
   lists?: Prisma.UserListUncheckedUpdateManyWithoutUserNestedInput
   votes?: Prisma.UserListPollVoteUncheckedUpdateManyWithoutUserNestedInput
   settings?: Prisma.UserSettingUncheckedUpdateManyWithoutUserNestedInput
+  oauthCodes?: Prisma.OAuthAuthorizationCodeUncheckedUpdateManyWithoutUserNestedInput
+  oauthTokens?: Prisma.OAuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthEmbedTickets?: Prisma.OAuthEmbedTicketUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutShowMediaMetaInInput = {
@@ -2463,6 +3060,9 @@ export type UserCountOutputType = {
   lists: number
   votes: number
   settings: number
+  oauthCodes: number
+  oauthTokens: number
+  oauthEmbedTickets: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2476,6 +3076,9 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   lists?: boolean | UserCountOutputTypeCountListsArgs
   votes?: boolean | UserCountOutputTypeCountVotesArgs
   settings?: boolean | UserCountOutputTypeCountSettingsArgs
+  oauthCodes?: boolean | UserCountOutputTypeCountOauthCodesArgs
+  oauthTokens?: boolean | UserCountOutputTypeCountOauthTokensArgs
+  oauthEmbedTickets?: boolean | UserCountOutputTypeCountOauthEmbedTicketsArgs
 }
 
 /**
@@ -2558,6 +3161,27 @@ export type UserCountOutputTypeCountSettingsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.UserSettingWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountOauthCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OAuthAuthorizationCodeWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountOauthTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OAuthTokenWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountOauthEmbedTicketsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OAuthEmbedTicketWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2586,6 +3210,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   lists?: boolean | Prisma.User$listsArgs<ExtArgs>
   votes?: boolean | Prisma.User$votesArgs<ExtArgs>
   settings?: boolean | Prisma.User$settingsArgs<ExtArgs>
+  oauthCodes?: boolean | Prisma.User$oauthCodesArgs<ExtArgs>
+  oauthTokens?: boolean | Prisma.User$oauthTokensArgs<ExtArgs>
+  oauthEmbedTickets?: boolean | Prisma.User$oauthEmbedTicketsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2622,6 +3249,9 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   lists?: boolean | Prisma.User$listsArgs<ExtArgs>
   votes?: boolean | Prisma.User$votesArgs<ExtArgs>
   settings?: boolean | Prisma.User$settingsArgs<ExtArgs>
+  oauthCodes?: boolean | Prisma.User$oauthCodesArgs<ExtArgs>
+  oauthTokens?: boolean | Prisma.User$oauthTokensArgs<ExtArgs>
+  oauthEmbedTickets?: boolean | Prisma.User$oauthEmbedTicketsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -2640,6 +3270,9 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     lists: Prisma.$UserListPayload<ExtArgs>[]
     votes: Prisma.$UserListPollVotePayload<ExtArgs>[]
     settings: Prisma.$UserSettingPayload<ExtArgs>[]
+    oauthCodes: Prisma.$OAuthAuthorizationCodePayload<ExtArgs>[]
+    oauthTokens: Prisma.$OAuthTokenPayload<ExtArgs>[]
+    oauthEmbedTickets: Prisma.$OAuthEmbedTicketPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -3008,6 +3641,9 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   lists<T extends Prisma.User$listsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$listsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserListPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   votes<T extends Prisma.User$votesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$votesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserListPollVotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   settings<T extends Prisma.User$settingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$settingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserSettingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  oauthCodes<T extends Prisma.User$oauthCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$oauthCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthAuthorizationCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  oauthTokens<T extends Prisma.User$oauthTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$oauthTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  oauthEmbedTickets<T extends Prisma.User$oauthEmbedTicketsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$oauthEmbedTicketsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthEmbedTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3669,6 +4305,78 @@ export type User$settingsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.UserSettingScalarFieldEnum | Prisma.UserSettingScalarFieldEnum[]
+}
+
+/**
+ * User.oauthCodes
+ */
+export type User$oauthCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OAuthAuthorizationCode
+   */
+  select?: Prisma.OAuthAuthorizationCodeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OAuthAuthorizationCode
+   */
+  omit?: Prisma.OAuthAuthorizationCodeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OAuthAuthorizationCodeInclude<ExtArgs> | null
+  where?: Prisma.OAuthAuthorizationCodeWhereInput
+  orderBy?: Prisma.OAuthAuthorizationCodeOrderByWithRelationInput | Prisma.OAuthAuthorizationCodeOrderByWithRelationInput[]
+  cursor?: Prisma.OAuthAuthorizationCodeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OAuthAuthorizationCodeScalarFieldEnum | Prisma.OAuthAuthorizationCodeScalarFieldEnum[]
+}
+
+/**
+ * User.oauthTokens
+ */
+export type User$oauthTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OAuthToken
+   */
+  select?: Prisma.OAuthTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OAuthToken
+   */
+  omit?: Prisma.OAuthTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OAuthTokenInclude<ExtArgs> | null
+  where?: Prisma.OAuthTokenWhereInput
+  orderBy?: Prisma.OAuthTokenOrderByWithRelationInput | Prisma.OAuthTokenOrderByWithRelationInput[]
+  cursor?: Prisma.OAuthTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OAuthTokenScalarFieldEnum | Prisma.OAuthTokenScalarFieldEnum[]
+}
+
+/**
+ * User.oauthEmbedTickets
+ */
+export type User$oauthEmbedTicketsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OAuthEmbedTicket
+   */
+  select?: Prisma.OAuthEmbedTicketSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OAuthEmbedTicket
+   */
+  omit?: Prisma.OAuthEmbedTicketOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OAuthEmbedTicketInclude<ExtArgs> | null
+  where?: Prisma.OAuthEmbedTicketWhereInput
+  orderBy?: Prisma.OAuthEmbedTicketOrderByWithRelationInput | Prisma.OAuthEmbedTicketOrderByWithRelationInput[]
+  cursor?: Prisma.OAuthEmbedTicketWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OAuthEmbedTicketScalarFieldEnum | Prisma.OAuthEmbedTicketScalarFieldEnum[]
 }
 
 /**
