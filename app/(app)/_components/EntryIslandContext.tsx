@@ -6,6 +6,7 @@ import { IslandDialog } from '@/components/islands/islands';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useEmbedded } from '@/components/embedded';
 import { useRouter } from 'next/navigation';
 import {
   createContext,
@@ -109,8 +110,16 @@ export const EntryRedirect = ({
   className?: string;
 }) => {
   const entryIsland = useEntryIsland();
+  const embedded = useEmbedded();
   if (!entryIsland) {
-    return <Link href={`/entry/${entrySlug}`}>{children}</Link>;
+    // Inside another site's iframe (/embed/*) the entry page opens in a tab of its own.
+    return embedded ? (
+      <Link href={`/entry/${entrySlug}`} target="_blank" rel="noopener">
+        {children}
+      </Link>
+    ) : (
+      <Link href={`/entry/${entrySlug}`}>{children}</Link>
+    );
   }
 
   return (

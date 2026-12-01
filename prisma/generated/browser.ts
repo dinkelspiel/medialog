@@ -172,3 +172,23 @@ export type Entry = Prisma.EntryModel
  * 
  */
 export type UserForgotPassword = Prisma.UserForgotPasswordModel
+/**
+ * Model OAuthClient
+ * 
+ */
+export type OAuthClient = Prisma.OAuthClientModel
+/**
+ * Model OAuthAuthorizationCode
+ * 
+ */
+export type OAuthAuthorizationCode = Prisma.OAuthAuthorizationCodeModel
+/**
+ * Model OAuthToken
+ * 
+ */
+export type OAuthToken = Prisma.OAuthTokenModel
+/**
+ * Model OAuthEmbedTicket
+ * 
+ */
+export type OAuthEmbedTicket = Prisma.OAuthEmbedTicketModel

@@ -1,11 +1,24 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import prisma from '../db';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { bearerOf, userFromAccessToken } from '../oauth';
 
 export type SafeUser = Awaited<ReturnType<typeof validateSessionToken>>;
 
 export const validateSessionToken = cache(async () => {
+  // A Bearer token (an embedded view's session, or an OAuth app) speaks for the request instead of the cookie.
+  // (headers() isn't available in pages/api, where tRPC's fallback ends up here: cookies() below decides then.)
+  let requestHeaders: Headers | null = null;
+  try {
+    requestHeaders = await headers();
+  } catch {
+    // outside a request scope
+  }
+  if (requestHeaders && bearerOf(requestHeaders)) {
+    return validateSessionTokenFromHeaders(requestHeaders);
+  }
+
   const sessionToken = (await cookies()).get('mlSessionToken');
 
   if (sessionToken === null || sessionToken === undefined) {
@@ -41,6 +54,22 @@ export const validateSessionToken = cache(async () => {
 export async function validateSessionTokenFromHeaders(
   headers?: Headers | null,
 ) {
+  // Apps connected over OAuth (and embedded views they open) send `Authorization: Bearer <token>`:
+  // an OAuth access token, or the token of a short embed session (a normal Session row).
+  const bearer = bearerOf(headers);
+  if (bearer) {
+    const viaOAuth = await userFromAccessToken(bearer);
+    if (viaOAuth) return viaOAuth.user;
+    const session = await prisma.session.findFirst({
+      where: { token: bearer },
+      include: { user: { select: safeUserSelect() } },
+    });
+    if (session && (!session.expiry || session.expiry >= new Date())) {
+      return session.user;
+    }
+    return null;
+  }
+
   const cookieHeader = headers?.get('cookie') ?? '';
   if (!cookieHeader) return null;
 

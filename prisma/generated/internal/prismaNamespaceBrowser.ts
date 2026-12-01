@@ -81,7 +81,11 @@ export const ModelName = {
   EntryWatchProvider: 'EntryWatchProvider',
   Collection: 'Collection',
   Entry: 'Entry',
-  UserForgotPassword: 'UserForgotPassword'
+  UserForgotPassword: 'UserForgotPassword',
+  OAuthClient: 'OAuthClient',
+  OAuthAuthorizationCode: 'OAuthAuthorizationCode',
+  OAuthToken: 'OAuthToken',
+  OAuthEmbedTicket: 'OAuthEmbedTicket'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -500,6 +504,67 @@ export const UserForgotPasswordScalarFieldEnum = {
 export type UserForgotPasswordScalarFieldEnum = (typeof UserForgotPasswordScalarFieldEnum)[keyof typeof UserForgotPasswordScalarFieldEnum]
 
 
+export const OAuthClientScalarFieldEnum = {
+  id: 'id',
+  clientId: 'clientId',
+  clientSecretHash: 'clientSecretHash',
+  name: 'name',
+  redirectUris: 'redirectUris',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OAuthClientScalarFieldEnum = (typeof OAuthClientScalarFieldEnum)[keyof typeof OAuthClientScalarFieldEnum]
+
+
+export const OAuthAuthorizationCodeScalarFieldEnum = {
+  id: 'id',
+  codeHash: 'codeHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  redirectUri: 'redirectUri',
+  scope: 'scope',
+  codeChallenge: 'codeChallenge',
+  codeChallengeMethod: 'codeChallengeMethod',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthAuthorizationCodeScalarFieldEnum = (typeof OAuthAuthorizationCodeScalarFieldEnum)[keyof typeof OAuthAuthorizationCodeScalarFieldEnum]
+
+
+export const OAuthTokenScalarFieldEnum = {
+  id: 'id',
+  accessTokenHash: 'accessTokenHash',
+  refreshTokenHash: 'refreshTokenHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  scope: 'scope',
+  accessExpiresAt: 'accessExpiresAt',
+  refreshExpiresAt: 'refreshExpiresAt',
+  revokedAt: 'revokedAt',
+  lastUsedAt: 'lastUsedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthTokenScalarFieldEnum = (typeof OAuthTokenScalarFieldEnum)[keyof typeof OAuthTokenScalarFieldEnum]
+
+
+export const OAuthEmbedTicketScalarFieldEnum = {
+  id: 'id',
+  ticketHash: 'ticketHash',
+  clientId: 'clientId',
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthEmbedTicketScalarFieldEnum = (typeof OAuthEmbedTicketScalarFieldEnum)[keyof typeof OAuthEmbedTicketScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -696,4 +761,41 @@ export const UserForgotPasswordOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserForgotPasswordOrderByRelevanceFieldEnum = (typeof UserForgotPasswordOrderByRelevanceFieldEnum)[keyof typeof UserForgotPasswordOrderByRelevanceFieldEnum]
+
+
+export const OAuthClientOrderByRelevanceFieldEnum = {
+  clientId: 'clientId',
+  clientSecretHash: 'clientSecretHash',
+  name: 'name',
+  redirectUris: 'redirectUris'
+} as const
+
+export type OAuthClientOrderByRelevanceFieldEnum = (typeof OAuthClientOrderByRelevanceFieldEnum)[keyof typeof OAuthClientOrderByRelevanceFieldEnum]
+
+
+export const OAuthAuthorizationCodeOrderByRelevanceFieldEnum = {
+  codeHash: 'codeHash',
+  redirectUri: 'redirectUri',
+  scope: 'scope',
+  codeChallenge: 'codeChallenge',
+  codeChallengeMethod: 'codeChallengeMethod'
+} as const
+
+export type OAuthAuthorizationCodeOrderByRelevanceFieldEnum = (typeof OAuthAuthorizationCodeOrderByRelevanceFieldEnum)[keyof typeof OAuthAuthorizationCodeOrderByRelevanceFieldEnum]
+
+
+export const OAuthTokenOrderByRelevanceFieldEnum = {
+  accessTokenHash: 'accessTokenHash',
+  refreshTokenHash: 'refreshTokenHash',
+  scope: 'scope'
+} as const
+
+export type OAuthTokenOrderByRelevanceFieldEnum = (typeof OAuthTokenOrderByRelevanceFieldEnum)[keyof typeof OAuthTokenOrderByRelevanceFieldEnum]
+
+
+export const OAuthEmbedTicketOrderByRelevanceFieldEnum = {
+  ticketHash: 'ticketHash'
+} as const
+
+export type OAuthEmbedTicketOrderByRelevanceFieldEnum = (typeof OAuthEmbedTicketOrderByRelevanceFieldEnum)[keyof typeof OAuthEmbedTicketOrderByRelevanceFieldEnum]
 
