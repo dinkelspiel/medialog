@@ -3186,6 +3186,7 @@ export const ImportScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   source: 'source',
+  filled: 'filled',
   createdAt: 'createdAt'
 } as const
 
@@ -3587,6 +3588,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const NullsOrder = {
   first: 'first',
   last: 'last'
@@ -3640,6 +3649,23 @@ export const UserAvatarOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserAvatarOrderByRelevanceFieldEnum = (typeof UserAvatarOrderByRelevanceFieldEnum)[keyof typeof UserAvatarOrderByRelevanceFieldEnum]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
 export const ImportOrderByRelevanceFieldEnum = {
@@ -3917,6 +3943,20 @@ export type EnumUserEntryVisibilityFieldRefInput<$PrismaModel> = FieldRefInputTy
  * Reference to a field of type 'Bytes'
  */
 export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 

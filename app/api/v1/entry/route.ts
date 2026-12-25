@@ -43,7 +43,7 @@ export const POST = (request: Request) =>
     if (update.notes !== undefined && update.notes !== userEntry.notes) changes.notes = update.notes;
 
     if (Object.keys(changes).length) {
-      await changeEntry(user.id, userEntry.id, changes);
+      await changeEntry(user.id, userEntry.id, changes, { fromApp: true });
       userEntry = (await latestUserEntry(user, userEntry.entryId))!;
     }
     return json({ entry: toLibraryEntry(userEntry) });

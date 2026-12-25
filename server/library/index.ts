@@ -1,3 +1,4 @@
+import { dayOf } from '@/lib/days';
 import { currentEntry } from '@/lib/library';
 import type { Prisma } from '@/prisma/generated/client';
 import type { UserEntryStatus, UserEntryVisibility } from '@/prisma/generated/enums';
@@ -102,7 +103,16 @@ export type EntryBefore = {
  * - a date it was watched on means it was watched;
  * - what doesn't change does nothing: no new date, no activity, no day in the streak.
  */
-export const changeEntry = (userId: number, userEntryId: number, changes: EntryChanges) =>
+export const changeEntry = (
+  userId: number,
+  userEntryId: number,
+  changes: EntryChanges,
+  /**
+   * For API v1, which apps relied on before there were these rules: progress on something finished only moves the number,
+   * and the day it was finished stays.
+   */
+  { fromApp = false } = {}
+) =>
   forUser(userId, async tx => {
     const old = await tx.userEntry.findFirst({
       where: { id: userEntryId, userId },
@@ -118,19 +128,20 @@ export const changeEntry = (userId: number, userEntryId: number, changes: EntryC
       if (wanted !== progress) {
         progress = wanted;
         if (length > 0 && progress >= length) status = 'completed';
-        else if (progress > 0) status = 'watching';
+        else if (progress > 0 && !(fromApp && old.status === 'completed')) status = 'watching';
       }
     }
     if (changes.watchedAt && old.status !== 'dnf') status = 'completed';
     // Reaching the end finishes it, also for an app that says "watching" with every episode.
     const atTheEnd = changes.progress !== undefined && length > 0 && progress >= length;
-    if (changes.status && !atTheEnd) status = changes.status;
+    if (changes.status) status = changes.status;
+    if (atTheEnd && status !== 'dnf') status = 'completed';
 
     const finished = status === 'completed' && old.status !== 'completed';
     if (finished && length > 0) progress = length;
     // Finishing sets the date once. Something that isn't finished any more has none.
     if (finished) watchedAt = now;
-    else if (status !== old.status && old.status === 'completed') watchedAt = null;
+    else if (status !== old.status && old.status === 'completed' && !fromApp) watchedAt = null;
     if (changes.watchedAt !== undefined) watchedAt = changes.watchedAt;
     if (!startedAt && status === 'watching' && old.status !== 'completed') startedAt = now;
     if (startedAt && watchedAt && watchedAt < startedAt) startedAt = null;
@@ -166,17 +177,24 @@ export const changeEntry = (userId: number, userEntryId: number, changes: EntryC
       await log({ type: 'progressUpdate', additionalData: String(progress), ...steps });
     }
 
-    const reviewed = (!old.notes && !!notes) || (old.rating === null && rating !== null);
-    if (reviewed) {
-      // Finishing something and saying what you thought of it is one piece of news.
-      const last = await tx.userActivity.findFirst({
-        where: { userEntryId: old.id, type: { not: 'progressUpdate' } },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      });
+    const firstNote = !old.notes && !!notes;
+    const firstRating = old.rating === null && rating !== null;
+    if (firstNote || firstRating) {
+      const [last, { timeZone }] = await Promise.all([
+        tx.userActivity.findFirst({
+          where: { userEntryId: old.id, type: { not: 'progressUpdate' } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        }),
+        tx.user.findUniqueOrThrow({ where: { id: userId }, select: { timeZone: true } }),
+      ]);
+      const isToday = !!last && dayOf(last.createdAt, timeZone) === dayOf(now, timeZone);
       const additionalData = String(await timesBefore(tx, old));
-      if (last?.type === 'statusUpdate' && last.additionalData.startsWith('completed')) {
+      const isReview = last?.type === 'reviewed' || last?.type === 'completeReview';
+      if (isToday && last.type === 'statusUpdate' && last.additionalData.startsWith('completed')) {
+        // Finishing something and saying what you thought of it, on one day, is one piece of news.
         await tx.userActivity.update({ where: { id: last.id }, data: { type: 'completeReview', additionalData } });
-      } else if (last?.type !== 'reviewed' && last?.type !== 'completeReview') {
+      } else if (!(isToday && isReview) && (firstNote || !isReview)) {
+        // Written later, it is news of its own. A rating added to a review isn't.
         await log({ type: 'reviewed', additionalData });
       }
     }

@@ -45,7 +45,10 @@ export const useEntryChange = (onUpdated?: (entry: OwnEntry) => void) => {
     onSuccess: ({ userEntry, before, changed: didChange }, input) => {
       show(userEntry);
       if (!didChange) return;
-      const moved = input.status !== undefined || input.progress !== undefined;
+      // Not when something was written or rated with it: taking that back would lose it.
+      const moved =
+        (input.status !== undefined || input.progress !== undefined) &&
+        input.rating === undefined && input.notes === undefined && input.watchedAt === undefined;
       const finished = userEntry.status === 'completed' && before.status !== 'completed';
       toast.success(finished ? 'Completed' : 'Saved', {
         id: 'entry-saved',

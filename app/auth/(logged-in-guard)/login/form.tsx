@@ -6,6 +6,7 @@ import SubmitButton from '@/components/submitButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/trpc/react';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -13,8 +14,11 @@ import { toast } from 'sonner';
 
 const LoginForm = ({ redirectTo }: { redirectTo: string | null }) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const login = api.auth.login.useMutation({
     onSuccess(data) {
+      // Whoever used this tab before may have been signed out from elsewhere, with their answers still in it.
+      queryClient.clear();
       toast.success(data.message);
       router.push(redirectTo ?? '/dashboard');
       router.refresh();

@@ -114,7 +114,7 @@ const Password = () => {
   });
 
   return (
-    <Row name="Password" description="Changing it signs out your other devices." labelId={`${id}-name`}>
+    <Row name="Password" description="Changing it signs out your other devices. Connected apps stay: see Devices and apps." labelId={`${id}-name`}>
       <form
         noValidate
         aria-labelledby={`${id}-name`}

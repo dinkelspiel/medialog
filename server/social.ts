@@ -11,8 +11,7 @@ import { personSelect } from './people';
 const notAMarker: Prisma.UserActivityWhereInput = { NOT: { type: 'progressUpdate', additionalData: '' } };
 
 /**
- * A page of what people did, newest first, as far as the viewer may see it. The cursor is the last row of the page
- * before. Every row has what its entry says now; `groupActivity` in lib/activity makes one line of a day's progress.
+ * A page of what people did, newest first, as far as the viewer may see it. Every row has what its entry says now; `groupActivity` in lib/activity makes one line of a day's progress.
  */
 export const activityPage = async ({
   viewer, userId, following = false, categories, cursor, limit,
@@ -23,10 +22,12 @@ export const activityPage = async ({
   /** Of the people the viewer follows, and the viewer. */
   following?: boolean;
   categories: Category[];
-  cursor?: number | null;
+  /** The last row of the page before: when and which. The row itself may be gone by now. */
+  cursor?: string | null;
   limit: number;
 }) => {
-  const last = cursor ? await prisma.userActivity.findUnique({ where: { id: cursor }, select: { id: true, createdAt: true } }) : null;
+  const [at, id] = cursor?.split('_').map(Number) ?? [];
+  const last = at && id ? { createdAt: new Date(at), id } : null;
   const rows = await prisma.userActivity.findMany({
     where: {
       AND: [
@@ -73,7 +74,7 @@ export const activityPage = async ({
   const midway = new Set(watching.map(w => w.entryId));
   return {
     activity: activity.map(a => ({ ...a, midway: midway.has(a.entry.id) && a.user.id !== viewer?.id })),
-    nextCursor: rows.length > limit ? activity.at(-1)!.id : undefined,
+    nextCursor: rows.length > limit ? `${activity.at(-1)!.createdAt.getTime()}_${activity.at(-1)!.id}` : undefined,
   };
 };
 export type ActivityRow = Awaited<ReturnType<typeof activityPage>>['activity'][number];

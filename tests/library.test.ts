@@ -96,6 +96,19 @@ describe('logging', () => {
     expect(await activity()).toEqual(['statusUpdate completed|0', 'reviewed 0']);
   });
 
+  it('a review written later is news of its own, on its own day', async () => {
+    const { id } = await logEntry(user, film);
+    const before = new Date(Date.now() - 40 * 86_400_000);
+    await prisma.userActivity.create({ data: { userId: user.id, entryId: film.id, userEntryId: id, type: 'statusUpdate', additionalData: 'completed|0', createdAt: before } });
+    await api.userEntry.update({ userEntryId: id, rating: 80 });
+    expect(await activity()).toEqual(['statusUpdate completed|0', 'reviewed 0']);
+    await prisma.userActivity.updateMany({ where: { type: 'reviewed' }, data: { createdAt: before } });
+    await api.userEntry.update({ userEntryId: id, notes: 'and why' });
+    expect(await activity()).toEqual(['statusUpdate completed|0', 'reviewed 0', 'reviewed 0']);
+    await api.userEntry.update({ userEntryId: id, notes: 'and why not' });
+    expect((await activity()).length).toBe(3);
+  });
+
   it('keeps a rating to the point when only the note changes', async () => {
     const { id } = await logEntry(user, film, { rating: 73 });
     await api.userEntry.update({ userEntryId: id, notes: 'x' });

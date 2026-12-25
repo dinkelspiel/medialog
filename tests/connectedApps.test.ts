@@ -107,6 +107,18 @@ describe('API v1', () => {
     expect((await send({ rating: null })).rating).toBeNull();
   });
 
+  it('leaves something finished finished, on the day it was, and finishes at the end', async () => {
+    const { access_token } = await connect();
+    const send = async (body: object) => (await (await postEntry(post('/api/v1/entry', { type: 'tv', tmdbId: 65329, season: 1, ...body }, access_token))).json()).entry;
+    const watchedAt = new Date('2025-01-05T20:00:00Z');
+    const { id } = await logEntry(user, season, { progress: 10, watchedAt });
+    expect(await send({ progress: 1 })).toMatchObject({ userEntryId: id, status: 'completed', progress: 1, watchedAt: watchedAt.toISOString() });
+    expect(await send({ status: 'watching' })).toMatchObject({ status: 'watching', watchedAt: watchedAt.toISOString() });
+    expect(await send({ status: 'watching', progress: 10 })).toMatchObject({ status: 'completed', progress: 10 });
+    await prisma.userEntry.update({ where: { id }, data: { status: 'watching' } });
+    expect(await send({ status: 'completed', progress: 13 })).toMatchObject({ status: 'completed', progress: 10 });
+  });
+
   it('works on the newest time of a title, also when an old one is added later', async () => {
     const { access_token } = await connect();
     const now = await logEntry(user, film, { status: 'watching', watchedAt: null, progress: 10 });

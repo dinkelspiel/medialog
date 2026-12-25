@@ -250,7 +250,26 @@ describe('importing', () => {
   });
 });
 
+it('something read before, on no known day, doesn’t come before what is being read now', async () => {
+  const one = await film('One', 2001);
+  const now = await logEntry(user, one, { status: 'watching', watchedAt: null, progress: 20 });
+  const { importId } = await bring([row(one, { day: null })]);
+  expect((await api.userEntry.get({ id: { entryId: one.id } }))!.id).toBe(now.id);
+  expect(await api.transfer.undo({ importId })).toEqual({ removed: 1, emptied: 0, kept: 0 });
+});
+
 describe('undo', () => {
+  it('gives a plan back as it was, also one that was made while the import ran', async () => {
+    const one = await film('One', 2001);
+    const { importId } = await api.transfer.start({ source: 'letterboxd' });
+    const updatedAt = new Date('2024-01-01');
+    const plan = await logEntry(user, one, { status: 'planning', watchedAt: null, progress: 0, updatedAt, createdAt: new Date(Date.now() + 60_000) });
+    await api.transfer.commit({ importId, visibility: 'private', rows: [row(one)] });
+    expect(await prisma.userEntry.findUnique({ where: { id: plan.id } })).toMatchObject({ status: 'completed', visibility: 'private' });
+    expect(await api.transfer.undo({ importId })).toEqual({ removed: 0, emptied: 1, kept: 0 });
+    expect(await prisma.userEntry.findUnique({ where: { id: plan.id } })).toMatchObject({ status: 'planning', visibility: 'public', updatedAt, importId: null });
+  });
+
   it('removes what nobody touched, empties what it filled, and keeps what was changed, liked or commented on', async () => {
     const films = await Promise.all(['A', 'B', 'C', 'D'].map(name => film(name, 2000)));
     const plan = await logEntry(user, films[0]!, { status: 'planning', progress: 0, watchedAt: null });

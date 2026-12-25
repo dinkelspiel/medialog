@@ -38,13 +38,13 @@ pnpm dev                      # http://localhost:3000
 
 # Deploying
 
-The server builds the image from its checkout. Before anything else, make a backup and keep the image that works:
+The server builds the image from its checkout. Paste nothing further when a line fails:
 
 ```sh
 cd /opt/infra/stacks/medialog
-apps/medialog/tools/backup.sh "$PWD/backups"
-docker tag medialog-web:latest medialog-web:before
-git -C apps/medialog pull --ff-only
+git -C apps/medialog pull --ff-only                            # what runs doesn't notice
+apps/medialog/tools/backup.sh "$PWD/backups"                   # prints the file it made
+docker tag medialog-web:latest medialog-web:before-$(date +%y%m%d)
 docker compose build --build-arg GIT_SHA=$(git -C apps/medialog rev-parse --short HEAD) web
 ```
 
@@ -53,14 +53,15 @@ keeps running meanwhile:
 
 ```sh
 new() { docker compose run --rm --no-deps -T web "$@"; }      # a command in the new image
+new env | cut -d= -f1 | grep -E 'DATABASE|MEILI|TMDB'         # names only: _URL, _HOST, _USER, _PASS, _NAME, both, the token
 new pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
 new pnpm exec prisma db push                                  # stops by itself when data would be lost
 ```
 
 Then `docker compose up -d --no-deps --no-build web`. The image checks itself (`/api/health`): `docker ps` says *healthy*.
 
-**Going back:** `docker tag medialog-web:before medialog-web:latest && docker compose up -d --no-deps --no-build web`. A
-schema that only gained things doesn't have to go back with it.
+**Going back:** `docker images medialog-web` has the tags; `docker tag medialog-web:before-<day> medialog-web:latest`, then
+`docker compose up -d --no-deps --no-build web`. A schema that only gained things doesn't have to go back with it.
 
 ## The upgrade of December 2026
 
@@ -128,7 +129,7 @@ began last, whenever it was logged.
 | `GET /api/v1/me` | `{ id, username, theme, ratingStyle, url }` |
 | `GET /api/v1/library` | `{ entries: [entry] }` |
 | `GET /api/v1/entry?type=movie\|tv&tmdbId=N&season=S` | `{ entry }` or `{ entry: null }` |
-| `POST /api/v1/entry` | `{ type, tmdbId, season?, status?, progress?, rating?, notes? }`: imports the title from TMDB if Medialog doesn't have it yet (and imports a series again when `progress` is past a season's known episodes), adds it to the library if needed, then changes only what differs, through the same update as Medialog's own editor (activity, watched date, streak): reaching the last episode completes it, `completed` fills the progress. Returns `{ entry }`. |
+| `POST /api/v1/entry` | `{ type, tmdbId, season?, status?, progress?, rating?, notes? }`: imports the title from TMDB if Medialog doesn't have it yet (and imports a series again when `progress` is past a season's known episodes), adds it to the library if needed, then changes only what differs, through the same update as Medialog's own editor (activity, watched date, streak): reaching the last episode completes it, `completed` fills the progress. Progress on something finished leaves it finished, on the day it was. Returns `{ entry }`. |
 | `POST /api/v1/embed` | `{ type, tmdbId, season? }` → `{ url }`: a one-time link (2 minutes) to `/embed/user-entry`, Medialog's entry editor for that title, for an iframe. |
 
 Errors are `{ "error": "…" }` with a 4xx/5xx status.

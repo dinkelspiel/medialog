@@ -168,7 +168,15 @@ const Loaded = ({
       watchedAt: watchedAt ?? undefined,
       status: marksWatched ? 'completed' : undefined,
     });
-    discard();
+    // What was typed or tapped while it was being saved stays.
+    setRating(now => (now === rating ? undefined : now));
+    setWatchedAt(now => (now === watchedAt ? undefined : now));
+    setNotes(now => {
+      if (now !== notes) return now;
+      writeDraft(userEntry.id, null);
+      return undefined;
+    });
+    setRestored(false);
   };
   useImperativeHandle(handle, () => ({ isDirty: () => isDirty, save, discard }));
 

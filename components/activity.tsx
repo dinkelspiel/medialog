@@ -5,6 +5,7 @@ import { EntryLink } from '@/app/(app)/_components/EntryIslandContext';
 import { ActivityGroup, groupActivity } from '@/lib/activity';
 import { formatDay, formatTime, releaseYear } from '@/lib/dates';
 import { dayOf } from '@/lib/days';
+import { cn } from '@/lib/utils';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import type { ActivityRow } from '@/server/social';
 import { api } from '@/trpc/react';
@@ -54,7 +55,7 @@ const Activity = ({ group: { row, ids, text, isReview }, person }: { group: Acti
           <span className="flex min-w-0 items-center gap-[0.6ch] text-small text-fg-secondary sm:shrink-0 sm:text-body">
             {person && (
               <Link
-                className="flex min-w-0 items-center gap-1.5 rounded-tag font-medium text-fg hover:underline"
+                className="flex max-w-1/2 shrink-0 items-center gap-1.5 rounded-tag font-medium text-fg hover:underline"
                 href={`/@${user.username}`}
               >
                 <UserAvatar user={user} className="size-5 text-caption" />
@@ -86,19 +87,25 @@ const Activity = ({ group: { row, ids, text, isReview }, person }: { group: Acti
             )}
           </time>
         </div>
-        {own && <TakeBack ids={ids} title={title} />}
+        {own && <TakeBack ids={ids} title={title} className={cn(answers && 'max-sm:hidden')} />}
       </div>
       {(review || answers) && (
         <div className="flex flex-col gap-1 pl-10">
           {review && <ReviewText notes={review} midway={row.midway} className="max-w-170 pt-0.5" />}
-          {answers && <Answers log={answers} username={user.username} />}
+          {answers && (
+            <div className="flex items-center">
+              <Answers log={answers} username={user.username} />
+              {/* On a phone the line above has no room for it. */}
+              {own && <TakeBack ids={ids} title={title} className="sm:hidden" />}
+            </div>
+          )}
         </div>
       )}
     </article>
   );
 };
 
-const TakeBack = ({ ids, title }: { ids: number[]; title: string }) => {
+const TakeBack = ({ ids, title, className }: { ids: number[]; title: string; className?: string }) => {
   const utils = api.useUtils();
   const remove = api.community.removeActivity.useMutation({
     onSuccess: () => {
@@ -110,7 +117,7 @@ const TakeBack = ({ ids, title }: { ids: number[]; title: string }) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100">
+        <Button variant="ghost" size="icon-sm" className={cn('sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100', className)}>
           <Ellipsis />
           <span className="sr-only">More about {title}</span>
         </Button>

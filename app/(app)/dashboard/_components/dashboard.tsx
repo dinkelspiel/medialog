@@ -14,13 +14,13 @@ import { FilterView } from './FilterView';
 import Welcome from './welcome';
 
 const Dashboard = () => {
-  const { input, isFiltered } = useLibraryInput();
+  const { input, isSearching, hidesCategories } = useLibraryInput();
   const library = api.dashboard.getEntries.useInfiniteQuery(input, { getNextPageParam: page => page.nextCursor });
   const items = useMemo(() => library.data?.pages.flatMap(page => page.userEntries) ?? [], [library.data]);
   // The window keeps its entry while it closes.
   const [editing, setEditing] = useState<{ id: number; open: boolean } | null>(null);
   const [logging, setLogging] = useState(false);
-  const isNew = library.isSuccess && items.length === 0 && !isFiltered;
+  const isNew = library.isSuccess && items.length === 0 && !isSearching && !hidesCategories;
 
   return (
     <HeaderLayout>
@@ -34,14 +34,15 @@ const Dashboard = () => {
         />
       </Header>
       <div className="mx-auto flex w-full max-w-328 flex-col gap-8 p-4 lg:p-6">
-        {/* Somebody who searches or filters is after something else. */}
-        {!isFiltered && !isNew && <Continue categories={input.filterCategories} />}
+        {/* Somebody who searches is after something else. */}
+        {!isSearching && !isNew && <Continue categories={input.filterCategories} />}
         <section className="flex flex-col gap-3">
           {!isNew && <StyleHeader>Your media</StyleHeader>}
           <LibraryGrid
             query={library}
             items={items}
-            isFiltered={isFiltered}
+            isSearching={isSearching}
+            hidesCategories={hidesCategories}
             empty={<Welcome onLog={() => setLogging(true)} />}
             poster={item => (
               <UserEntryCardObject

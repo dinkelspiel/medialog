@@ -387,6 +387,25 @@ test('a title: its window, Back, its own page, and for a visitor', async ({ me, 
   await expect(window).toHaveCount(0);
   await expect(page).toHaveURL(/\/discover$/);
 
+  // A link in the window leads out of it, and Back into it again.
+  await page.goForward();
+  await expect(window.getByText(words)).toBeVisible();
+  await window.getByRole('link', { name: me.name }).first().click();
+  await page.waitForURL(`**/@${me.name}`);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await expect(window.getByRole('heading', { level: 1 })).toContainText(SEASON);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/discover$/);
+
+  // Reloaded with the window open, the title is a page of its own, and what is done there shows.
+  await page.locator('main').getByRole('link', { name: BOOK }).first().click();
+  await expect(window).toBeVisible();
+  await reload(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('main').getByRole('button', { name: 'Want to read' }).click();
+  await expect(page.locator('main').getByRole('button', { name: 'Planning to read' })).toBeVisible();
+
   await visit(page, titleAddress);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('main').getByText(words)).toBeVisible();

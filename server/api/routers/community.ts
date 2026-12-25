@@ -5,12 +5,13 @@ import { visibleSql } from '@/server/auth/visibility';
 import prisma from '@/server/db';
 import { sqlRows } from '@/server/sql';
 import { posters } from '@/server/discover';
+import { isCurrentSql } from '@/server/library/query';
 import { activityPage } from '@/server/social';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 const categories = z.array(z.enum(['Book', 'Movie', 'Series']));
-const cursor = z.number().int().nullish();
+const cursor = z.string().regex(/^\d+_\d+$/).nullish();
 
 export const communityRouter = createTRPCRouter({
   getUserActivity: publicProcedure
@@ -30,7 +31,7 @@ export const communityRouter = createTRPCRouter({
       if (input.categories.length === 0) return [];
       const viewer = await validateSessionTokenFromHeaders(ctx.headers);
       const rows = await sqlRows<{ id: number; average: number | null }>`
-        SELECT a.entryId AS id, (SELECT AVG(ue.rating) FROM UserEntry ue WHERE ue.entryId = a.entryId AND ${visibleSql('ue', viewer)}) AS average
+        SELECT a.entryId AS id, (SELECT AVG(ue.rating) FROM UserEntry ue WHERE ue.entryId = a.entryId AND ${visibleSql('ue', viewer)} AND ${isCurrentSql(viewer)}) AS average
         FROM UserActivity a JOIN Entry e ON e.id = a.entryId JOIN UserEntry l ON l.id = a.userEntryId
         WHERE a.createdAt > NOW() - INTERVAL 30 DAY AND e.category IN (${Prisma.join(input.categories)}) AND ${visibleSql('l', viewer)}
         GROUP BY a.entryId ORDER BY COUNT(DISTINCT a.userId) DESC, COUNT(*) DESC, MAX(a.createdAt) DESC LIMIT 4`;

@@ -30,7 +30,7 @@ started something, with nothing to do about it. Two things follow.
 3. **Answers**: likes and comments on what somebody logged, a feed of the people you follow with progress in one row and the
    review in full, and a bell.
 4. **Your year**: a page to look back on, and to send to friends in January.
-5. **Bring your history, take it with you**: Letterboxd, Goodreads, StoryGraph and IMDb files in, everything out.
+5. **Bring your history, take it with you**: Letterboxd and Goodreads files in, everything out.
 6. **Something to watch, through people**: what the people you follow loved, and what is on both your watchlists.
 7. **An account that is yours**: log out, change email and password, see devices and connected apps, a picture, delete it.
 
@@ -43,7 +43,7 @@ started something, with nothing to do about it. Two things follow.
 | G3 | The importers rewritten: one lock per title, few statements, nothing half-done, missing countries and languages survive | A film took about 2000 statements; one from Hong Kong or in Cantonese always failed | server/catalog | L | build | built |
 | G4 | Unique keys on follows, list places and session tokens, indexes on what is looked up; the upgrade makes the keys first, so `db push` needs no `--accept-data-loss` | Double clicks made doubles; every request read the whole session table | schema, cli upgrade | S | build | built |
 | G5 | `pnpm cli upgrade`: ratings of 0 become empty, activity is linked to entries. Repeatable, in plain SQL so that no `updatedAt` moves | The owner runs one command, before and after the new version starts | cli | M | build | built |
-| G6 | Days belong to the person: a time zone per account, taken from the browser, for streak, diary and heatmap. A record never goes down | A film logged at 00:30 in Sweden counted for the day before | schema, server/days.ts | M | build | built |
+| G6 | Days belong to the person: a time zone per account, taken from the browser, for streak, diary and heatmap. A record never goes down | A film logged at 00:30 in Sweden counted for the day before | schema, lib/days.ts | M | build | built |
 | G7 | Tests of who sees what, logging, importing, the API; a browser suite in Chrome and Firefox | There were none | tests, e2e | L | build | built |
 | G8 | One rule for which time counts of a title watched more than once: the latest by the day it was watched or begun | "Newest" was the highest id, and a history brought in today would beat what you watch now | server/library | S | build | built |
 
@@ -93,7 +93,7 @@ started something, with nothing to do about it. Two things follow.
 | F17 | Back leaves the entry window open, and a title opened from a title leaves the wrong address | | EntryIslandContext | S | build | built |
 | F18 | Saving moves the poster to the end of the grid | | dashboard | S | build | built |
 | F19 | Languages appear twice, and one of the two gives no translations | | translations, settings | S | build | built |
-| F20 | API: progress on a completed title, and a re-import on every call past the end | | apiV1 | S | build | built |
+| F20 | API: a series is imported again on every call past its end. (Progress on a finished title stays as apps know it: the number moves, status and day don't) | | apiV1 | S | build | built |
 | F21 | Signed-out Discover is an error after 13 seconds | | discover | S | build | built |
 | F22 | The embedded editor is blocked on other sites | `X-Frame-Options`; a `frame-ancestors` of our own takes precedence | next.config | S | build | built |
 | F23 | Deleting a poll deletes somebody else's vote; voting shows an error after saving; any title could be voted for | Goes with the polls (R1) | list.ts | S | build | built |
@@ -220,6 +220,34 @@ their address, days by the calendar, addresses by id, unique keys only where not
 on pages about people, default visibility, an address for a review, folded spoilers. Not taken over: a unique key on titles
 (one process and a lock are enough, and the live site has no doubles), and leaving the image, the checks and the backup for
 another time (they are small, and the old image stays one command away).
+
+## What the review of the finished branch found
+
+A reviewer read the diff and tried it. Everything it found is fixed; each has a test unless it says otherwise.
+
+| | Finding | |
+|---|---|---|
+| 1 | A link in a title's window changed the page behind it, and the window stayed | fixed |
+| 2 | The first line of the deploy steps ran a script that the pull after it brings | fixed: pull, then back up |
+| 3 | Continue and the welcome were gone for anyone with a category switched off | fixed; no test |
+| 4 | A review written later than the day something was finished was no news | fixed |
+| 5 | An app that syncs progress took the date from something finished | fixed: for API v1 it stays as it was |
+| 6 | After a reload with the window open, the title's page didn't show what was changed | fixed |
+| 7 | An import without a date came before the book being read | fixed |
+| 8 | Undo took back the status and left the rating and the note | fixed: it is only offered when nothing was written or rated; no test |
+| 9 | The compose file couldn't open a database made by the one before it | fixed: the versions it had; tried by the reviewer |
+| 10 | Text typed while a review was being saved was lost | fixed; no test |
+| 11 | The next person to sign in in a tab could see what the last one had loaded | fixed; no test |
+| 12 | The feed began again when the last row of a page was gone | fixed |
+| 13 | An app couldn't finish a title that stood at its end already | fixed |
+| 14 | Undoing an import missed plans that were made while it ran | fixed |
+| 15 | Undoing an import left a filled plan with another visibility and date | fixed |
+| 16 | Changing the password leaves connected apps in, and didn't say so | fixed: it says so, and where to disconnect them |
+| 17 | Discover and a title's page averaged differently after a rewatch | fixed; no test |
+| 18 | Going back worked for one deployment only | fixed: a tag with the day |
+| 19 | The new image has no `.env` in it, so `db push` needs its address from the service | fixed: a step that lists what is there. The live service has all of them |
+
+Found while looking at the pictures: the date picker was black on dark in dark mode, on the live site too. Fixed.
 
 ## Later
 

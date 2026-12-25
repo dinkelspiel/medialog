@@ -119,7 +119,9 @@ describe('who sees an entry', () => {
       if (!viewer) continue;
       const caller = await as(viewer);
       const rated = await caller.entries.discover({ categories, sort: 'rating' });
-      expect(seen(rated.items), name).toEqual(allowed);
+      // Every title is there. That somebody rated it only shows to whoever may see that.
+      expect(rated.items.length, name).toBe(3);
+      expect(seen(rated.items.filter(item => item.averageRating !== null)), name).toEqual(allowed);
       const { loved } = await caller.entries.throughFriends({ categories });
       const follows = [friend, former, fan].includes(viewer);
       expect(seen(loved), name).toEqual(follows ? allowed : []);
@@ -244,10 +246,12 @@ describe('pages of activity', () => {
     });
     const caller = await as(null);
     const ids: number[] = [];
-    let cursor: number | undefined;
+    let cursor: string | undefined;
     do {
       const page = await caller.community.getUserActivity({ userId: writer.id, categories, cursor });
       ids.push(...page.activity.map(a => a.id));
+      // The row a page ended with may be taken back before the next one is asked for.
+      if (ids.length === 20) await prisma.userActivity.delete({ where: { id: ids[19] } });
       cursor = page.nextCursor;
     } while (cursor);
     expect(ids.length).toBe(27);

@@ -48,6 +48,8 @@ function Calendar({
         ...classNames,
       }}
       components={{
+        // It says data-mode="single" on itself, which here is a mode of colours, and one that isn't dark.
+        Root: ({ rootRef, ...root }) => <div ref={rootRef} {...root} data-mode={undefined} />,
         Chevron: ({ orientation }) => {
           if (orientation === 'left') return <ChevronLeft className="size-4" />;
           if (orientation === 'down') return <ChevronDown className="size-3.5 text-fg-tertiary" />;

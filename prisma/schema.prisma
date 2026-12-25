@@ -237,6 +237,8 @@ model Import {
   userId    Int         @db.UnsignedInt
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   source    String      @db.VarChar(32)
+  // Plans that were there and that it filled, as they were: [{ id, visibility, updatedAt }]. All other entries it made.
+  filled    Json?
   entries   UserEntry[]
   createdAt DateTime    @default(now())
 }

@@ -18,7 +18,7 @@ import { FilterView } from '../../../dashboard/_components/FilterView';
 const Library = ({ username }: { username: string }) => {
   const viewer = useAuthUser();
   const router = useRouter();
-  const { input, isFiltered } = useLibraryInput();
+  const { input, isSearching, hidesCategories } = useLibraryInput();
   const library = api.dashboard.getEntriesByUsername.useInfiniteQuery(
     { username, ...input },
     { getNextPageParam: page => page?.nextCursor }
@@ -36,7 +36,8 @@ const Library = ({ username }: { username: string }) => {
         <LibraryGrid
           query={library}
           items={items}
-          isFiltered={isFiltered}
+          isSearching={isSearching}
+          hidesCategories={hidesCategories}
           empty={
             <EmptyState title="No media yet">
               {viewer?.username === username ? 'What you log gathers here.' : `${username} hasn’t logged anything yet.`}

@@ -38,7 +38,9 @@ const EntryIslandContext = createContext<{
 export function EntryIslandProvider({ children }: { children: ReactNode }) {
   const [island, setIsland] = useState<Island>(null);
   const router = useRouter();
+  const path = usePathname();
   const changed = useRef(false);
+  const isMounted = useRef(false);
 
   const open = useCallback((id: number, title?: string) => {
     const current = islandOf(window.history.state);
@@ -55,6 +57,18 @@ export function EntryIslandProvider({ children }: { children: ReactNode }) {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // A link in the window leads to another page, whose place in the history has no window. A reload keeps the state of the
+  // title's address, but it is the title's own page that comes back, without a window over it.
+  useEffect(() => {
+    const { state } = window.history;
+    if (isMounted.current) {
+      setIsland(islandOf(state));
+    } else {
+      isMounted.current = true;
+      if (islandOf(state)) window.history.replaceState({ ...state, island: null }, '');
+    }
+  }, [path]);
 
   const isOpen = island !== null;
   useEffect(() => {

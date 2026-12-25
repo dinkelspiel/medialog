@@ -21,9 +21,9 @@ export const useLibraryInput = () => {
   const [title] = useDebounceValue(filterTitle, 200);
   return {
     input: { limit: 60, filterStatus, filterCategories: mediaTypeFiltersToCategories(filters), filterTitle: title, filterStyle, filterRatingRange },
-    isFiltered:
-      filterTitle !== '' || filterStatus !== 'all' || filterRatingRange[0] !== 0 || filterRatingRange[1] !== 100 ||
-      !(filters.movie && filters.book && filters.series),
+    /** Looking for something now. A category that is off is no search: it stays off for months. */
+    isSearching: filterTitle !== '' || filterStatus !== 'all' || filterRatingRange[0] !== 0 || filterRatingRange[1] !== 100,
+    hidesCategories: !(filters.movie && filters.book && filters.series),
   };
 };
 
@@ -31,7 +31,8 @@ export const useLibraryInput = () => {
 const LibraryGrid = ({
   query,
   items,
-  isFiltered,
+  isSearching,
+  hidesCategories,
   poster,
   empty,
 }: {
@@ -40,7 +41,8 @@ const LibraryGrid = ({
     hasNextPage: boolean; isFetchingNextPage: boolean; isFetchNextPageError: boolean; fetchNextPage: () => unknown;
   };
   items: LibraryItem[];
-  isFiltered: boolean;
+  isSearching: boolean;
+  hidesCategories: boolean;
   poster: (item: LibraryItem) => ReactNode;
   /** Instead of posters, for a library without anything in it. */
   empty: ReactNode;
@@ -60,8 +62,10 @@ const LibraryGrid = ({
         {(query.isPending || query.isFetchingNextPage) && <PosterSkeletons count={query.isPending ? 24 : 12} />}
       </PosterGrid>
       <div ref={end} />
-      {query.isSuccess && items.length === 0 && (isFiltered ? (
+      {query.isSuccess && items.length === 0 && (isSearching ? (
         <EmptyState title="Nothing matches">Try another title, or fewer filters.</EmptyState>
+      ) : hidesCategories ? (
+        <EmptyState title="Nothing in these categories">Turn on more of them, or log something new.</EmptyState>
       ) : (
         empty
       ))}

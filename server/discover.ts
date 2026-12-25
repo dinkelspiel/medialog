@@ -40,14 +40,13 @@ export const discover = async (viewer: NonNullable<SafeUser>, { query, categorie
     FROM Entry e
     LEFT JOIN (
       SELECT ue.entryId, AVG(ue.rating) AS average, COUNT(*) AS count FROM UserEntry ue
-      WHERE ue.rating IS NOT NULL AND ${visibleSql('ue', viewer)} GROUP BY ue.entryId
+      WHERE ue.rating IS NOT NULL AND ${visibleSql('ue', viewer)} AND ${isCurrentSql(viewer)} GROUP BY ue.entryId
     ) r ON r.entryId = e.id
     WHERE e.category IN (${Prisma.join(categories)})
       ${library === 'all' ? Prisma.empty : library === 'in-library' ? Prisma.sql`AND ${has}` : Prisma.sql`AND NOT ${has}`}
-      ${sort === 'rating' ? Prisma.sql`AND r.average IS NOT NULL` : Prisma.empty}
       ${rated ? Prisma.sql`AND r.average BETWEEN ${low} AND ${high}` : Prisma.empty}
       ${titleSql(query)}
-    ORDER BY ${sort === 'rating' ? Prisma.sql`r.average DESC, r.count DESC, e.id` : Prisma.sql`e.originalTitle, e.id`}
+    ORDER BY ${sort === 'rating' ? Prisma.sql`r.average IS NULL, r.average DESC, r.count DESC, e.id` : Prisma.sql`e.originalTitle, e.id`}
     LIMIT ${limit + 1} OFFSET ${offset}`;
 
   const page = rows.slice(0, limit);

@@ -14,7 +14,7 @@ import type { PreviewRow, Row, Target } from './rows';
  * the streak.
  *
  * An entry that an import made or filled has its import's moment as `updatedAt`, which every later change moves: that is
- * how undo knows what nobody has touched. One that was made has it as `createdAt` too; one that was filled is older.
+ * how undo knows what nobody has touched. Which ones it filled, and how they were, is in `Import.filled`.
  */
 type Tx = Prisma.TransactionClient;
 type Person = { id: number; timeZone: string | null };
@@ -82,6 +82,9 @@ export const startImport = async (userId: number, source: string) => {
   return { importId: id };
 };
 
+type Filled = { id: number; visibility: UserEntryVisibility; updatedAt: string; importId: number | null };
+const filledBy = (run: { filled: Prisma.JsonValue }) => (run.filled ?? []) as Filled[];
+
 const gone = () => new TRPCError({ code: 'NOT_FOUND', message: 'That import isn’t there any more' });
 
 const strictness: Record<UserEntryVisibility, number> = { public: 0, friends: 1, private: 2 };
@@ -132,11 +135,14 @@ export const commitRows = async (user: Person, importId: number, visibility: Use
             updatedAt: run.createdAt,
           };
           if (what === 'add') {
-            await tx.userEntry.create({
-              data: { ...data, visibility, userId: user.id, entryId: title.id, createdAt: run.createdAt },
-            });
+            // Without a day it was some time before: not after what is being read or watched now.
+            const earliest = Math.min(...existing.map(e => Math.min(e.createdAt.getTime(), e.watchedAt?.getTime() ?? Infinity)));
+            const createdAt = !row.day && existing.length ? new Date(earliest - 1000) : run.createdAt;
+            await tx.userEntry.create({ data: { ...data, visibility, userId: user.id, entryId: title.id, createdAt } });
             return 'added';
           }
+          const filled = [...filledBy(run), { id: what.id, visibility: what.visibility, updatedAt: what.updatedAt.toISOString(), importId: what.importId }];
+          await tx.import.update({ where: { id: run.id }, data: { filled } });
           await tx.userEntry.update({ where: { id: what.id }, data: { ...data, visibility: stricter(what.visibility, visibility) } });
           return 'filled';
         })
@@ -172,19 +178,20 @@ export const undoImport = (userId: number, importId: number) =>
         select: { id: true, createdAt: true, updatedAt: true, _count: { select: { likes: true, comments: true } } },
       });
       const untouched = entries.filter(e => e.updatedAt.getTime() === moment && !e._count.likes && !e._count.comments);
-      const made = untouched.filter(e => e.createdAt.getTime() === moment);
-      const filled = untouched.filter(e => e.createdAt.getTime() < moment);
+      const before = new Map(filledBy(run).map(f => [f.id, f]));
+      const made = untouched.filter(e => !before.has(e.id));
+      const filled = untouched.flatMap(e => before.get(e.id) ?? []);
 
       await tx.userEntry.deleteMany({ where: { userId, id: { in: made.map(e => e.id) } } });
-      const earlier = await tx.import.findMany({ where: { userId, createdAt: { in: filled.map(e => e.createdAt) } } });
-      for (const entry of filled) {
-        // The plan may itself have come from a file, which can then still be undone.
-        const from = earlier.find(i => i.createdAt.getTime() === entry.createdAt.getTime());
+      const imports = new Set((await tx.import.findMany({ where: { userId }, select: { id: true } })).map(i => i.id));
+      for (const { id, visibility, updatedAt, importId: from } of filled) {
         await tx.userEntry.update({
-          where: { id: entry.id },
+          where: { id },
           data: {
             status: 'planning', progress: 0, rating: null, notes: '', watchedAt: null, startedAt: null,
-            importId: from?.id ?? null, ...(from && { updatedAt: from.createdAt }),
+            visibility, updatedAt: new Date(updatedAt),
+            // The plan may itself have come from a file, which can then still be undone.
+            importId: from !== null && imports.has(from) ? from : null,
           },
         });
       }

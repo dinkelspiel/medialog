@@ -2,7 +2,8 @@
 # With `--profile app` it also builds and runs Medialog itself, on port 3000.
 services:
   mysql:
-    image: mysql:8.4
+    # Not newer than the live site needs, and not older than what may be in the volume already: MySQL can't go back.
+    image: mysql:9.1
     restart: unless-stopped
     # Only from this machine: the password is in this file.
     ports: ['127.0.0.1:3306:3306']
@@ -16,7 +17,7 @@ services:
       retries: 10
       interval: 5s
   meilisearch:
-    image: getmeili/meilisearch:v1.15.2
+    image: getmeili/meilisearch:v1.10.0
     restart: unless-stopped
     environment:
       MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:?set it in .env}
