@@ -1,14 +1,16 @@
 'use client';
+
+import { Textarea } from '@/components/ui/textarea';
 import { UserList } from '@/prisma/generated/browser';
-import React, { createRef, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const EditableDescription = ({ userList }: { userList: UserList }) => {
   const [description, setDescription] = useState(userList.description);
-  const ref = createRef<HTMLTextAreaElement>();
+  const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!ref || !ref.current) {
+    if (!ref.current) {
       return;
     }
 
@@ -38,18 +40,17 @@ const EditableDescription = ({ userList }: { userList: UserList }) => {
   };
 
   return (
-    <textarea
+    <Textarea
       ref={ref}
-      onInput={e => {
-        (e.target as any).style.height = 'inherit';
-        (e.target as any).style.height = `${(e.target as any).scrollHeight}px`;
-      }}
+      rows={1}
+      aria-label="List description"
+      placeholder="Add a description"
       value={description}
       onChange={e => setDescription(e.target.value)}
       onBlur={() => {
         updateDescription();
       }}
-      className="h-max resize-none bg-base-100 text-base text-base-700"
+      className="-mx-3 min-h-0 w-[calc(100%+1.5rem)] resize-none overflow-hidden bg-transparent text-fg-secondary hover:bg-overlay focus-visible:bg-overlay focus-visible:text-fg"
     />
   );
 };

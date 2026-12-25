@@ -1,5 +1,6 @@
 'use client';
 
+import SubmitButton from '@/components/submitButton';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -9,15 +10,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { UserListPoll } from '@/prisma/generated/browser';
-import React, { useState } from 'react';
-import { useListState } from '../../state';
-import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
+import { UserListPoll } from '@/prisma/generated/browser';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import { api } from '@/trpc/react';
 import { useRouter } from 'next/navigation';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
+import { useListState } from '../../state';
 
 const SubmitVote = ({
   poll,
@@ -31,9 +31,10 @@ const SubmitVote = ({
   const [entryId, setEntryId] = useState<string | undefined>(undefined);
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const id = useId();
 
   const submitVote = api.list.submitVote.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       toast.error(error.message);
     },
     onSuccess() {
@@ -47,35 +48,52 @@ const SubmitVote = ({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          size={'sm'}
+          size="sm"
           className="w-full"
           variant={!hasVoted ? 'default' : 'outline'}
         >
-          {!hasVoted ? 'Submit my vote' : 'Recast vote'}
+          {!hasVoted ? 'Vote' : 'Change vote'}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Submit your vote for {poll.name}</DialogTitle>
+          <DialogTitle className="break-words">
+            Vote in {poll.name}
+          </DialogTitle>
         </DialogHeader>
-        <RadioGroup value={entryId} onValueChange={e => setEntryId(e)}>
+        {list?.entries.length === 0 && (
+          <p className="text-fg-secondary">There is nothing to vote for yet.</p>
+        )}
+        <RadioGroup
+          aria-label="Your choice"
+          value={entryId ?? ''}
+          onValueChange={e => setEntryId(e)}
+          className="-mx-2 max-h-[50dvh] gap-0.5 overflow-y-auto p-1"
+        >
           {list?.entries.map(e => (
-            <div className="flex items-center gap-2" key={e.id}>
+            <label
+              key={e.id}
+              htmlFor={`${id}-${e.entryId}`}
+              className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-row px-2 py-1.5 hover:bg-overlay has-data-[state=checked]:bg-overlay-strong pointer-coarse:min-h-11"
+            >
               <RadioGroupItem
                 value={e.entryId.toString()}
-                id={e.entryId.toString()}
+                id={`${id}-${e.entryId}`}
               />
-              <Label htmlFor={e.entryId.toString()}>
-                {getUserTitleFromEntry(e.entry)} (
-                {e.entry.releaseDate.getFullYear()})
-              </Label>
-            </div>
+              <span className="min-w-0 font-medium">
+                {getUserTitleFromEntry(e.entry)}
+              </span>
+              <span className="ml-auto tabular-nums text-fg-tertiary">
+                {e.entry.releaseDate.getFullYear()}
+              </span>
+            </label>
           ))}
         </RadioGroup>
         <DialogFooter>
-          <Button
-            size={'sm'}
+          <SubmitButton
+            isPending={submitVote.isPending}
             disabled={!entryId}
+            className="sm:w-auto"
             onClick={() => {
               if (!entryId) return;
 
@@ -85,8 +103,8 @@ const SubmitVote = ({
               });
             }}
           >
-            Submit
-          </Button>
+            Submit vote
+          </SubmitButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

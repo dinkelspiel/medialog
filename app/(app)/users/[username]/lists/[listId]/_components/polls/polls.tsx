@@ -1,9 +1,9 @@
+import { Progress } from '@/components/ui/progress';
 import prisma from '@/server/db';
 import { UserList } from '@/prisma/generated/browser';
 import { Vote } from 'lucide-react';
-import React from 'react';
+import Widget from '../widget';
 import EditPoll from './editPoll';
-import { Button } from '@/components/ui/button';
 import SubmitVote from './submitVote';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import {
@@ -20,10 +20,10 @@ const Polls = async ({ list }: { list: UserList }) => {
     },
   });
 
-  let authUserHasVoted: Record<number, boolean> = {};
+  const authUserHasVoted: Record<number, boolean> = {};
 
-  let totalVotes: Record<number, number> = {};
-  let votes: Record<
+  const totalVotes: Record<number, number> = {};
+  const votes: Record<
     number,
     Record<
       string,
@@ -90,66 +90,75 @@ const Polls = async ({ list }: { list: UserList }) => {
 
     const millisecondsPerDay = 1000 * 60 * 60 * 24;
 
-    let daysUntil = Math.ceil(
+    const daysUntil = Math.ceil(
       (poll.from.getTime() - now.getTime()) / millisecondsPerDay
     );
     const daysLeft = Math.ceil(
       (poll.to.getTime() - now.getTime()) / millisecondsPerDay
     );
 
-    const options = { month: 'short', day: 'numeric' };
-    const fromString = poll.from.toLocaleDateString('en-US', options as any);
-    const toString = poll.to.toLocaleDateString('en-US', options as any);
+    const results = Object.entries(votes[poll.id]!)
+      .sort((a, b) => b[1].votes - a[1].votes)
+      .filter(e => e[1].votes > 0);
 
     return (
-      <div className="flex flex-col gap-2" key={poll.id}>
-        <div className="flex items-end justify-between gap-2 border-b border-b-base-200 pb-2 text-lg font-semibold">
-          <Vote className="mb-1 size-4" />
-          <span className="">{poll.name}</span>
-          <span className="ms-auto flex h-fit gap-2 text-sm font-normal text-base-500">
-            <div className="flex h-[28px] items-end whitespace-nowrap text-base-500">
-              {isBetween && `${daysLeft}d left`}
-              {completed && 'Voting has finished'}
-              {before && `${daysUntil}d until start`}
-            </div>
-            {authUser && authUser.id === list.userId && (
-              <EditPoll poll={poll} />
-            )}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          {authUser && isBetween && (
-            <SubmitVote poll={poll} hasVoted={authUserHasVoted[poll.id]!} />
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          {Object.entries(votes[poll.id]!)!
-            .sort((a, b) => b[1].votes - a[1].votes)
-            .filter(e => e[1].votes > 0)
-            .map((vote, idx) => (
-              <div className="flex justify-between text-sm">
-                <EntryRedirect
-                  entryId={vote[1].entryId}
-                  entrySlug={vote[1].entrySlug}
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{idx + 1}.</span> {vote[0]}
+      <Widget
+        key={poll.id}
+        icon={Vote}
+        name={poll.name}
+        state={
+          completed
+            ? 'Voting has ended'
+            : before
+              ? `Starts in ${daysUntil}d`
+              : `${daysLeft}d left`
+        }
+        action={
+          authUser && authUser.id === list.userId && <EditPoll poll={poll} />
+        }
+      >
+        {authUser && isBetween && (
+          <SubmitVote poll={poll} hasVoted={authUserHasVoted[poll.id]!} />
+        )}
+        {results.length > 0 && (
+          <ol className="flex flex-col gap-2">
+            {results.map(([title, result], idx) => {
+              const percent = Math.floor(
+                (result.votes / totalVotes[poll.id]!) * 100
+              );
+              return (
+                <li key={result.entryId} className="flex flex-col gap-1">
+                  <div className="flex items-baseline gap-2 text-small">
+                    <span className="tabular-nums text-fg-tertiary">
+                      {idx + 1}
+                    </span>
+                    <EntryRedirect
+                      entryId={result.entryId}
+                      entrySlug={result.entrySlug}
+                      className="min-w-0 rounded-tag font-medium hover:underline pointer-coarse:py-2"
+                    >
+                      {title}
+                    </EntryRedirect>
+                    <span className="ml-auto tabular-nums text-fg-secondary">
+                      {percent}%
+                    </span>
                   </div>
-                </EntryRedirect>
-                <div className="text-base-500">
-                  {parseInt(
-                    ((vote[1].votes / totalVotes[poll.id]!) * 100).toString()
-                  )}
-                  %
-                </div>
-              </div>
-            ))}
-          {!before && (
-            <div className="text-sm">{!totalVotes[poll.id] && 'No votes'}</div>
-          )}
-          {before && <div className="text-sm">Voting hasn't opened yet</div>}
-        </div>
-      </div>
+                  <Progress value={percent} aria-label={`Votes for ${title}`} />
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {before ? (
+          <p className="text-small text-fg-secondary">
+            Voting hasn’t opened yet.
+          </p>
+        ) : (
+          !totalVotes[poll.id] && (
+            <p className="text-small text-fg-secondary">No votes yet.</p>
+          )
+        )}
+      </Widget>
     );
   });
 };

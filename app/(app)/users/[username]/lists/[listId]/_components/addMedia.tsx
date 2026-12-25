@@ -1,24 +1,32 @@
 'use client';
 
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import AddLog from '@/components/addLog';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { onPicture } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import UserEntryCard from '@/components/userEntryCard';
-import { Entry, User, UserList, UserListEntry } from '@/prisma/generated/browser';
-import { ChevronDown, ChevronUp, ListEnd, Plus, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Entry, UserList, UserListEntry } from '@/prisma/generated/browser';
+import {
+  ArrowLeft,
+  ArrowRight,
+  EllipsisVertical,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import PosterNumber from './posterNumber';
 
 const AddMedia = ({
   userList: userListDefault,
-  user,
 }: {
-  user: {
-    id: number;
-    username: string;
-  };
   userList: UserList & { entries: (UserListEntry & { entry: Entry })[] };
 }) => {
   const [userList, setUserList] = useState(userListDefault);
@@ -74,6 +82,8 @@ const AddMedia = ({
     }
   };
 
+  const ordered = userList.type === 'ordered';
+
   return (
     <>
       {userList.entries
@@ -81,61 +91,63 @@ const AddMedia = ({
         .map((e, idx) => (
           <UserEntryCard
             key={e.id}
-            {...{
-              entryTitle: e.entry.originalTitle,
-              backgroundImage: e.entry.posterPath,
-              category: e.entry.category,
-              releaseDate: e.entry.releaseDate,
-              rating: 0,
-              topRight:
-                userList.type === 'ordered' ? <Badge>{idx + 1}</Badge> : '',
-              hoverCard: (
-                <>
-                  <Button
-                    className="h-2 px-2 py-2 [&>svg]:size-3"
-                    variant={'ghost'}
-                    onClick={() => {
-                      moveEntry(e.id, e.order - 1);
-                    }}
+            entryTitle={e.entry.originalTitle}
+            backgroundImage={e.entry.posterPath}
+            category={e.entry.category}
+            releaseDate={e.entry.releaseDate}
+            rating={null}
+            topRight={ordered && <PosterNumber number={idx + 1} />}
+            hoverCard={
+              // The menu's button lies over the number and repeats it, so it stays in sight.
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(
+                    'flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-row px-1 text-caption font-medium tabular-nums touch-target',
+                    onPicture
+                  )}
+                  aria-label={`Change ${e.entry.originalTitle}${ordered ? `, number ${idx + 1}` : ''}`}
+                >
+                  {ordered && idx + 1}
+                  <EllipsisVertical className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() => moveEntry(e.id, e.order - 1)}
                   >
-                    <ChevronUp />
-                  </Button>
-                  <Button
-                    className="h-2 px-2 py-2 [&>svg]:size-3"
-                    variant={'ghost'}
-                    onClick={() => {
-                      moveEntry(e.id, e.order + 1);
-                    }}
+                    <ArrowLeft /> Move earlier
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => moveEntry(e.id, e.order + 1)}
                   >
-                    <ChevronDown />
-                  </Button>
-                  <Button
-                    className="h-2 px-2 py-2 [&>svg]:size-3"
-                    variant={'ghost'}
-                    onClick={() => {
-                      addEntryToList(e.entryId);
-                    }}
+                    <ArrowRight /> Move later
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => addEntryToList(e.entryId)}
                   >
-                    <X />
-                  </Button>
-                </>
-              ),
-            }}
+                    <Trash2 /> Remove from list
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
           />
         ))}
       <AddLog
         override={{
-          title: `Add entry to ${userList.name}`,
+          title: `Add to ${userList.name}`,
           addAction: addEntryToList,
         }}
       >
-        <Button
-          className="flex aspect-2/3 h-full w-full rounded-lg lg:flex"
-          variant={'outline'}
+        <button
+          type="button"
+          className="flex aspect-2/3 w-full flex-col items-center justify-center gap-2 rounded-poster border border-dashed border-line-strong font-medium text-fg-secondary hover:bg-overlay hover:text-fg active:bg-overlay-strong"
         >
-          <Plus className="stroke-base-600" />
-          Add Media
-        </Button>
+          <Plus className="size-5" />
+          <span>
+            Add<span className="sr-only"> media</span>
+          </span>
+        </button>
       </AddLog>
     </>
   );

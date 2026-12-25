@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { StateList, useListState } from '../state';
 
 const PopulateState = ({ list }: { list: StateList }) => {
@@ -8,7 +8,7 @@ const PopulateState = ({ list }: { list: StateList }) => {
 
   useEffect(() => {
     setList(list);
-  }, [list]);
+  }, [list, setList]);
 
   return '';
 };

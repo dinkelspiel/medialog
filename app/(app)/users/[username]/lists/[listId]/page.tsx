@@ -1,34 +1,32 @@
+import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
+import EmptyState from '@/components/emptyState';
 import { Header } from '@/components/header';
+import HeaderLayout from '@/components/layouts/header';
+import PosterGrid from '@/components/posterGrid';
+import { Card } from '@/components/ui/card';
 import UserEntryCard from '@/components/userEntryCard';
+import { getDefaultWhereForTranslations } from '@/server/api/routers/dashboard_';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import AddMedia from './_components/addMedia';
+import AddWidget from './_components/addWidget';
+import TimedChallenges from './_components/challenges/timedChallenges';
 import EditableDescription from './_components/editableDescription';
 import EditableName from './_components/editableName';
-import CompletionProgress from './_components/progress';
-import HeaderLayout from '@/components/layouts/header';
-import SettingsView from './_components/settings';
-import { Badge } from '@/components/ui/badge';
-import AddWidget from './_components/addWidget';
-import type { Metadata, ResolvingMetadata } from 'next';
-import { Clock, Pen, UserRound } from 'lucide-react';
-import { UserEntry } from '@/prisma/generated/browser';
-import { Button } from '@/components/ui/button';
-import EditTimedChallenge from './_components/challenges/editTimedChallenge';
-import TimedChallenges from './_components/challenges/timedChallenges';
 import Polls from './_components/polls/polls';
 import PopulateState from './_components/populateState';
-import { getDefaultWhereForTranslations } from '@/server/api/routers/dashboard_';
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
+import PosterNumber from './_components/posterNumber';
+import CompletionProgress from './_components/progress';
+import SettingsView from './_components/settings';
 
 export type Props = {
   params: Promise<{ listId: string; username: string }>;
 };
 
 export async function generateMetadata(
-  { params: _params }: Props,
-  parent: ResolvingMetadata
+  { params: _params }: Props
 ): Promise<Metadata> {
   const params = await _params;
   const list = await prisma.userList.findFirst({
@@ -49,6 +47,15 @@ export async function generateMetadata(
   };
 }
 
+const Missing = ({ title, children }: { title: string; children: string }) => (
+  <HeaderLayout>
+    <Header titleComponent="List" />
+    <EmptyState ghost="none" className="py-24" title={title}>
+      {children}
+    </EmptyState>
+  </HeaderLayout>
+);
+
 const Page = async ({ params: _params }: Props) => {
   const params = await _params;
   const authUser = await validateSessionToken();
@@ -63,7 +70,11 @@ const Page = async ({ params: _params }: Props) => {
   });
 
   if (!targetUser) {
-    return <div>No user with username found</div>;
+    return (
+      <Missing title="User not found">
+        There is no user with this name.
+      </Missing>
+    );
   }
 
   const list = await prisma.userList.findFirst({
@@ -85,7 +96,11 @@ const Page = async ({ params: _params }: Props) => {
   });
 
   if (!list) {
-    return <div>No list with id on user</div>;
+    return (
+      <Missing title="List not found">
+        It may have been removed, or the address is wrong.
+      </Missing>
+    );
   }
 
   let completed = 0;
@@ -117,84 +132,96 @@ const Page = async ({ params: _params }: Props) => {
     ).length;
   }
 
+  const own = !!authUser && authUser.id === targetUser.id;
+
   return (
     <HeaderLayout>
       <Header
-        titleComponent={
-          <div>
-            {authUser && authUser?.id === targetUser.id && (
-              <EditableName userList={list} />
-            )}
-            {!(authUser && authUser?.id === targetUser.id) && list.name}
-          </div>
-        }
-      >
-        <div>
-          A list by{' '}
-          <Link href={`/@${targetUser.username}`} className="text-sky-500">
-            @{targetUser.username}
-          </Link>
-        </div>
-      </Header>
+        titleComponent={own ? <EditableName userList={list} /> : list.name}
+      />
       <PopulateState list={list} />
-      <div className="mx-auto flex w-full flex-col-reverse gap-16 pb-8 pt-4 md:w-fit min-[1330px]:grid min-[1330px]:grid-cols-[1fr_250px]">
-        <div className="grid h-fit w-full grid-cols-3 gap-3 px-4 ps-4  md:grid-cols-4 min-[1330px]:w-[716px] min-[1330px]:pe-4">
-          {!(authUser && authUser?.id === targetUser.id) &&
-            list.entries
-              .sort((a, b) => a.order - b.order)
-              .map((e, idx) => (
-                <EntryRedirect
-                  className="hover:no-underline"
-                  entryId={e.entry.id}
-                  entrySlug={e.entry.slug}
-                >
-                  <UserEntryCard
-                    {...{
-                      entryTitle: e.entry.originalTitle,
-                      backgroundImage: e.entry.posterPath,
-                      category: e.entry.category,
-                      releaseDate: e.entry.releaseDate,
-                      rating: 0,
-                      topRight:
-                        list.type === 'ordered' ? <Badge>{idx + 1}</Badge> : '',
-                    }}
-                  />
-                </EntryRedirect>
-              ))}
-          {authUser && authUser?.id === targetUser.id && (
-            <AddMedia userList={list} user={targetUser} />
+      {/* On narrow screens the side column, last in the page, is shown first. */}
+      <div className="mx-auto flex w-full max-w-7xl flex-col-reverse gap-8 p-4 lg:p-6 xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:items-start">
+        <div>
+          <PosterGrid>
+            {!own &&
+              list.entries
+                .sort((a, b) => a.order - b.order)
+                .map((e, idx) => (
+                  <EntryRedirect
+                    key={e.id}
+                    className="block w-full rounded-poster"
+                    entryId={e.entry.id}
+                    entrySlug={e.entry.slug}
+                  >
+                    <UserEntryCard
+                      entryTitle={e.entry.originalTitle}
+                      backgroundImage={e.entry.posterPath}
+                      category={e.entry.category}
+                      releaseDate={e.entry.releaseDate}
+                      rating={null}
+                      topRight={
+                        list.type === 'ordered' && (
+                          <PosterNumber number={idx + 1} />
+                        )
+                      }
+                      className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
+                    />
+                  </EntryRedirect>
+                ))}
+            {own && <AddMedia userList={list} />}
+          </PosterGrid>
+          {!own && list.entries.length === 0 && (
+            <EmptyState title="Nothing in this list yet">
+              What @{targetUser.username} adds shows here.
+            </EmptyState>
           )}
         </div>
-        <div className="flex flex-col gap-6 px-4 min-[1330px]:px-0">
-          {authUser && authUser?.id === targetUser.id && (
-            <EditableDescription userList={list} />
-          )}
-          {!(authUser && authUser?.id === targetUser.id) && (
-            <div className="h-max text-base text-base-700">
-              {list.description}
-            </div>
-          )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {own ? (
+              <EditableDescription userList={list} />
+            ) : (
+              list.description && (
+                <p className="text-fg-secondary break-words">
+                  {list.description}
+                </p>
+              )
+            )}
+            <p className="text-small text-fg-tertiary">
+              A list by{' '}
+              <Link
+                href={`/@${targetUser.username}`}
+                className="rounded-tag text-accent-fg underline underline-offset-4"
+              >
+                @{targetUser.username}
+              </Link>
+            </p>
+          </div>
 
           {authUser && (
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between border-b border-b-base-200 pb-2 text-lg font-semibold">
-                You've completed
-                <span className="ms-auto flex items-end text-sm font-normal text-base-500">
-                  {((completed / list!.entries.length) * 100).toFixed(0)}%
+            <Card className="flex flex-col gap-3 sm:p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-semibold">You’ve completed</h2>
+                <span className="text-small tabular-nums text-fg-secondary">
+                  {list.entries.length > 0
+                    ? ((completed / list.entries.length) * 100).toFixed(0)
+                    : 0}
+                  %
                 </span>
               </div>
               <CompletionProgress
-                max={list!.entries.length}
-                current={(completed / list!.entries.length) * 100}
+                done={completed}
+                total={list.entries.length}
               />
-            </div>
+            </Card>
           )}
           <TimedChallenges list={list} userEntries={userEntries} />
           <Polls list={list} />
           {authUser && authUser.id === list.userId && (
             <div className="flex gap-2">
               <AddWidget list={list} />
-              <SettingsView list={list} user={targetUser} />
+              <SettingsView list={list} />
             </div>
           )}
         </div>

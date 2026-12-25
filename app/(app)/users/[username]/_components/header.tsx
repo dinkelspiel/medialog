@@ -1,30 +1,9 @@
 'use client';
 
-import React, {
-  Dispatch,
-  ReactElement,
-  SetStateAction,
-  useEffect,
-  useState,
-} from 'react';
-import {
-  Header,
-} from '@/components/header';
-import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import Link from 'next/link';
-import { validateSessionToken } from '@/server/auth/validateSession';
+import { Header } from '@/components/header';
 import { User, UserEntry, UserFollow } from '@/prisma/generated/browser';
-import FollowButton from './followButton';
 import { useAuthUser } from '../../../_components/AuthUserContext';
+import FollowButton from './followButton';
 import { Stats } from './stats';
 
 export const ProfileHeader = ({
@@ -41,34 +20,26 @@ export const ProfileHeader = ({
   };
 }) => {
   const authUser = useAuthUser();
-  const FollowEditProfile = () => {
-    return (
-      authUser &&
-      authUser.id !== profileUser.id && <FollowButton user={profileUser} />
-    );
-  };
 
   return (
+    // On a phone the numbers scroll away with the title; only filters are worth keeping in sight.
     <Header
       titleComponent={
-        <div>
-          {authUser && authUser.username === profileUser.username
-            ? 'Your profile'
-            : `${profileUser.username}'s profile`}
-        </div>
+        authUser && authUser.username === profileUser.username
+          ? 'Your profile'
+          : `${profileUser.username}'s profile`
       }
-      className="col-span-2"
+      className="max-lg:static"
     >
-      <div className="flex w-full flex-row items-center justify-between lg:w-max lg:justify-start">
-        <div className="block lg:hidden">
-          <FollowEditProfile />
-        </div>
-      </div>
-      <div className="grid w-full flex-1 grid-cols-3 flex-row items-center justify-center">
-        <div className="hidden lg:block">
-          <FollowEditProfile />
-        </div>
-        <Stats className="hidden lg:flex" profileUser={profileUser} />
+      <div className="flex w-full flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+        <Stats profileUser={profileUser} />
+        {authUser && authUser.id !== profileUser.id && (
+          <FollowButton
+            user={profileUser}
+            prominent
+            className="w-full lg:w-23"
+          />
+        )}
       </div>
     </Header>
   );

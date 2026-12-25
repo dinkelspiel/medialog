@@ -1,25 +1,13 @@
 'use client';
 
-import React, { ReactNode, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { useListState } from '../../state';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { api } from '@/trpc/react';
-import Error from '@/components/error';
-import { toast } from 'sonner';
-import ModifyTimedChallenge from './modifyTimedChallenge';
-import { Pen } from 'lucide-react';
 import { UserListChallengeTimed } from '@/prisma/generated/browser';
+import { api } from '@/trpc/react';
+import { Pencil } from 'lucide-react';
+import { ReactNode, useState } from 'react';
+import { toast } from 'sonner';
+import { useListState } from '../../state';
+import ModifyTimedChallenge from './modifyTimedChallenge';
 
 const EditTimedChallenge = ({
   challenge,
@@ -31,7 +19,7 @@ const EditTimedChallenge = ({
   const [error, setError] = useState<ReactNode | undefined>(undefined);
 
   const editChallengeTimed = api.list.editChallengeTimed.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       setError(error.message);
     },
     onSuccess() {
@@ -41,7 +29,7 @@ const EditTimedChallenge = ({
   });
 
   const deleteChallengeTimed = api.list.deleteChallengeTimed.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       setError(error.message);
     },
     onSuccess() {
@@ -54,10 +42,16 @@ const EditTimedChallenge = ({
   return (
     <ModifyTimedChallenge
       title={`Edit ${challenge.name}`}
-      submit={'Save'}
+      submit="Save"
+      isSaving={editChallengeTimed.isPending}
+      isDeleting={deleteChallengeTimed.isPending}
       trigger={
-        <Button variant={'ghost'} size={'sm'}>
-          <Pen className="stroke-base-600" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Edit ${challenge.name}`}
+        >
+          <Pencil />
         </Button>
       }
       open={open}

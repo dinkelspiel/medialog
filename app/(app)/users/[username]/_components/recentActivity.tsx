@@ -1,11 +1,14 @@
 'use client';
 
-import Activity from '@/components/activity';
+import Activity, { ActivitySkeletons } from '@/components/activity';
+import EmptyState from '@/components/emptyState';
+import EndOfList from '@/components/endOfList';
+import Error from '@/components/error';
 import StyleHeader from '@/components/styleHeader';
+import { useInfiniteScroll } from '@/components/useInfiniteScroll';
 import { Category } from '@/prisma/generated/browser';
 import { api } from '@/trpc/react';
-import { Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 
 const RecentActivity = ({
   userId,
@@ -28,36 +31,24 @@ const RecentActivity = ({
   const entries = activity.data?.pages.flatMap(page => page.activity) ?? [];
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = activity;
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (
-        window.innerHeight + window.scrollY >=
-        document.body.offsetHeight - 600
-      ) {
-        if (hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage();
-        }
-      }
-    };
+  const loadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
 
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  useInfiniteScroll({
+    enabled: !!hasNextPage && !isFetchingNextPage,
+    onLoadMore: loadMore,
+  });
 
   return (
-    <div className="flex flex-col gap-4">
-      <StyleHeader>Recent Activity</StyleHeader>
-      <div className="flex flex-col gap-3">
-        {activity.isLoading && (
-          <div className="flex items-center justify-center gap-3 py-12">
-            <Loader2 className="size-4 animate-spin" /> Loading activity...
-          </div>
-        )}
-        {activity.isError && (
-          <div className="text-lg">Could not load recent activity.</div>
-        )}
+    <section className="flex flex-col gap-3">
+      <StyleHeader>Recent activity</StyleHeader>
+      {activity.isError && (
+        <Error title="Recent activity couldn’t be loaded">
+          Reload the page to try again.
+        </Error>
+      )}
+      <div className="-mx-2">
         {entries.map(item => (
           <Activity
             activity={item}
@@ -65,24 +56,17 @@ const RecentActivity = ({
             key={item.id}
           />
         ))}
-        {activity.isFetchingNextPage && (
-          <div className="flex items-center justify-center gap-3 py-12">
-            <Loader2 className="size-4 animate-spin" /> Loading more activity...
-          </div>
-        )}
-        {!activity.isLoading && !activity.isError && entries.length === 0 && (
-          <div className="text-lg">No recent activity found</div>
-        )}
-        {!activity.hasNextPage && entries.length > 0 && (
-          <div className="relative py-12">
-            <div className="h-px w-full bg-base-200"></div>
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-base-100 px-4 text-center font-semibold">
-              You have reached the end.
-            </div>
-          </div>
+        {(activity.isLoading || activity.isFetchingNextPage) && (
+          <ActivitySkeletons count={activity.isLoading ? 8 : 3} />
         )}
       </div>
-    </div>
+      {!activity.isLoading && !activity.isError && entries.length === 0 && (
+        <EmptyState ghost="rows" title="No activity yet">
+          What gets started, finished and reviewed shows here.
+        </EmptyState>
+      )}
+      {!activity.hasNextPage && entries.length > 20 && <EndOfList />}
+    </section>
   );
 };
 

@@ -1,19 +1,27 @@
 import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
+import EmptyState from '@/components/emptyState';
+import StyleHeader from '@/components/styleHeader';
+import { Button } from '@/components/ui/button';
 import UserEntryCard from '@/components/userEntryCard';
-import React from 'react';
-import { ServerEntryTitleForUser } from './serverUserEntryTitle';
-import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
+import { Entry, EntryTranslation } from '@/prisma/generated/browser';
 import { SafeUser, validateSessionToken } from '@/server/auth/validateSession';
 import Link from 'next/link';
-import { Entry, EntryTranslation, User, UserEntry } from '@/prisma/generated/browser';
-import StyleHeader from '@/components/styleHeader';
+import { ServerEntryTitleForUser } from './serverUserEntryTitle';
 
 const Showcase = async ({
   title,
+  emptyTitle,
+  emptyHint,
+  offerLibrary,
   profileUser,
   userEntries,
 }: {
   title: string;
+  emptyTitle: string;
+  /** How to begin, for the owner of the profile. */
+  emptyHint: string;
+  /** Give the owner a button to their media. */
+  offerLibrary: boolean;
   profileUser: NonNullable<SafeUser>;
   userEntries: {
     rating: number | null;
@@ -23,72 +31,51 @@ const Showcase = async ({
   }[];
 }) => {
   const authUser = await validateSessionToken();
+  const own = authUser !== null && profileUser.id === authUser?.id;
+
   return (
-    <div className="flex flex-col gap-4">
+    <section className="flex flex-col gap-3">
       <StyleHeader>{title}</StyleHeader>
-      {userEntries.length > 0 && (
-        <>
-          <div className="hidden grid-cols-4 gap-2 sm:grid">
-            {userEntries.slice(0, 4).map((userEntry, idx) => (
-              <EntryRedirect
-                key={idx}
-                className="hover:no-underline"
-                entryId={userEntry.entry.id}
-                entrySlug={userEntry.entry.slug}
-              >
-                <UserEntryCard
-                  key={`userEntry-${idx}`}
-                  {...{
-                    entryTitle: (
-                      <ServerEntryTitleForUser entryId={userEntry.entry.id} />
-                    ),
-                    backgroundImage: userEntry.entry.posterPath,
-                    releaseDate: userEntry.entry.releaseDate,
-                    rating: userEntry.rating,
-                    category: userEntry.entry.category,
-                  }}
-                />
-              </EntryRedirect>
-            ))}
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:hidden">
-            {userEntries.slice(0, 3).map((userEntry, idx) => (
-              <EntryRedirect
-                key={idx}
-                className="hover:no-underline"
-                entryId={userEntry.entry.id}
-                entrySlug={userEntry.entry.slug}
-              >
-                <UserEntryCard
-                  key={`userEntry-${idx}`}
-                  {...{
-                    entryTitle: (
-                      <ServerEntryTitleForUser entryId={userEntry.entry.id} />
-                    ),
-                    backgroundImage: userEntry.entry.posterPath,
-                    releaseDate: userEntry.entry.releaseDate,
-                    rating: userEntry.rating,
-                    category: userEntry.entry.category,
-                  }}
-                />
-              </EntryRedirect>
-            ))}
-          </div>
-        </>
+      {userEntries.length > 0 ? (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+          {userEntries.slice(0, 4).map(userEntry => (
+            <EntryRedirect
+              key={userEntry.entry.id}
+              // Three fit on a phone.
+              className="block w-full rounded-poster max-sm:nth-4:hidden"
+              entryId={userEntry.entry.id}
+              entrySlug={userEntry.entry.slug}
+            >
+              <UserEntryCard
+                entryTitle={
+                  <ServerEntryTitleForUser entryId={userEntry.entry.id} />
+                }
+                backgroundImage={userEntry.entry.posterPath}
+                releaseDate={userEntry.entry.releaseDate}
+                rating={userEntry.rating}
+                category={userEntry.entry.category}
+                className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
+              />
+            </EntryRedirect>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          className="py-6"
+          title={emptyTitle}
+          action={
+            own &&
+            offerLibrary && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard">Go to your media</Link>
+              </Button>
+            )
+          }
+        >
+          {own ? emptyHint : null}
+        </EmptyState>
       )}
-      {userEntries.length === 0 &&
-        (authUser !== undefined &&
-        profileUser.id === (authUser ? authUser.id : -1) ? (
-          <div className="text-lg">
-            Rate your favorites{' '}
-            <Link href="/dashboard">
-              <span className="font-semibold">here</span>
-            </Link>
-          </div>
-        ) : (
-          <div className="text-lg">No favorites found</div>
-        ))}
-    </div>
+    </section>
   );
 };
 

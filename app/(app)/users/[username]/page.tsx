@@ -1,4 +1,7 @@
+import EmptyState from "@/components/emptyState";
+import { Header } from "@/components/header";
 import HeaderLayout from "@/components/layouts/header";
+import { Button } from "@/components/ui/button";
 import {
   safeUserSelect,
   validateSessionToken,
@@ -9,7 +12,6 @@ import Link from "next/link";
 import { getUserDiary } from "./_components/diary";
 import { ProfileHeader } from "./_components/header";
 import { ProfileSidebar } from "./_components/sidebar";
-import { Stats } from "./_components/stats";
 import { getDefaultWhereForTranslations } from "@/server/api/routers/dashboard_";
 import { getUserLists } from "./_components/lists";
 import { Metadata } from "next";
@@ -20,25 +22,27 @@ import RecentActivity from "./_components/recentActivity";
 import { getMediaTypeFiltersForUser } from "@/server/api/routers/settings";
 import { mediaTypeFiltersToCategories } from "@/lib/mediaTypeFilters";
 
-const Profile404 = async () => {
+const Profile404 = async ({ username }: { username: string }) => {
   const user = await validateSessionToken();
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="flex flex-col gap-3">
-        <span className="text-2xl font-semibold">
-          The user you requested could not be found.
-        </span>
-
-        {user !== null && (
-          <Link href={`/@${user.username}`}>
-            <span className="text-base text-base-500">
-              Return to your profile
-            </span>
-          </Link>
-        )}
-      </div>
-    </div>
+    <HeaderLayout>
+      <Header titleComponent="Profile" />
+      <EmptyState
+        ghost="none"
+        className="py-24"
+        title="User not found"
+        action={
+          user !== null && (
+            <Button asChild variant="outline">
+              <Link href={`/@${user.username}`}>Go to your profile</Link>
+            </Button>
+          )
+        }
+      >
+        There is no one called {username} here.
+      </EmptyState>
+    </HeaderLayout>
   );
 };
 
@@ -68,7 +72,8 @@ const Profile = async ({
     },
   });
 
-  if (profileUserExists === null) return <Profile404></Profile404>;
+  if (profileUserExists === null)
+    return <Profile404 username={decodeURIComponent(params.username)} />;
 
   await getDailyStreak(profileUserExists);
   const categoryFilters = await getMediaTypeFiltersForUser(authUser?.id);
@@ -237,42 +242,37 @@ const Profile = async ({
   return (
     <HeaderLayout>
       <ProfileHeader profileUser={profileHeaderUser} />
-      <div className="col-span-2 mx-auto pb-4">
-        <div className="block py-2 lg:hidden">
-          <Stats profileUser={profileHeaderUser} />
-        </div>
-        <div className="grid w-fit grid-cols-1 gap-16 min-[1330px]:grid-cols-[1fr_250px]">
-          <div className="flex flex-col gap-6 px-4 md:w-177.5">
-            <Showcase
-              title={"Favorites"}
-              userEntries={favorites}
-              profileUser={profileUser}
-            />
-            <Showcase
-              title={"Latest Completions"}
-              userEntries={recentlyWatched}
-              profileUser={profileUser}
-            />
-
-            <ProfileSidebar
-              profileUser={profileSidebarUser}
-              ratings={ratings}
-              totalRatings={totalRatings}
-              className="flex min-[1330px]:hidden"
-              diary={diary}
-              lists={lists}
-            />
-            <ActivityHistory profileUser={profileUser} categories={categories} />
-            <RecentActivity userId={profileUser.id} categories={categories} />
-          </div>
-          <ProfileSidebar
-            profileUser={profileSidebarUser}
-            ratings={ratings}
-            totalRatings={totalRatings}
-            className="hidden min-[1330px]:flex"
-            diary={diary}
-            lists={lists}
+      {/* The side column comes after the showcases, so it isn't below an endless list on narrow screens. */}
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 p-4 lg:p-6 xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_280px] xl:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <Showcase
+            title="Favorites"
+            emptyTitle="No favorites yet"
+            emptyHint="Rate what you have completed, and the best of it shows here."
+            offerLibrary
+            userEntries={favorites}
+            profileUser={profileUser}
           />
+          <Showcase
+            title="Latest completions"
+            emptyTitle="Nothing completed yet"
+            emptyHint="What you finish shows here."
+            offerLibrary={false}
+            userEntries={recentlyWatched}
+            profileUser={profileUser}
+          />
+        </div>
+        <ProfileSidebar
+          profileUser={profileSidebarUser}
+          ratings={ratings}
+          totalRatings={totalRatings}
+          className="xl:col-start-2 xl:row-span-2 xl:row-start-1"
+          diary={diary}
+          lists={lists}
+        />
+        <div className="flex min-w-0 flex-col gap-8">
+          <ActivityHistory profileUser={profileUser} categories={categories} />
+          <RecentActivity userId={profileUser.id} categories={categories} />
         </div>
       </div>
     </HeaderLayout>

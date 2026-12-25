@@ -1,10 +1,5 @@
 import { EntryWithTranslation } from '@/lib/types';
-import {
-  Entry,
-  EntryTranslation,
-  UserList,
-  UserListEntry,
-} from '@/prisma/generated/browser';
+import { UserList, UserListEntry } from '@/prisma/generated/browser';
 import { create } from 'zustand';
 
 export type StateList = UserList & {

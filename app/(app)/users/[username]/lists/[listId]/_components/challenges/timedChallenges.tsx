@@ -1,19 +1,15 @@
 import {
-  Entry,
-  UserEntry,
   UserList,
-  UserListChallengeTimed,
   UserListEntry,
 } from '@/prisma/generated/browser';
-import { Clock, UserRound } from 'lucide-react';
-import React from 'react';
-import EditTimedChallenge from './editTimedChallenge';
-import { useListState } from '../../state';
-import CompletionProgress from '../progress';
-import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
+import { format } from 'date-fns';
+import { Clock, UserRound } from 'lucide-react';
 import Link from 'next/link';
+import CompletionProgress from '../progress';
+import Widget from '../widget';
+import EditTimedChallenge from './editTimedChallenge';
 
 const TimedChallenges = async ({
   userEntries,
@@ -35,7 +31,7 @@ const TimedChallenges = async ({
     },
   });
 
-  let followerProgress: Record<
+  const followerProgress: Record<
     number,
     {
       username: string;
@@ -101,14 +97,6 @@ const TimedChallenges = async ({
     const now = new Date();
     const isBetween = now >= challenge.from && now <= challenge.to;
     const completed = challenge.to < now;
-    const before = now < challenge.from;
-
-    const options = { month: 'short', day: 'numeric' };
-    const fromString = challenge.from.toLocaleDateString(
-      'en-US',
-      options as any
-    );
-    const toString = challenge.to.toLocaleDateString('en-US', options as any);
 
     const completedBetweenDates = userEntries
       .filter(e => userEntries.find(f => f.entryId === e.entryId)!.id === e.id)
@@ -117,79 +105,68 @@ const TimedChallenges = async ({
         e => e.watchedAt! > challenge.from && e.watchedAt! < challenge.to
       );
 
+    const percentOfList = (count: number) =>
+      list.entries.length > 0
+        ? Math.floor((count / list.entries.length) * 100)
+        : 0;
+
     return (
-      <div className="flex flex-col gap-2" key={challenge.id}>
-        <div className="flex items-end justify-between gap-2 border-b border-b-base-200 pb-2 text-lg font-semibold">
-          <Clock className="mb-1 size-4" />{' '}
-          <span className="">{challenge.name}</span>
-          <span className="ms-auto flex h-fit items-center gap-2 whitespace-nowrap text-sm font-normal text-base-500">
-            {isBetween && (
-              <div className="flex h-[28px] items-end">
-                <div className="text-base-500">
-                  {(
-                    (completedBetweenDates.length / list!.entries.length) *
-                    100
-                  ).toFixed(0)}
-                  %
-                </div>
-              </div>
-            )}
-            {authUser && authUser.id === list.userId && (
-              <EditTimedChallenge challenge={challenge} />
-            )}
+      <Widget
+        key={challenge.id}
+        icon={Clock}
+        name={challenge.name}
+        state={completed ? 'Ended' : isBetween ? 'Running' : 'Not started'}
+        action={
+          authUser.id === list.userId && (
+            <EditTimedChallenge challenge={challenge} />
+          )
+        }
+      >
+        <p className="text-small text-fg-secondary">
+          Complete everything between{' '}
+          <span className="whitespace-nowrap font-medium text-fg">
+            {format(challenge.from, 'MMM d, yyyy')}
+          </span>{' '}
+          and{' '}
+          <span className="whitespace-nowrap font-medium text-fg">
+            {format(challenge.to, 'MMM d, yyyy')}
           </span>
-        </div>
-        <div className="flex items-center justify-between text-sm">
-          <div>
-            Complete every media between{' '}
-            <span className="text-primary">{fromString}</span> and{' '}
-            <span className="text-primary">
-              {toString} {completed && '(Completed)'}{' '}
-              {before && '(Not started)'}
-            </span>
-          </div>
-        </div>
+          .
+        </p>
         {isBetween && (
           <>
             <CompletionProgress
-              max={list!.entries.length}
-              current={
-                (completedBetweenDates.length / list!.entries.length) * 100
-              }
+              done={completedBetweenDates.length}
+              total={list.entries.length}
             />
-            <div className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-1">
               {followerProgress[challenge.id]!.sort(
                 (a, b) => b.userEntries.length - a.userEntries.length
               )
                 .filter(e => e.userEntries.length > 0)
                 .map(user => (
-                  <div className="flex justify-between text-sm">
+                  <li
+                    key={user.username}
+                    className="flex justify-between gap-2 text-small"
+                  >
                     <Link
                       href={`/@${user.username}`}
-                      className="hover:underline"
+                      className="flex min-w-0 items-center gap-1.5 rounded-tag font-medium hover:underline pointer-coarse:py-2"
                     >
-                      <div className="flex items-center gap-1">
-                        {user.username === authUser!.username && (
-                          <UserRound className="size-3" />
-                        )}{' '}
-                        {user.username}
-                      </div>
-                    </Link>
-                    <div className="text-base-500">
-                      {parseInt(
-                        (
-                          (user.userEntries.length / list!.entries.length) *
-                          100
-                        ).toString()
+                      {user.username === authUser.username && (
+                        <UserRound className="size-3.5 shrink-0 text-fg-tertiary" />
                       )}
-                      %
-                    </div>
-                  </div>
+                      <span className="truncate">{user.username}</span>
+                    </Link>
+                    <span className="tabular-nums text-fg-secondary">
+                      {percentOfList(user.userEntries.length)}%
+                    </span>
+                  </li>
                 ))}
-            </div>
+            </ul>
           </>
         )}
-      </div>
+      </Widget>
     );
   });
 };

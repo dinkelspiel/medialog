@@ -1,31 +1,22 @@
 'use client';
 
-import React, { ReactNode, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { useListState } from '../../state';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { api } from '@/trpc/react';
-import Error from '@/components/error';
+import { ReactNode, RefObject, useState } from 'react';
 import { toast } from 'sonner';
+import { useListState } from '../../state';
 import ModifyTimedChallenge from './modifyTimedChallenge';
 
-const CreateTimedChallenge = () => {
+const CreateTimedChallenge = ({
+  returnFocus,
+}: {
+  returnFocus: RefObject<HTMLButtonElement | null>;
+}) => {
   const { createTimedChallengeOpen, setCreateTimedChallengeOpen, list } =
     useListState();
   const [error, setError] = useState<ReactNode | undefined>(undefined);
 
   const createChallengeTimed = api.list.createChallengeTimed.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       setError(error.message);
     },
     onSuccess() {
@@ -37,12 +28,14 @@ const CreateTimedChallenge = () => {
 
   return (
     <ModifyTimedChallenge
-      title={'Add Timed Challenge'}
-      submit={'Create'}
+      title="Add timed challenge"
+      submit="Add challenge"
+      isSaving={createChallengeTimed.isPending}
       open={createTimedChallengeOpen}
       setOpen={open => setCreateTimedChallengeOpen(open)}
       setError={error => setError(error)}
       error={error}
+      returnFocus={returnFocus}
       onSubmit={(name, from, to) => {
         createChallengeTimed.mutate({
           listId: list.id,

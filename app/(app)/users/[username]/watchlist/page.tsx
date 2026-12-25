@@ -1,17 +1,23 @@
 'use client';
 
+import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
 import { EntryRedirect, useEntryIsland } from '@/app/(app)/_components/EntryIslandContext';
+import AddLog from '@/components/addLog';
+import EmptyState from '@/components/emptyState';
+import EndOfList from '@/components/endOfList';
+import Error from '@/components/error';
 import { Header } from '@/components/header';
 import HeaderLayout from '@/components/layouts/header';
+import PosterGrid, { PosterSkeletons } from '@/components/posterGrid';
+import { Button } from '@/components/ui/button';
 import { useInfiniteScroll } from '@/components/useInfiniteScroll';
 import { useMediaTypeFilters } from '@/components/useMediaTypeFilters';
 import { UserEntryCardObject } from '@/components/userEntryCard';
 import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
-import { cn } from '@/lib/utils';
 import { api } from '@/trpc/react';
-import { Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useDebounceValue } from 'usehooks-ts';
 import { FilterView } from '../../../dashboard/_components/FilterView';
 import { useDashboardStore } from '../../../dashboard/state';
@@ -19,27 +25,39 @@ import { useDashboardStore } from '../../../dashboard/state';
 const Page = () => {
   const params = useParams<{ username: string }>();
   const username = decodeURIComponent(params?.username ?? '');
-  const { data, isPending: dataIsPending } = api.dashboard.getUserByUsername.useQuery({
-    username,
-  });
+  const user = api.dashboard.getUserByUsername.useQuery({ username });
 
-  if (dataIsPending) {
+  if (user.isPending || !user.data) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="size-4 animate-spin" />
-      </div>
+      <HeaderLayout>
+        <Header titleComponent={`${username}'s media`} />
+        <div className="p-4 lg:p-6">
+          {user.isPending && (
+            <PosterGrid>
+              <PosterSkeletons />
+            </PosterGrid>
+          )}
+          {user.isError && (
+            <Error title="This library couldn’t be loaded">
+              {user.error.message}
+            </Error>
+          )}
+          {user.isSuccess && (
+            <EmptyState ghost="none" title="User not found">
+              There is no one called {username} here.
+            </EmptyState>
+          )}
+        </div>
+      </HeaderLayout>
     );
   }
 
-  if (!data) {
-    return <div>User not found</div>;
-  }
-
-  return <Watchlist username={data.username} />;
+  return <Watchlist username={user.data.username} />;
 };
 
 const Watchlist = ({ username }: { username: string }) => {
   const entryIsland = useEntryIsland();
+  const authUser = useAuthUser();
   const {
     filterStatus,
     filterTitle,
@@ -90,22 +108,6 @@ const Watchlist = ({ username }: { username: string }) => {
     onLoadMore: loadMore,
   });
 
-  const userEntriesRef = useRef<HTMLDivElement>(null);
-  const [userEntriesWidth, setUserEntriesWidth] = useState(0);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setUserEntriesWidth(userEntriesRef.current?.clientWidth ?? 0);
-    };
-
-    const animationFrame = window.requestAnimationFrame(handleResize);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
-
   useEffect(() => {
     if (selectedUserEntry === undefined) {
       return;
@@ -121,63 +123,70 @@ const Watchlist = ({ username }: { username: string }) => {
     entryIsland?.setOpen(true, userEntry.entry.id, userEntry.entry.slug);
   }, [entryIsland, selectedUserEntry, setSelectedUserEntry, userEntries]);
 
+  const { movie, book, series } = mediaTypeFilters;
+  const isFiltered =
+    filterTitle !== '' ||
+    filterStatus !== 'all' ||
+    filterRatingRange[0] !== 0 ||
+    filterRatingRange[1] !== 100 ||
+    !(movie && book && series);
+
   return (
-    <HeaderLayout className="gap-0">
+    <HeaderLayout>
       <Header titleComponent={`${username}'s media`}>
-        <FilterView className="hidden lg:flex" />
+        <FilterView />
       </Header>
-      <div
-        ref={userEntriesRef}
-        className="grid h-fit justify-center bg-base-100 p-4 xl:col-span-1"
-      >
-        <FilterView className="flex pb-4 lg:hidden" />
-        <div
-          className="grid h-fit w-fit max-w-5xl gap-2"
-          style={{
-            gridTemplateColumns: `repeat(${Math.max(3, Math.floor(Math.min(userEntriesWidth, 1024) / 148))}, minmax(0, 1fr))`,
-          }}
-        >
+      <div className="p-4 lg:p-6">
+        {entries.isError && (
+          <Error title="This library couldn’t be loaded">
+            {entries.error.message}
+          </Error>
+        )}
+        <PosterGrid>
           {userEntries.map(userEntry => (
             <EntryRedirect
               key={'ue' + userEntry.id}
               entryId={userEntry.entry.id}
               entrySlug={userEntry.entry.slug}
-              className="block"
+              className="block w-full rounded-poster"
             >
               <UserEntryCardObject
                 userEntry={userEntry}
-                className={cn(
-                  'lg:min-w-33',
-                  userEntry.status === 'planning' && filterStatus === 'all'
-                    ? 'opacity-70'
-                    : 'opacity-100'
-                )}
+                dimmed={userEntry.status === 'planning' && filterStatus === 'all'}
+                className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
               />
-              </EntryRedirect>
+            </EntryRedirect>
           ))}
-        </div>
-        {entries.isLoading && (
-          <div className="flex h-32 items-center justify-center gap-3">
-            <Loader2 className="size-4 animate-spin" /> Loading entries...
-          </div>
-        )}
-        {!entries.isLoading && userEntries.length === 0 && (
-          <div className="flex h-32 items-center justify-center text-sm text-base-500">
-            No entries found
-          </div>
-        )}
-        {entries.isFetchingNextPage && (
-          <div className="flex items-center justify-center gap-3 py-12">
-            <Loader2 className="size-4 animate-spin" /> Loading more entries...
-          </div>
-        )}
-        {!entries.hasNextPage && userEntries.length > 0 && (
-          <div className="relative py-12">
-            <div className="h-px w-full bg-base-200"></div>
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-base-100 px-4 text-center font-semibold">
-              You have reached the end.
-            </div>
-          </div>
+          {(entries.isLoading || entries.isFetchingNextPage) && (
+            <PosterSkeletons count={entries.isLoading ? 24 : 12} />
+          )}
+        </PosterGrid>
+        {entries.isSuccess &&
+          pagedUserEntries.length === 0 &&
+          (isFiltered ? (
+            <EmptyState title="Nothing matches">
+              Try another title, or fewer filters.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              title="No media yet"
+              action={
+                authUser?.username === username && (
+                  <AddLog>
+                    <Button variant="outline">
+                      <Plus /> Log media
+                    </Button>
+                  </AddLog>
+                )
+              }
+            >
+              {authUser?.username === username
+                ? 'Films, series and books you log or plan to see gather here.'
+                : `${username} hasn’t logged anything yet.`}
+            </EmptyState>
+          ))}
+        {entries.isSuccess && !entries.hasNextPage && userEntries.length > 20 && (
+          <EndOfList />
         )}
       </div>
     </HeaderLayout>

@@ -1,25 +1,12 @@
 'use client';
 
-import React, { ReactNode, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { useListState } from '../../state';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { UserListPoll } from '@/prisma/generated/browser';
 import { api } from '@/trpc/react';
-import Error from '@/components/error';
+import { Pencil } from 'lucide-react';
+import { ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import ModifyTimedChallenge from './modifyPoll';
-import { Pen } from 'lucide-react';
-import { UserListChallengeTimed, UserListPoll } from '@/prisma/generated/browser';
+import { useListState } from '../../state';
 import ModifyPoll from './modifyPoll';
 
 const EditPoll = ({ poll }: { poll: UserListPoll }) => {
@@ -28,7 +15,7 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
   const [error, setError] = useState<ReactNode | undefined>(undefined);
 
   const editPoll = api.list.editPoll.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       setError(error.message);
     },
     onSuccess() {
@@ -38,7 +25,7 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
   });
 
   const deletePoll = api.list.deletePoll.useMutation({
-    onError(error, variables, context) {
+    onError(error) {
       setError(error.message);
     },
     onSuccess() {
@@ -51,10 +38,12 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
   return (
     <ModifyPoll
       title={`Edit ${poll.name}`}
-      submit={'Save'}
+      submit="Save"
+      isSaving={editPoll.isPending}
+      isDeleting={deletePoll.isPending}
       trigger={
-        <Button variant={'ghost'} size={'sm'}>
-          <Pen className="stroke-base-600" />
+        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${poll.name}`}>
+          <Pencil />
         </Button>
       }
       open={open}
