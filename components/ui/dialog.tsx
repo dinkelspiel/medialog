@@ -41,6 +41,25 @@ const CloseButton = ({
   </DialogPrimitive.Close>
 );
 
+/**
+ * Focus goes back to what had it when the window opened. Radix does this only for a dialog with a trigger of its own, and
+ * many of ours are opened by a poster or a menu.
+ */
+export const useReturnFocus = () => {
+  const opener = React.useRef<Element | null>(null);
+  return {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      if (opener.current instanceof HTMLElement && opener.current.isConnected) {
+        event.preventDefault();
+        opener.current.focus();
+      }
+    },
+  };
+};
+
 const DialogContent = ({
   className,
   children,
@@ -56,6 +75,7 @@ const DialogContent = ({
         'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-120 -translate-1/2 gap-5 overflow-y-auto rounded-card border bg-surface-3 p-4 shadow-3 data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in sm:p-5',
         className
       )}
+      {...useReturnFocus()}
       {...props}
     >
       {children}

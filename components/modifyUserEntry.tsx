@@ -113,7 +113,7 @@ const ModifyUserEntry = ({
 
   const updateUserEntry = api.userEntry.update.useMutation({
     onSuccess(data) {
-      toast.success(data.message);
+      toast.success('Saved', { id: 'entry-saved' });
       setUserEntry({
         ...data.userEntry,
         entry: {
@@ -129,8 +129,8 @@ const ModifyUserEntry = ({
   });
 
   const removeUserEntry = api.userEntry.remove.useMutation({
-    onSuccess(data) {
-      toast.success(data.message);
+    onSuccess() {
+      toast.success('Removed from your library');
       utils.dashboard.invalidate();
       utils.entries.getEntryPage.invalidate();
       removeUserEntryClient(userEntry);

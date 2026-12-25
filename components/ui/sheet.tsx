@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogOverlay,
   DialogTitle,
+  useReturnFocus,
 } from './dialog';
 
 /** A panel that floats at the right edge. On phones it comes as close to full width as the 8px around it allow. */
@@ -33,6 +34,7 @@ const SheetContent = ({
         'fixed inset-y-2 right-2 z-50 flex w-[calc(100%-1rem)] max-w-96 flex-col gap-5 overflow-y-auto rounded-sheet border bg-surface-3 p-4 shadow-3 data-[state=closed]:animate-panel-out data-[state=open]:animate-panel-in sm:p-5',
         className
       )}
+      {...useReturnFocus()}
       {...props}
     >
       {children}
