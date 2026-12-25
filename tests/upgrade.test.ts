@@ -29,7 +29,7 @@ it('links activity to the time it belongs to, and leaves alone what has none', a
   await upgradeData();
   const after = await prisma.userActivity.findMany({ orderBy: { id: 'asc' } });
   expect(after.map(a => a.userEntryId)).toEqual([first.id, first.id, second.id, null]);
-  expect(after.map(({ userEntryId, ...a }) => a)).toEqual(rows.map(({ userEntryId, ...a }) => a));
+  expect(after.map(a => ({ ...a, userEntryId: null }))).toEqual(rows);
 });
 
 it('never links to a more public time than there is', () => {

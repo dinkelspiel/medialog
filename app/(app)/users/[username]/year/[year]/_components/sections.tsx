@@ -130,7 +130,7 @@ export const Rating = ({ year }: { year: Year }) => {
           </dt>
           <dd className="flex items-center gap-3">
             <span className="text-display tabular-nums">{stars(rating.value)}</span>
-            <SmallRating rating={rating.value} className="[&_svg]:size-5" />
+            <SmallRating rating={rating.value} className="text-[20px]" />
           </dd>
         </div>
         {ratingBefore && (
@@ -188,7 +188,7 @@ export const Common = ({ common, username }: { common: Year['common']; username:
               value === null ? null : (
                 <div key={who} className="flex flex-wrap items-center justify-between gap-x-2">
                   <dt className="min-w-0 truncate">{who}</dt>
-                  <dd><SmallRating rating={value} className="[&_svg]:size-3" /></dd>
+                  <dd><SmallRating rating={value} className="text-[12px]" /></dd>
                 </div>
               )
             )}

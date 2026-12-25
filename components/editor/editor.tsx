@@ -13,8 +13,6 @@ import { cn } from '@/lib/utils';
 import { UserEntryStatus, UserEntryVisibility } from '@/prisma/generated/enums';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import { api, RouterInputs, RouterOutputs } from '@/trpc/react';
-import { useQueryClient } from '@tanstack/react-query';
-import { getQueryKey } from '@trpc/react-query';
 import { format } from 'date-fns';
 import {
   Check,
@@ -59,10 +57,10 @@ import { Label } from '../ui/label';
 import { Progress } from '../ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useLibraryChanged } from '../useLibraryChanged';
+import { OwnEntry, useEntryChange } from './change';
 import { readDraft, writeDraft } from './draft';
-import { EditorSkeleton } from './frame';
+import { EditorHandle, EditorSkeleton } from './frame';
 
-export type OwnEntry = NonNullable<RouterOutputs['userEntry']['get']>;
 type Changes = Omit<RouterInputs['userEntry']['update'], 'userEntryId'>;
 
 export const visibilities = {
@@ -70,59 +68,6 @@ export const visibilities = {
   friends: { icon: UsersRound, description: 'People you follow' },
   private: { icon: EyeOff, description: 'Only you' },
 } satisfies Record<UserEntryVisibility, unknown>;
-
-/**
- * Changes an entry: on the screen at once, back again when it fails, and everywhere else when it is saved. A change of
- * status or progress can be taken back from its message.
- */
-export const useEntryChange = (onUpdated?: (entry: OwnEntry) => void) => {
-  const queryClient = useQueryClient();
-  const changed = useLibraryChanged();
-  // An entry can be open by its own number and by its title's: both are the same query with another input.
-  const queries = { queryKey: getQueryKey(api.userEntry.get) };
-  const patch = (userEntryId: number, changes: Partial<OwnEntry>) =>
-    queryClient.setQueriesData<OwnEntry | null>(queries, old => (old?.id === userEntryId ? { ...old, ...changes } : old));
-  const show = (entry: OwnEntry) => {
-    patch(entry.id, entry);
-    onUpdated?.(entry);
-    changed();
-  };
-  const restore = api.userEntry.restore.useMutation({
-    onSuccess: ({ userEntry }) => {
-      show(userEntry);
-      toast.success('Taken back', { id: 'entry-saved' });
-    },
-    onError: error => toast.error(error.message),
-  });
-  const update = api.userEntry.update.useMutation({
-    onMutate: async ({ userEntryId, ...changes }) => {
-      await queryClient.cancelQueries(queries);
-      const previous = queryClient.getQueriesData<OwnEntry | null>(queries).map(([, data]) => data).find(data => data?.id === userEntryId);
-      patch(userEntryId, Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)));
-      return { previous };
-    },
-    onError: (error, { userEntryId }, context) => {
-      if (context?.previous) patch(userEntryId, context.previous);
-      toast.error(`It wasn’t saved: ${error.message}`);
-    },
-    onSuccess: ({ userEntry, before, changed: didChange }, input) => {
-      show(userEntry);
-      if (!didChange) return;
-      const moved = input.status !== undefined || input.progress !== undefined;
-      const finished = userEntry.status === 'completed' && before.status !== 'completed';
-      toast.success(finished ? 'Completed' : 'Saved', {
-        id: 'entry-saved',
-        ...(moved && {
-          action: { label: 'Undo', onClick: () => restore.mutate({ userEntryId: userEntry.id, before }) },
-        }),
-      });
-    },
-  });
-  return update;
-};
-
-/** What the window around the editor asks before it closes. */
-export type EditorHandle = { isDirty: () => boolean; save: () => Promise<unknown>; discard: () => void };
 
 /**
  * The editor of an entry in your library: its status, progress, rating, notes, date, visibility and lists, and the other
@@ -556,7 +501,7 @@ const Times = ({ entry, onId }: { entry: OwnEntry; onId?: (id: number) => void }
           <span className="font-mono text-caption text-fg-tertiary">
             {format(time.watchedAt ?? time.createdAt, 'MMM yyyy')}
           </span>
-          <SmallRating rating={time.rating} className="[&_svg]:size-3" />
+          <SmallRating rating={time.rating} className="text-[12px]" />
         </button>
       );
     })}

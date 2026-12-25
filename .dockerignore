@@ -11,6 +11,10 @@ docker-compose*.yml
 docs
 tests
 e2e
+playwright.config.ts
+vitest.config.mts
 tools
 *.md
 *.sql
+test-results
+playwright-report

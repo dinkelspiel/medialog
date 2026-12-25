@@ -8,7 +8,7 @@ const require = createRequire(process.env.PLAYWRIGHT_FROM ? `${process.env.PLAYW
 const { chromium } = require('playwright-core');
 const RUNS = 10, WARM = 3;
 const median = list => { const s = [...list].sort((a, b) => a - b); return (s[4] + s[5]) / 2; };
-const cookie = `mlSessionToken=${token}; mlSessionHttpOnly=1`;
+const cookie = `mlSessionToken=${token}; mlSessionFresh=1`;
 const results = {};
 const time = async (name, run) => {
   const times = []; let kB;
@@ -39,7 +39,7 @@ for (const [name, path, input] of [
 // What someone waits for: from opening the address until the page's own content is on the screen.
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable' });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.addCookies([{ name: 'mlSessionToken', value: token, url: base }, { name: 'mlSessionHttpOnly', value: '1', url: base }]);
+await context.addCookies([{ name: 'mlSessionToken', value: token, url: base }, { name: 'mlSessionFresh', value: '1', url: base }]);
 const content = { '/': 'h1', community: 'main time, time', default: '[data-slot=poster]' };
 for (const [name, path] of Object.entries(pages)) {
   if (name === '/') continue;

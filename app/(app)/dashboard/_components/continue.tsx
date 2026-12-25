@@ -1,6 +1,6 @@
 'use client';
 
-import { useEntryChange } from '@/components/editor/editor';
+import { useEntryChange } from '@/components/editor/change';
 import EditorWindow from '@/components/editor/window';
 import { Poster } from '@/components/picture';
 import StyleHeader from '@/components/styleHeader';

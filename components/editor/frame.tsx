@@ -59,6 +59,9 @@ const EditorWindow = ({
   );
 };
 
+/** What the window around the editor asks before it closes. */
+export type EditorHandle = { isDirty: () => boolean; save: () => Promise<unknown>; discard: () => void };
+
 /** Stands where the editor will be while its entry loads. */
 export const EditorSkeleton = () => (
   <div className="flex min-h-0 flex-1 flex-col">

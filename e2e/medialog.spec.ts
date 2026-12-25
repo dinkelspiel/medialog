@@ -33,16 +33,16 @@ const watch = (page: Page) => {
 };
 
 const test = base.extend<{ me: Person; other: () => Promise<Person> }>({
-  extraHTTPHeaders: async ({}, use) => use({ 'x-forwarded-for': address() }),
-  me: async ({ page, viewport }, use) => {
+  extraHTTPHeaders: async ({}, run) => run({ 'x-forwarded-for': address() }),
+  me: async ({ page, viewport }, run) => {
     const quiet = watch(page);
     const name = await signUp(page);
-    await use({ page, name, phone: viewport!.width < 1024 });
+    await run({ page, name, phone: viewport!.width < 1024 });
     quiet();
   },
-  other: async ({ browser, contextOptions, viewport }, use) => {
+  other: async ({ browser, contextOptions, viewport }, run) => {
     const opened: { close: () => Promise<void> }[] = [];
-    await use(async () => {
+    await run(async () => {
       const context = await (browser as Browser).newContext({ ...contextOptions, extraHTTPHeaders: { 'x-forwarded-for': address() } });
       opened.push(context);
       const page = await context.newPage();
@@ -197,11 +197,10 @@ test('Continue: an episode a tap, undo, the end, the next season', async ({ me }
   const shelf = page.locator('section', { has: page.getByRole('heading', { name: /^Continue/ }) });
   await expect(shelf.getByText('Not begun yet')).toBeVisible();
   // Two quick taps are two episodes.
-  const saved = page.waitForResponse(r => r.url().includes('userEntry.update') && !!r.request().postData()?.includes('"progress":2'));
   await shelf.getByRole('button', { name: /^Episode 1/ }).click();
   await shelf.getByRole('button', { name: /^Episode 2/ }).click();
   await expect(shelf.getByText('Episode 2 of 3')).toBeVisible();
-  await (await saved).finished();
+  await expect.poll(async () => (await page.request.get('/api/export?format=json')).text()).toMatch(/"progress":\s*2/);
   await reload(page);
   await expect(shelf.getByText('Episode 2 of 3')).toBeVisible();
 

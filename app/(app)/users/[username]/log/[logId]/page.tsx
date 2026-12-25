@@ -77,7 +77,7 @@ const Page = async ({ params }: Props) => {
                   {getStatusLabel(log.status, log.entry.category)}
                   {isOpen(log.status) && log.progress > 0 && `, ${progressText(log.progress, log.entry).toLowerCase()}`}
                 </span>
-                <SmallRating rating={log.rating} className="[&_svg]:size-4" />
+                <SmallRating rating={log.rating} className="text-[16px]" />
                 <time className="font-mono text-caption" dateTime={(log.watchedAt ?? log.createdAt).toISOString()}>
                   {formatDay(log.watchedAt ?? log.createdAt, viewer?.timeZone)}
                 </time>

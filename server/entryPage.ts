@@ -61,10 +61,11 @@ export const getEntryPage = async (entryId: number, viewer: SafeUser) => {
     if (!known.some(p => p.id === person.id)) makers.set(job.name, [...known, person]);
   }
 
-  const { translations, genres, cast, collection, collectionId, crew: _crew, ...facts } = entry;
+  const { translations, genres, cast, collection, collectionId } = entry;
+  const { id, category, originalTitle, posterPath, backdropPath, releaseDate, length } = entry;
   return {
     entry: {
-      ...facts,
+      id, category, originalTitle, posterPath, backdropPath, releaseDate, length,
       translations,
       title: getUserTitleFromEntry(entry),
       overview: translations[0]?.overview || entry.overview,

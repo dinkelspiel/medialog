@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { ReactNode, useRef, useState } from 'react';
 import SubmitButton from '../submitButton';
 import { Button } from '../ui/button';
@@ -11,8 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog';
-import EntryEditor, { EditorHandle } from './editor';
-import EditorFrame from './frame';
+import EditorFrame, { EditorHandle, EditorSkeleton } from './frame';
+
+/** The calendar and the lists come with the first editor somebody opens, not with every page. */
+const EntryEditor = dynamic(() => import('./editor'), { loading: EditorSkeleton });
 
 /**
  * The editor in its window. Open it with `open` and `setOpen`, or put a button in `children` that does. Closing it with

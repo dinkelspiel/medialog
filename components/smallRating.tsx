@@ -1,5 +1,4 @@
 import { cn } from '@/lib/utils';
-import { Star } from 'lucide-react';
 
 /** Whole and half stars for a rating of 1 to 100. The lowest still shows half a star: none would look like no rating. */
 const starsOf = (rating: number) => {
@@ -10,7 +9,10 @@ const starsOf = (rating: number) => {
   return whole + (fraction >= 0.3 || whole === 0 ? 0.5 : 0);
 };
 
-/** Five places, always: coral up to the rating, faint after it. Without a rating it shows nothing. */
+/**
+ * Five places, always: coral up to the rating, faint after it. Without a rating it shows nothing. It is one element cut
+ * out in the shape of stars, since a page has hundreds of these; the size of the text is that of a star.
+ */
 const SmallRating = ({
   rating,
   className,
@@ -19,25 +21,15 @@ const SmallRating = ({
   className?: string;
 }) => {
   if (rating === null || rating === undefined) return null;
-  const stars = rating > 0 ? starsOf(rating) : 0;
+  const filled = `${(rating > 0 ? starsOf(rating) : 0) * 20}%`;
 
   return (
     <span
       role="img"
       aria-label={`${(rating / 20).toFixed(1)} out of 5`}
-      className={cn('inline-flex shrink-0 [&_svg]:size-3.5', className)}
-    >
-      {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} className="relative">
-          <Star strokeWidth={0} className="fill-overlay-heavy" />
-          {stars > i && (
-            <span className={cn('absolute inset-y-0 left-0 overflow-hidden', stars - i >= 1 ? 'w-full' : 'w-1/2')}>
-              <Star strokeWidth={0} className="fill-accent" />
-            </span>
-          )}
-        </span>
-      ))}
-    </span>
+      className={cn('five-stars shrink-0 text-[14px]', className)}
+      style={{ backgroundImage: `linear-gradient(to right, var(--accent) ${filled}, var(--overlay-heavy) ${filled})` }}
+    />
   );
 };
 

@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   images: {
     // Cache images for 1 year (browser will use cached version)
     minimumCacheTTL: 31536000,
+    // Every poster lists its address in each of these. Sixteen sizes, Next's own number, made half of a page of posters.
+    imageSizes: [96, 160, 256, 384],
+    deviceSizes: [640, 1280, 2560],
     remotePatterns: [
       {
         protocol: "https",
