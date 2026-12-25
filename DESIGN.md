@@ -212,6 +212,8 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 
 ## 7. Screens
 
+- **Community:** the feed, at most 840 wide, and *Trending* in a 280px column beside it. On narrower screens Trending is a
+  row above the feed, never below: the feed has no end.
 - **Dashboard, discover, watchlist:** filters in the bar, then posters. Loading: skeleton posters. The end of the list is
   one quiet line.
 - **Entry window:** up to 1080 wide, radius 16. Backdrop 260 high with the shade, title `h1` on it, the poster
