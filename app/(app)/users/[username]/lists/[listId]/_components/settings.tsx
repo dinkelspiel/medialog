@@ -29,7 +29,7 @@ const SettingsView = ({ list }: { list: UserList }) => {
   const id = useId();
   const setType = api.list.setType.useMutation({
     onSuccess: () => {
-      toast.success(`Set type to ${selectedType}`);
+      toast.success(`The list is now ${selectedType}`);
       router.refresh();
     },
     onError: error => {

@@ -23,7 +23,7 @@ const EditTimedChallenge = ({
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Updated Timed Challenge');
+      toast.success('Challenge saved');
       setOpen(false);
     },
   });
@@ -33,7 +33,7 @@ const EditTimedChallenge = ({
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Deleted Timed Challenge');
+      toast.success('Challenge deleted');
       setOpen(false);
     },
   });

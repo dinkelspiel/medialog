@@ -24,6 +24,10 @@ This file is the reference for anyone who builds a screen. The values live in co
 Components never name a colour, only a role. Tailwind's own palette is removed, so `bg-white`, `text-base-500` or
 `bg-blue-200` produce nothing. Every role is a Tailwind colour: `bg-surface-1`, `text-fg-secondary`, `border-line`.
 
+The one exception is `components/icons/logo.tsx`: the logo keeps its own two corals and white on every theme and in both
+modes. What lies over a poster has fixed values too, but as roles (`on-poster`, `poster-*`), because it has to be readable
+on any picture.
+
 ### Neutrals: one set per theme and mode
 
 | Role | Neutral, light | Neutral, dark | Use |
@@ -127,7 +131,7 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 
 | Component | At rest | Hover | Pressed or selected | Other states |
 |---|---|---|---|---|
-| **Button** `default` | `action`, white label, `shadow-1` | `action-hover` | `action-active` | Loading (`SubmitButton`): a spinner before the label, same width |
+| **Button** `default` | `action`, white label, `shadow-1` | `action-hover` | `action-active` | Loading (`SubmitButton`): a spinner in place of the label, same width |
 | `outline` (secondary) | `surface-3`, `line`, faint shadow | overlay on top | `overlay-strong` on top | |
 | `ghost` | transparent, `fg-secondary` | `overlay`, `fg` | `overlay-strong` | |
 | `destructive` | `danger-tint`, `danger` label | deeper tint | | Never solid red: it would compete with coral |
@@ -150,7 +154,6 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 | **Skeleton** | `overlay-strong`, breathes over 2s | | | The size of what it stands for |
 | **EmptyState** | ghosts of what would be there, title 470, one secondary line, a secondary button | | | "Nothing matches" and "nothing yet" are different texts |
 | **Error** | `danger-tint` panel: icon, title, what to do | | | |
-
 | **Date picker** | a field with a calendar icon | | opens a popover: month, 36px days, time | Chosen day `action`; today `accent-fg`; days of another month tertiary |
 | **Command list** | a filter above rows, in a popover | | row in focus `overlay-strong` | A check on what is chosen |
 
@@ -164,8 +167,8 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 - **Poster grid** (`PosterGrid`): columns of 148 and up, at least three, 12 apart (8 on phones), at most 1280 wide.
 - **Row** (`Activity`): 56px, poster 28×42, one line: *who did what*, **title**, year; stars; mono date at the right in
   its own column. `line-faint` between rows, `overlay` on hover. On phones two lines, 64px.
+  When a line is too long, the title is cut off first, then what they did.
 - **Section title** (`StyleHeader`): `h4` 560, a count beside it in tertiary, no line under it.
-  When the line is too long, the title is cut off first, then what they did.
 - **Bars and charts:** thin and quiet. A poll or challenge bar is `Progress`, 4px, with the number in `tabular-nums` at its
   right. The ratings histogram is `accent` bars with rounded tops. Genres are one bar of `genre-N-solid` parts, 2px apart,
   and under it a legend with a dot of the same colour, name and share: text never lies on a solid colour, a chip is

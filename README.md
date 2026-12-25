@@ -9,7 +9,8 @@ and notes, and show Medialog's own entry editor in an iframe.
 ## Applying the schema
 
 The OAuth tables (`OAuthClient`, `OAuthAuthorizationCode`, `OAuthToken`, `OAuthEmbedTicket`) are in
-`prisma/schema.prisma`. This project has no migration files: apply schema changes with
+`prisma/schema.prisma`, and so is `User.appearance` (light, dark or system), which every signed-in request reads:
+apply the schema before you deploy. This project has no migration files: apply schema changes with
 
 ```sh
 pnpm prisma db push      # uses DATABASE_URL

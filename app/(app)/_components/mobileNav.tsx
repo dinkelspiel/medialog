@@ -25,7 +25,7 @@ export const MobileNav = () => {
     <Link
       key={href}
       href={href}
-      aria-current={path.startsWith(active) ? 'page' : undefined}
+      aria-current={path === active || path.startsWith(`${active}/`) ? 'page' : undefined}
       className="group flex flex-col items-center justify-center gap-0.5 rounded-poster text-caption font-medium text-fg-secondary -outline-offset-2 aria-[current=page]:text-fg"
     >
       <Icon className="size-5 group-aria-[current=page]:text-accent-fg" />

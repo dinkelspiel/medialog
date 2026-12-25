@@ -38,12 +38,12 @@ const FollowButton = ({
 
     if (response.status !== 200) {
       toast.error(
-        `Failed ${following ? 'unfollowing' : 'following'} user with error "${(await response.json()).error}"`
+        `That didn’t work: ${(await response.json()).error}`
       );
       setFollowing(oldFollowingState);
     } else {
       toast.success(
-        `Successfully ${following ? 'unfollowed' : 'followed'} user`
+        `You ${following ? 'no longer follow' : 'follow'} ${user.username}`
       );
     }
   };

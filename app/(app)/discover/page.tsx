@@ -109,7 +109,6 @@ const Page = () => {
                   category={entry.category}
                   rating={entry.ratingCount > 0 ? entry.averageRating : null}
                   topRight={inLibrary && <InLibrary />}
-                  // The button is around the card, so the card can't see its focus by itself.
                 />
               </EntryRedirect>
             );

@@ -20,7 +20,7 @@ const CreateTimedChallenge = ({
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Created Timed Challenge');
+      toast.success('Challenge created');
       setCreateTimedChallengeOpen(false);
     },
   });

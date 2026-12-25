@@ -43,7 +43,7 @@ const AddMedia = ({
     ).json();
 
     if (response.error) {
-      toast.error(`Error when adding entry to list: ${response.error}`);
+      toast.error(`The list wasn’t changed: ${response.error}`);
     } else {
       toast.success(response.message);
       router.refresh();
@@ -75,7 +75,7 @@ const AddMedia = ({
     ).json();
 
     if (response.error) {
-      toast.error(`Error when moving list entry: ${response.error}`);
+      toast.error(`It wasn’t moved: ${response.error}`);
     } else {
       toast.success(response.message);
       router.refresh();

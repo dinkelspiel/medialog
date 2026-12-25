@@ -72,7 +72,7 @@ const AddLog = ({
       }
     },
     onError: error => {
-      toast.error('Failed to add user entry! ' + error.message);
+      toast.error(`It wasn’t added: ${error.message}`);
     },
   });
 

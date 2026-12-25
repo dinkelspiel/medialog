@@ -23,7 +23,7 @@ const EditableName = ({ userList }: { userList: UserList }) => {
     ).json();
 
     if (response.error) {
-      toast.error(`Error updating list: ${response.error}`);
+      toast.error(`The list wasn’t saved: ${response.error}`);
     } else {
       toast.success(response.message);
     }

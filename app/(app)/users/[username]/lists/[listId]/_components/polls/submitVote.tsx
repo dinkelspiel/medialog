@@ -39,7 +39,7 @@ const SubmitVote = ({
     },
     onSuccess() {
       setOpen(false);
-      toast.success('Submitted vote');
+      toast.success('Vote submitted');
       router.refresh();
     },
   });

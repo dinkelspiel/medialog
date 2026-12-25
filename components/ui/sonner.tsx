@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import {
   CircleAlert,
   CircleCheck,
@@ -16,15 +17,24 @@ import { Toaster as Sonner } from 'sonner';
 export const Toaster = ({
   aboveNavigation = false,
 }: {
-  /** Where the bottom bar of the phone layout is on the page. */
+  /** For pages with the bottom bar, which is there below 1024px. */
   aboveNavigation?: boolean;
 }) => (
-  <div data-mode="dark" className="contents">
+  <div
+    data-mode="dark"
+    className={cn(
+      'contents',
+      aboveNavigation
+        ? '[--toast-bottom:4.5rem] lg:[--toast-bottom:1.5rem]'
+        : '[--toast-bottom:1rem] sm:[--toast-bottom:1.5rem]'
+    )}
+  >
     <Sonner
       theme="dark"
       position="bottom-right"
       gap={8}
-      mobileOffset={{ left: 16, right: 16, bottom: aboveNavigation ? 72 : 16 }}
+      offset={{ right: 24, bottom: 'var(--toast-bottom)' }}
+      mobileOffset={{ left: 16, right: 16, bottom: 'var(--toast-bottom)' }}
       icons={{
         success: <CircleCheck className="size-4 text-success" />,
         error: <CircleAlert className="size-4 text-danger" />,

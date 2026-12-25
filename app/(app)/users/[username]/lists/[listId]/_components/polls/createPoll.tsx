@@ -19,7 +19,7 @@ const CreatePoll = ({
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Created Poll');
+      toast.success('Poll created');
       setCreatePollOpen(false);
     },
   });

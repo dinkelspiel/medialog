@@ -19,7 +19,7 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Updated Poll');
+      toast.success('Poll saved');
       setOpen(false);
     },
   });
@@ -29,7 +29,7 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
       setError(error.message);
     },
     onSuccess() {
-      toast.success('Deleted Poll');
+      toast.success('Poll deleted');
       setOpen(false);
     },
   });

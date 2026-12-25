@@ -129,7 +129,7 @@ const Page = async () => {
                 </h3>
                 <CardDescription className="max-w-sm text-body">
                   No need to split up your book clubs and movie nights over
-                  multiple sites! Everything can be done right here.
+                  multiple sites. Everything can be done right here.
                 </CardDescription>
               </div>
               <div className="mt-auto grid grid-cols-3 gap-3 sm:gap-4">

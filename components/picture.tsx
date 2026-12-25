@@ -61,7 +61,7 @@ export const Backdrop = ({
       alt=""
       fill
       sizes="220px"
-      className="-z-20 scale-125 object-cover blur-2xl brightness-75"
+      className="-z-20 scale-125 object-cover blur-2xl brightness-50"
     />
   );
 };

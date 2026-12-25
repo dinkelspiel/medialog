@@ -206,11 +206,10 @@ const Settings = () => {
               aria-labelledby={`${id}-language`}
               className="w-full sm:w-94"
             >
-              <SelectValue
-                placeholder={
-                  settings.showMediaMetaIn?.name ?? 'Choose a language'
-                }
-              />
+              <SelectValue placeholder="Choose a language">
+                {/* Until the list is here, only the saved one has a name. */}
+                {languages.data ? undefined : settings.showMediaMetaIn?.name}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {[...(languages.data ?? [])]

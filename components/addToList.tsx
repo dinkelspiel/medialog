@@ -50,7 +50,7 @@ const AddToList = ({
     ).json();
 
     if (response.error) {
-      toast.error(`Error when creating list: ${response.error}`);
+      toast.error(`The list wasn’t created: ${response.error}`);
     } else if (onSuccess) {
       onSuccess().then(() => toast.success(response.message));
     } else {
@@ -72,7 +72,7 @@ const AddToList = ({
       ).json();
 
       if (response.error) {
-        toast.error(`Error when adding entry to list: ${response.error}`);
+        toast.error(`The list wasn’t changed: ${response.error}`);
       } else if (onSuccess) {
         onSuccess().then(() => {
           setOpen(false);

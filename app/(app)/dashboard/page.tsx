@@ -87,7 +87,7 @@ const Dashboard = () => {
     const listsResponse = await (await fetch(`/api/user/lists`)).json();
 
     if (listsResponse.error) {
-      toast.error(`Error fetching userLists: ${listsResponse.error}`);
+      toast.error(`Your lists couldn’t be loaded: ${listsResponse.error}`);
     } else {
       setUserLists(listsResponse);
     }
@@ -102,14 +102,14 @@ const Dashboard = () => {
 
     if (entryListsResponse.error) {
       toast.error(
-        `Error fetching entry userLists: ${entryListsResponse.error}`
+        `Your lists couldn’t be loaded: ${entryListsResponse.error}`
       );
     } else {
       setListsWithUserEntry(entryListsResponse);
     }
 
     if (listsResponse.error) {
-      toast.error(`Error fetching userLists: ${listsResponse.error}`);
+      toast.error(`Your lists couldn’t be loaded: ${listsResponse.error}`);
     } else {
       setUserLists(listsResponse);
     }

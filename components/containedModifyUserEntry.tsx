@@ -57,14 +57,7 @@ const ContainedModifyUserEntry = ({
 
   return (
     <EditorWindow open={open} setOpen={setOpen} trigger={children}>
-      {userEntryQuery.isError ? (
-        <div className="p-4 pt-14 sm:p-5 sm:pt-14">
-          <DialogTitle className="sr-only">Entry</DialogTitle>
-          <Error title="This entry couldn’t be loaded">
-            {userEntryQuery.error.message}
-          </Error>
-        </div>
-      ) : userEntry && userLists.data && userListsWithEntry.data ? (
+      {userEntry && userLists.data && userListsWithEntry.data ? (
         <ModifyUserEntry
           userEntry={userEntry}
           setOpen={setOpen}
@@ -82,6 +75,14 @@ const ContainedModifyUserEntry = ({
             utils.userList.getListsWithEntryByUser.invalidate();
           }}
         />
+      ) : userEntryQuery.isError ? (
+        // Only when there is nothing to show: a later refetch that fails must not take away what is being written.
+        <div className="p-4 pt-14 sm:p-5 sm:pt-14">
+          <DialogTitle className="sr-only">Entry</DialogTitle>
+          <Error title="This entry couldn’t be loaded">
+            {userEntryQuery.error.message}
+          </Error>
+        </div>
       ) : (
         <EditorSkeleton />
       )}
