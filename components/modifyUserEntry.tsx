@@ -24,10 +24,10 @@ import {
   Trash2,
   UsersRound,
 } from 'lucide-react';
-import Image from 'next/image';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import AddToList from './addToList';
+import { Backdrop, Poster } from './picture';
 import SmallRating from './smallRating';
 import { getStatusLabel, statuses } from './status';
 import { DateTimePicker } from './ui/date-time-picker';
@@ -191,29 +191,15 @@ const ModifyUserEntry = ({
         data-mode="dark"
         className="relative isolate flex shrink-0 items-end gap-4 overflow-hidden bg-surface-1 p-4 pt-8 sm:p-5 sm:pt-10"
       >
-        {entry.backdropPath && (
-          <Image
-            src={entry.backdropPath}
-            alt=""
-            fill
-            sizes="720px"
-            className="-z-20 object-cover"
-          />
-        )}
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-poster-shade via-poster-shade/80 to-poster-shade/45" />
-        <Image
-          src={entry.posterPath}
-          alt=""
-          width={176}
-          height={264}
-          className="aspect-2/3 w-20 shrink-0 rounded-poster bg-overlay-strong object-cover shadow-2 sm:w-24"
-        />
+        <Backdrop entry={entry} sizes="720px" />
+        <div className="picture-shade absolute inset-x-0 bottom-0 -z-10 h-full [--fade:25%]" />
+        <Poster entry={entry} className="w-20 shadow-2 sm:w-24" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <DialogTitle className="text-h4 sm:text-h3">
             <EntryRedirect
               entryId={entry.id}
               entrySlug={entry.slug}
-              className="line-clamp-2 rounded-tag text-on-poster hover:underline"
+              className="picture-focus line-clamp-2 rounded-tag text-on-poster hover:underline"
             >
               {title}
             </EntryRedirect>
@@ -261,7 +247,7 @@ const ModifyUserEntry = ({
                       >
                         <Icon />
                         {capitalizeFirst(visibility)}
-                        <span className="text-small text-fg-tertiary">
+                        <span className="text-small text-fg-secondary">
                           {description}
                         </span>
                       </DropdownMenuRadioItem>

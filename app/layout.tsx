@@ -21,7 +21,6 @@ export default async function RootLayout({
 export const viewport: Viewport = {
   initialScale: 1,
   width: 'device-width',
-  maximumScale: 1,
 };
 
 export const metadata: Metadata = {

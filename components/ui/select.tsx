@@ -75,7 +75,7 @@ const SelectLabel = ({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Label>) => (
   <SelectPrimitive.Label
-    className={cn('px-2 py-1.5 text-caption text-fg-tertiary', className)}
+    className={cn('px-2 py-1.5 text-caption text-fg-secondary', className)}
     {...props}
   />
 );

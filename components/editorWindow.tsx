@@ -40,7 +40,7 @@ const EditorWindow = ({
           className="flex h-[min(46rem,calc(100dvh-2rem))] max-w-180 flex-col gap-0 overflow-hidden rounded-sheet p-0 sm:p-0"
         >
           {children}
-          <CloseButton className="bg-poster-chip text-on-poster hover:bg-poster-chip hover:text-on-poster" />
+          <CloseButton overPicture />
         </DialogContent>
       </Dialog>
     );

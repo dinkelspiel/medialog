@@ -23,15 +23,21 @@ const DialogOverlay = ({
   />
 );
 
-/** The cross in the corner of a dialog or sheet. Over a picture it needs `bg-poster-chip text-on-poster`. */
+/** For a control that lies on a picture. */
+export const onPicture =
+  'picture-focus bg-poster-chip text-on-poster hover:bg-poster-chip hover:text-on-poster active:bg-poster-chip';
+
+/** The cross in the corner of a dialog or sheet. */
 const CloseButton = ({
   className,
+  overPicture = false,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) => (
+}: React.ComponentProps<typeof DialogPrimitive.Close> & { overPicture?: boolean }) => (
   <DialogPrimitive.Close
     className={cn(
       buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
       'absolute right-3.5 top-3.5 z-20',
+      overPicture && onPicture,
       className
     )}
     {...props}

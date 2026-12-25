@@ -7,7 +7,7 @@ import { EditorSkeleton } from '@/components/editorWindow';
 import Error from '@/components/error';
 import ModifyUserEntry from '@/components/modifyUserEntry';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, onPicture } from '@/components/ui/dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { SafeUser } from '@/server/auth/validateSession';
@@ -43,8 +43,7 @@ const Frame = ({
       onClick={() => tell({ type: 'close' })}
       className={cn(
         'absolute right-3.5 top-3.5 z-20',
-        overPicture &&
-          'bg-poster-chip text-on-poster hover:bg-poster-chip hover:text-on-poster'
+        overPicture && onPicture
       )}
     >
       <X />

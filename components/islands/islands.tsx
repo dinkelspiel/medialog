@@ -34,12 +34,7 @@ export const IslandDialog = ({
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {children}
       </div>
-      <CloseButton
-        className={cn(
-          overPicture &&
-            'bg-poster-chip text-on-poster hover:bg-poster-chip hover:text-on-poster'
-        )}
-      />
+      <CloseButton overPicture={overPicture} />
     </DialogContent>
   </Dialog>
 );

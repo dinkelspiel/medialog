@@ -23,9 +23,11 @@ const OVERLAY = {
 
 export const neutralRoles = (theme: string, mode: Mode): Roles => {
   const palette = colors[theme]!;
-  const [, darkChroma, hue] = rgbToOklch(hexToRgb(palette[900]!));
+  const [, darkChroma] = rgbToOklch(hexToRgb(palette[900]!));
+  // The hue people know the theme by. The dark end of the warm palettes is brown for all of them.
+  const [, , hue] = rgbToOklch(hexToRgb(palette[500]!));
   // Enough tint to recognise the theme in the dark, never so much that posters sit in coloured light.
-  const chroma = darkChroma < 0.0005 ? 0 : Math.min(0.03, darkChroma * 0.42);
+  const chroma = darkChroma < 0.0005 ? 0 : Math.min(0.034, darkChroma * 0.42);
 
   // Dark surfaces have the lightness of Skiff's #141414, #1a1a1a, #1f1f1f and #242424.
   const surfaces: Rgb[] =
@@ -50,10 +52,14 @@ export const neutralRoles = (theme: string, mode: Mode): Roles => {
     'surface-3': toHex(surfaces[3]!),
     // What stands out on surface-3 itself, or on a track: the tab slider, the selected status.
     'surface-raised': toHex(mode === 'light' ? WHITE : oklchToRgb(0.34, chroma, hue)),
+    // Menus, tooltips and toasts: dark in both modes, and lighter than a dark dialog they open over.
+    'surface-menu': toHex(oklchToRgb(0.31, chroma, hue)),
     fg: toHex(mode === 'light' ? ink : oklchToRgb(0.97, chroma * 0.4, hue)),
     'fg-secondary': text(5.8, [...surfaces, ...hovered, ...selected]),
-    'fg-tertiary': text(4.55, [...surfaces, ...hovered]),
+    'fg-tertiary': text(4.55, [...surfaces, ...hovered, ...selected]),
     'fg-disabled': text(2.2, surfaces),
+    // Strong on every surface and next to a coral button, and never mistaken for an error.
+    focus: toHex(mode === 'light' ? ink : oklchToRgb(0.97, chroma * 0.4, hue)),
     'line-faint': toHex(ink, mode === 'light' ? 0.05 : 0.055),
     line: toHex(ink, mode === 'light' ? 0.09 : 0.09),
     'line-strong': toHex(ink, mode === 'light' ? 0.14 : 0.16),
@@ -68,16 +74,22 @@ export const neutralRoles = (theme: string, mode: Mode): Roles => {
 
 // ── Colours with a meaning: the same in every theme, readable on the surfaces of all of them ────────────────────────
 
+// At rest, hovered and selected.
 const everySurface = (mode: Mode) =>
   THEMES.flatMap(theme => {
     const roles = neutralRoles(theme, mode);
-    return [0, 1, 2, 3].map(i => hexToRgb(roles[`surface-${i}`]!));
+    const surfaces = [0, 1, 2, 3].map(i => hexToRgb(roles[`surface-${i}`]!));
+    return ['overlay', 'overlay-strong'].reduce(
+      (all, overlay) => [...all, ...surfaces.map(s => resolve(roles[overlay]!, s))],
+      surfaces
+    );
   });
 
 // Hue and chroma (OKLCH, degrees) of each colour family.
 const HUES = {
   coral: [34, 0.17],
-  red: [22, 0.2],
+  // A little pink, to stay apart from the coral.
+  red: [10, 0.2],
   orange: [52, 0.16],
   amber: [78, 0.14],
   lime: [125, 0.16],
@@ -132,7 +144,7 @@ export const sharedRoles = (mode: Mode): Roles => {
     const [h, c] = HUES[family];
     const solid = oklchToRgb(mode === 'light' ? 0.64 : 0.72, c, radians(h));
     const tinted = surfaces.map(s => over(solid, tintAlpha, s));
-    const fg = readable(radians(h), mode === 'light' ? c : c * 0.75, [...surfaces, ...tinted], 4.55, mode);
+    const fg = readable(radians(h), mode === 'light' ? c : c * 0.75, [...surfaces, ...tinted], 4.65, mode);
     return {
       [name]: toHex(fg),
       [`${name}-tint`]: toHex(solid, tintAlpha),
@@ -151,7 +163,6 @@ export const sharedRoles = (mode: Mode): Roles => {
     'action-hover': toHex(hsl(11, 0.72, 0.43)),
     'action-active': toHex(hsl(11, 0.72, 0.38)),
     'on-action': toHex(WHITE),
-    focus: coral['accent-fg']!,
     ...Object.entries(MEANINGS).reduce((all, [name, hue]) => ({ ...all, ...pair(name, hue) }), {}),
   };
 };

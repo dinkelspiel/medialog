@@ -5,13 +5,14 @@ import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import Image from 'next/image';
 import { memo, ReactNode } from 'react';
 import { CategoryIcon, categoryNames } from './categoryIcon';
+import { hasPicture } from './picture';
 import SmallRating from './smallRating';
 import { Badge } from './ui/badge';
 
 type CardProps = React.ComponentProps<'button'> & {
   /** `sm` shows only the icon of the type label, for posters under 100px. */
   variant?: 'sm' | 'default';
-  /** Stands back until it is hovered or focused, for something planned. */
+  /** The picture stands back until it is hovered or focused, for something planned. */
   dimmed?: boolean;
 };
 
@@ -60,31 +61,36 @@ const UserEntryCard = ({
     <div
       data-slot="poster"
       className={cn(
-        'group/poster relative isolate aspect-2/3 rounded-poster bg-overlay-strong shadow-1 transition-[translate,box-shadow,opacity] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-2 has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-2',
-        dimmed && 'opacity-65 hover:opacity-100 has-focus-visible:opacity-100',
+        'group/poster relative isolate aspect-2/3 rounded-poster bg-overlay-strong shadow-1 transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-2 has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-2',
         className
       )}
     >
       <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
-        <CategoryIcon
-          category={category}
+        {/* What you see when there is no picture, or until it has loaded. */}
+        <div
           aria-hidden
-          className="absolute left-1/2 top-1/2 size-6 -translate-1/2 text-fg-disabled"
-        />
-        {backgroundImage && (
+          className="absolute inset-x-2 bottom-2 top-9 line-clamp-5 text-left text-small text-fg-secondary"
+        >
+          {entryTitle}
+        </div>
+        {hasPicture(backgroundImage) && (
           <Image
             src={backgroundImage}
             alt=""
             fill
             sizes="(max-width: 640px) 33vw, 200px"
-            className="object-cover"
+            className={cn(
+              'object-cover transition-opacity duration-200',
+              dimmed &&
+                'opacity-55 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100'
+            )}
             loading="lazy"
           />
         )}
         <div
           data-mode="dark"
           aria-hidden
-          className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-poster-shade via-poster-shade/55 via-40% to-transparent to-80% p-2 text-left opacity-0 transition-opacity duration-200 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100 in-focus-visible:opacity-100"
+          className="picture-shade absolute inset-x-0 bottom-0 p-2 pt-8 text-left opacity-0 [--fade:2rem] [--part:100%] transition-opacity duration-200 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100 in-focus-visible:opacity-100"
         >
           <div className="line-clamp-3 text-small font-medium text-on-poster">
             {entryTitle}
@@ -128,7 +134,7 @@ const UserEntryCard = ({
       {hoverCard && (
         <div
           data-mode="dark"
-          className="absolute right-1.5 top-1.5 z-10 rounded-row bg-poster-chip opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover/poster:opacity-100 pointer-coarse:opacity-100"
+          className="absolute right-1.5 top-1.5 z-10 rounded-row bg-poster-chip text-on-poster opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover/poster:opacity-100 pointer-coarse:opacity-100"
         >
           {hoverCard}
         </div>

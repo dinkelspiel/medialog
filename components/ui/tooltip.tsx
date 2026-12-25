@@ -26,7 +26,7 @@ const TooltipContent = ({
       sideOffset={sideOffset}
       collisionPadding={8}
       className={cn(
-        'z-50 max-w-72 origin-(--radix-tooltip-content-transform-origin) animate-pop-in rounded-poster border bg-surface-3 px-2 py-1 text-caption font-medium shadow-2 data-[state=closed]:animate-pop-out',
+        'z-50 max-w-72 origin-(--radix-tooltip-content-transform-origin) animate-pop-in rounded-poster border bg-surface-menu px-2 py-1 text-caption font-medium shadow-2 data-[state=closed]:animate-pop-out',
         className
       )}
       {...props}

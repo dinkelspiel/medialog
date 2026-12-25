@@ -33,21 +33,23 @@ Components never name a colour, only a role. Tailwind's own palette is removed, 
 | `surface-2` | `#ffffff` | `#1f1f1f` | Cards, panels, settings and the entry window |
 | `surface-3` | `#ffffff` | `#242424` | Raised things: the main sidebar row, secondary buttons, dialogs, menus |
 | `surface-raised` | `#ffffff` | `#383838` | What stands out on `surface-3` or a track: the tab slider, the selected status |
+| `surface-menu` | `#303030` | `#303030` | Menus, tooltips and toasts, dark in both modes and lighter than a dark dialog under them |
 | `fg` | `#0a0a0a` | `#f5f5f5` | Titles, body, values |
 | `fg-secondary` | `#545454` | `#b6b6b6` | Labels, descriptions, unselected rows, icons at rest |
-| `fg-tertiary` | `#696969` | `#999999` | Details: years, dates, counts, placeholders, section labels |
+| `fg-tertiary` | `#646464` | `#a1a1a1` | Details: years, dates, counts, placeholders, section labels |
 | `fg-disabled` | `#a7a7a7` | `#595959` | Disabled controls and ornament. Never text people need |
 | `line-faint`, `line`, `line-strong` | 5, 9, 14% | 5.5, 9, 16% | Between rows; around cards and secondary buttons; dashed "add" areas |
 | `line-control` | `#858585` | `#7b7b7b` | The outline that makes a checkbox, radio or slider visible (3:1) |
 | `overlay`, `-strong`, `-heavy` | 4.5, 8, 12% | 6, 9, 14% | Hover and field; selected and focused field; pressed |
+| `focus` | `#0a0a0a` | `#f5f5f5` | The focus ring |
 | `scrim` | 36% | black 62% | Behind dialogs and sheets |
 
 **How a theme feeds them.** In light mode `surface-0` and `surface-1` are the palette's 100 and 50 steps, white stays
 white, and text, lines, overlays and shadows are made of its 950 step. In dark mode the surfaces have the lightness of
-Skiff's and take the hue of the palette's 900 step with little chroma (at most 0.03 in OKLCH), so the theme is
+Skiff's and take the hue of the palette's 500 step with little chroma (at most 0.034 in OKLCH), so the theme is
 recognisable and posters don't sit in coloured light. `fg-secondary` and `fg-tertiary` aren't a fixed opacity: the
 generator picks the faintest tone that still reads at 5.8:1 and 4.55:1 on the worst surface it is used on, hovered or
-selected. That is what makes 22 themes safe in two modes. Text is solid because lucide's icons overlap their own
+selected. That is what makes 22 themes safe in two modes. On `surface-raised` and in menus, details use `fg-secondary`. Text is solid because lucide's icons overlap their own
 strokes, which shows in a translucent colour.
 
 ### Colours with a meaning: the same in every theme
@@ -55,10 +57,9 @@ strokes, which shows in a translucent colour.
 | Role | Use |
 |---|---|
 | `action`, `action-hover`, `action-active`, `on-action` | The coral button: 47, 43 and 38% lightness, white label (4.77:1 and up) |
-| `accent` | Medialog's coral, `hsl(11 72% 57%)`. **Shapes and display text only**: stars, progress, slider, a check mark |
-| `accent-fg` | Coral for text, links and icons (4.5:1) |
+| `accent` | Medialog's coral, `hsl(11 72% 57%)`. **Shapes and display text only**: stars, progress, slider. In a few light themes it has 2.9:1 where shapes should have 3:1; it is Medialog's own colour, so a number always stands beside it |
+| `accent-fg` | Coral for text, links and icons (4.5:1). A link inside a sentence is underlined |
 | `accent-tint`, `accent-track` | Behind a coral icon; the empty part of a progress bar |
-| `focus` | The focus ring |
 | `danger`, `warning`, `success` | Something is wrong, needs attention, went well |
 | `type-movie`, `type-book`, `type-series` | Blue, amber, green, away from posters: filter icons, details |
 | `status-planning`, `-watching`, `-paused`, `-dnf`, `-completed` | The five statuses |
@@ -70,12 +71,14 @@ From `danger` down, the name itself is for text and icons, `-tint` for the backg
 
 `on-poster`, `on-poster-secondary`, `poster-shade` (the gradient under a title), `poster-line` (a hairline inside the
 edge), `poster-chip` (a corner control), and `poster-movie`, `poster-book`, `poster-series` with `-fg` for the type
-label. A picture doesn't change with the mode, so neither do these.
+label. A picture doesn't change with the mode, so neither do these. **Text on a picture lies in a `picture-shade`**, a
+shade as high as the text, with `--fade` of padding above it, so it reads on any picture. A control on a picture gets
+`picture-focus`, a ring with two tones. `Backdrop` and `Poster` (`components/picture`) handle entries without a picture.
 
 ### Modes
 
 `<html>` carries `theme-<name>` and `data-mode="light | dark | system"`. CSS alone picks the values, so there is no
-script and no flash. Any element may carry its own `data-mode`: **menus, tooltips, toasts and the landing page's
+script and no flash. (Only the embedded editor needs one line of script: its user is known after the layout.) Any element may carry its own `data-mode`: **menus, tooltips, toasts and the landing page's
 navigation have `data-mode="dark"`** and use the same roles. A `dark:` variant follows `data-mode`, but a component that
 needs it is missing a role.
 
@@ -102,7 +105,8 @@ written "Oct 9, 2025". Numbers that change use `tabular-nums`.
 ## 4. Shape, depth, space, motion
 
 - **Radius:** `rounded-tag` 4; `rounded-row` 6 for rows and menu items; `rounded-poster` 8 for posters, tooltips and icon
-  buttons; `rounded-field` 10; `rounded-control` 12 for buttons; `rounded-card` 12 for cards, dialogs, menus and toasts;
+  buttons; `rounded-field` 10; `rounded-control-sm` 12, `rounded-control` 14 and `rounded-control-lg` 16 for the three
+  sizes of button; `rounded-card` 12 for cards, dialogs, menus and toasts;
   `rounded-sheet` 16 for phone sheets and large windows; `rounded-full` for chips and avatars.
 - **Shadow:** `shadow-1` (raised row, coral button), `shadow-2` (menus, a hovered poster), `shadow-3` (dialogs, toasts).
   Tinted with the theme. In the dark, raised things also get a hairline of light, since a shadow barely shows.
@@ -110,13 +114,16 @@ written "Oct 9, 2025". Numbers that change use `tabular-nums`.
   16. Cards and dialogs have 20 inside, on phones 16.
 - **Motion:** hover colours are instant. Dialogs and menus fade in from 96% in 200ms and leave in 120ms, with
   `cubic-bezier(.16, 1, .3, 1)`; sheets slide in 300ms; the tab slider moves in 250ms; a poster lifts 2px in 200ms. With
-  reduced motion everything appears at once and loading shapes stand still.
+  reduced motion everything appears at once, loading shapes stand still and a spinner fades instead of turning.
+- **Scrolling areas** cut off a focus ring at their edge: give them 4px of padding or more, or their rows
+  `-outline-offset-2`.
 - **Layers:** top bar 20, phone navigation 30, dialogs, sheets and menus 50 (later ones on top), toasts above all.
 
 ## 5. Components
 
 Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; **disabled** keeps its shape, turns
-`fg-disabled` and ignores the pointer; **on touch** it grows to at least 40px.
+`fg-disabled` (a coral button also turns `overlay`) and ignores the pointer; **on touch** it grows to at least 40px, or
+`touch-target` puts an invisible 44px around it.
 
 | Component | At rest | Hover | Pressed or selected | Other states |
 |---|---|---|---|---|
@@ -127,12 +134,12 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 | `link` | `accent-fg` | underline | | |
 | sizes | `sm` 33, 13px; `default` 35, 15px; `lg` 42, 17px; `icon` 35 square; `icon-sm` 28 square | | | |
 | **Input, Textarea, Select trigger** | `overlay` fill, no border, radius 10, placeholder tertiary | `overlay-strong` | focus: `overlay-strong` and the ring | `aria-invalid`: `danger-tint`, message below in `danger` |
-| **Checkbox, Radio** | 16px, `line-control` | `overlay` | `action` with a white mark | |
+| **Checkbox, Radio** | 16px, `line-control` | `overlay` | `action` with an `on-action` mark | |
 | **Toggle** (chip) | 33px pill, `line`, secondary | `overlay` | `overlay-strong`, `fg`, coral icon | `aria-pressed` |
 | **Tabs** | track `overlay`, radius 10, inset 3, labels secondary | label `fg` | `surface-raised` slider with `shadow-1` | Arrow keys move |
-| **Slider** | 6px track `overlay-heavy`, coral range, 18px white thumb with an outline | halo | | Arrow, Page, Home and End |
+| **Slider** | 6px track `overlay-heavy`, coral range, 18px thumb in `on-action` with an outline | halo | | Arrow, Page, Home and End |
 | **Progress** | 4px, `accent-track` and `accent` | | | |
-| **Dropdown, Select list** | dark, `surface-3`, `line`, radius 12, inset 4, `shadow-2`; rows 32, radius 6 | `overlay-strong` | check mark at the right | 44px rows on touch |
+| **Dropdown, Select list** | dark, `surface-menu`, `line`, radius 12, inset 4, `shadow-2`; rows 32, radius 6 | `overlay-strong` | check mark at the right | 44px rows on touch |
 | **Popover** | `surface-3`, follows the mode, since it holds forms (calendar, lists) | | | |
 | **Dialog** | `surface-3`, `line`, radius 12, inset 20, `shadow-3`, `scrim`; title `h4`, description secondary | | | Long content scrolls inside; 16 around it on phones |
 | **Sheet, Drawer** | a panel at the right, 384px, 8 around it, radius 16; or from the bottom with a handle | | | Drag to close |
@@ -144,16 +151,30 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 | **EmptyState** | ghosts of what would be there, title 470, one secondary line, a secondary button | | | "Nothing matches" and "nothing yet" are different texts |
 | **Error** | `danger-tint` panel: icon, title, what to do | | | |
 
+| **Date picker** | a field with a calendar icon | | opens a popover: month, 36px days, time | Chosen day `action`; today `accent-fg`; days of another month tertiary |
+| **Command list** | a filter above rows, in a popover | | row in focus `overlay-strong` | A check on what is chosen |
+
 ### Medialog's own
 
 - **Poster** (`UserEntryCard`): 2:3, radius 8, `poster-line` inside the edge, `shadow-1`. Hover or focus: lifts 2px,
   `shadow-2`, a shade rises with title, year and stars. Type label top left, corner control top right. The label is
-  coloured text on a dark tint of the same hue, readable on a white cover. Planned entries stand back until hovered.
+  coloured text on a dark tint of the same hue, readable on a white cover. In a library the picture of a planned entry stands back
+  until hovered; its label doesn't. Without a picture, the title stands on the tile.
   While the picture loads, the skeleton colour shows. On touch there is no overlay.
 - **Poster grid** (`PosterGrid`): columns of 148 and up, at least three, 12 apart (8 on phones), at most 1280 wide.
 - **Row** (`Activity`): 56px, poster 28×42, one line: *who did what*, **title**, year; stars; mono date at the right in
   its own column. `line-faint` between rows, `overlay` on hover. On phones two lines, 64px.
 - **Section title** (`StyleHeader`): `h4` 560, a count beside it in tertiary, no line under it.
+  When the line is too long, the title is cut off first, then what they did.
+- **Bars and charts:** thin and quiet. A poll or challenge bar is `Progress`, 4px, with the number in `tabular-nums` at its
+  right. The ratings histogram is `accent` bars with rounded tops. Genres are one bar of `genre-N-solid` parts, 2px apart,
+  and under it a legend with a dot of the same colour, name and share: text never lies on a solid colour, a chip is
+  `genre-N-tint` with `genre-N` text. The activity heatmap is 12px squares, `overlay` for nothing and `success-solid` at
+  35, 55, 78 and 100% opacity, with the date and number in a tooltip.
+- **Numbers of a profile:** the number `h4` in `fg` with tabular figures, its label `small` in secondary under it.
+- **"Add" tile:** where the next poster would be: the poster's size, `line-strong` dashed, a plus and one word in
+  secondary, `overlay` on hover.
+- **Title you can edit in place:** looks like the title; `overlay` on hover, and a field of the same size when focused.
 - **Stars:** `accent`, with empty places in `overlay-heavy`, so five places are always there.
 
 ### Where to find them
@@ -199,10 +220,16 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   same component fills a dialog, a phone sheet and the embedded iframe.
 - **Settings:** 880 wide, 240 for the navigation with an account card. Rows: label and description left, control right,
   `line-faint` between. Appearance as three tiles with a small Medialog in each mode, themes as swatches. Applied at once.
-- **Profile:** name and numbers in the top bar; sections 32 apart; a right column of 280. The diary as rows under month
-  labels.
+- **Profile:** name and numbers in the top bar; sections 32 apart; a right column of 280 that comes after the sections
+  under 1280px. The diary as rows under month labels.
+- **Log media:** a 700px dialog, or a sheet on phones. A search field with the focus; posters you have with *In library* in
+  the corner (they open the editor); then *From TMDB and Open Library* as a section label and its posters. Skeletons while
+  searching. Importing: a spinner on that poster only. Nothing found: say so and suggest the original title.
+- **Lists:** title and description editable in place for the owner; posters with their number as a corner control, then
+  the "add" tile; polls and challenges as cards beside or above them.
 - **Landing page:** the dark navigation floats; the hero is a coral panel with 36px corners at the bottom, white display
-  text, and the dashboard running out of its lower edge; then `surface-0` with cards on `surface-1`.
+  text, and the dashboard running out of its lower edge (a light and a dark picture, by mode). Small text on the panel
+  needs `action` behind it, not `accent`; then `surface-0` with cards on `surface-1`.
 - **Sign-in, authorise, 404:** a 360px column on `surface-0`, logo, `h3`, one sentence, fields, one full-width button.
 
 ## 8. Words

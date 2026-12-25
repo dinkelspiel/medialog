@@ -21,9 +21,9 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-8.75 rounded-control px-3.5 text-body pointer-coarse:h-10',
-        sm: 'h-8.25 rounded-field px-3 text-small pointer-coarse:h-10',
-        lg: 'h-10.5 rounded-control px-5 text-lead',
-        icon: 'size-8.75 rounded-field pointer-coarse:size-10',
+        sm: 'h-8.25 rounded-control-sm px-3 text-small pointer-coarse:h-10',
+        lg: 'h-10.5 rounded-control-lg px-5 text-lead',
+        icon: 'size-8.75 rounded-control-sm pointer-coarse:size-10',
         'icon-sm': 'size-7 rounded-poster touch-target',
       },
     },

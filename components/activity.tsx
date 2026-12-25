@@ -1,9 +1,9 @@
 import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import { Entry, UserActivity, UserEntryStatus } from '@/prisma/generated/browser';
-import Image from 'next/image';
 import { numberSuffix } from '@/lib/numberSuffix';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import { Poster } from './picture';
 import SmallRating from './smallRating';
 import { Skeleton } from './ui/skeleton';
 
@@ -106,13 +106,7 @@ const Activity = ({
 
   const row = (
     <div className="flex h-16 w-full items-center gap-3 px-2 hover:bg-overlay sm:h-14">
-      <Image
-        src={entry.posterPath}
-        alt=""
-        width={56}
-        height={84}
-        className="h-10.5 w-7 shrink-0 rounded-tag bg-overlay-strong object-cover"
-      />
+      <Poster entry={entry} className="w-7 rounded-tag" sizes="28px" />
       <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-[0.6ch]">
         <span className="truncate text-small text-fg-secondary sm:shrink-0 sm:text-body">
           {username && (

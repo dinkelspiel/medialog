@@ -5,10 +5,10 @@ import { SafeUser } from '@/server/auth/validateSession';
 import { inferRouterOutputs } from '@trpc/server';
 import { format } from 'date-fns';
 import { ListPlus } from 'lucide-react';
-import Image from 'next/image';
 import { ReactNode } from 'react';
 import AddToList from '../addToList';
 import { CategoryIcon, categoryNames } from '../categoryIcon';
+import { Backdrop, Poster } from '../picture';
 import SmallRating from '../smallRating';
 import StyleHeader from '../styleHeader';
 import { Badge } from '../ui/badge';
@@ -43,17 +43,8 @@ const EntryView = ({
         data-mode="dark"
         className="relative isolate flex h-55 items-end overflow-hidden bg-surface-1 lg:h-65"
       >
-        {entry.backdropPath && (
-          <Image
-            src={entry.backdropPath}
-            alt=""
-            fill
-            sizes="1080px"
-            className="-z-20 object-cover object-[50%_25%]"
-          />
-        )}
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-poster-shade via-poster-shade/50 to-transparent" />
-        <div className="flex w-full flex-col items-start gap-2 pb-4 pl-32 pr-4 lg:pb-6 lg:pl-73 lg:pr-8">
+        <Backdrop entry={entry} sizes="1080px" />
+        <div className="picture-shade flex w-full flex-col items-start gap-2 pb-4 pl-32 pr-4 pt-16 lg:pb-6 lg:pl-73 lg:pr-8">
           <Badge
             variant={
               (
@@ -79,13 +70,7 @@ const EntryView = ({
 
       <div className="grid gap-x-10 gap-y-6 px-4 pb-8 lg:grid-cols-[220px_1fr] lg:grid-rows-[auto_1fr] lg:px-8">
         <div className="relative -mt-14 flex items-end gap-4 lg:-mt-42 lg:flex-col lg:items-stretch">
-          <Image
-            width={440}
-            height={660}
-            className="aspect-2/3 w-24 shrink-0 rounded-poster bg-overlay-strong object-cover shadow-2 lg:w-full"
-            src={entry.posterPath}
-            alt={`Poster for ${title}`}
-          />
+          <Poster entry={entry} className="w-24 shadow-2 lg:w-full" />
           {authUser && (
             <div className="flex min-w-0 flex-1 gap-2">
               <EditUserEntry

@@ -43,12 +43,20 @@
   --radius-row: 0.375rem;
   --radius-poster: 0.5rem;
   --radius-field: 0.625rem;
-  --radius-control: 0.75rem;
+  --radius-control-sm: 0.75rem;
+  --radius-control: 0.875rem;
+  --radius-control-lg: 1rem;
   --radius-card: 0.75rem;
   --radius-sheet: 1rem;
 
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
+
+  --ease-*: initial;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
+  --animate-*: initial;
   --animate-pop-in: pop-in 200ms var(--ease-out);
   --animate-pop-out: pop-out 120ms ease-in forwards;
   --animate-fade-in: fade-in 200ms ease-out;
@@ -56,7 +64,7 @@
   --animate-panel-in: panel-in 300ms var(--ease-out);
   --animate-panel-out: panel-out 200ms ease-in forwards;
   --animate-breathe: breathe 2s ease-in-out infinite;
-  --animate-spin: spin 750ms linear infinite;
+  --animate-spin: turn 750ms linear infinite;
 
   /* `scale`, `rotate` and `translate` are properties of their own, so these don't disturb a transform. */
   @keyframes pop-in {
@@ -96,7 +104,7 @@
       opacity: 0.55;
     }
   }
-  @keyframes spin {
+  @keyframes turn {
     to {
       rotate: 360deg;
     }
@@ -121,13 +129,14 @@
     0 4px 12px -4px rgb(var(--shade) / var(--shadow-close));
 }
 
-/* Rarely needed: a role should already have a value for each mode. */
+/* Rarely needed: a role should already have a value for each mode. It stays out of a light island on a dark
+   page, like the miniatures in the settings. */
 @custom-variant dark {
-  &:where([data-mode='dark'], [data-mode='dark'] *) {
+  &:where([data-mode='dark'], [data-mode='dark'] *):not(:where([data-mode='light'], [data-mode='light'] *)) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where([data-mode='system'], [data-mode='system'] *) {
+    &:where([data-mode='system'], [data-mode='system'] *):not(:where([data-mode='light'], [data-mode='light'] *)) {
       @slot;
     }
   }
@@ -205,7 +214,7 @@
     opacity: 1;
   }
   * {
-    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-color: var(--fg-disabled) transparent;
   }
 }
 
@@ -253,4 +262,23 @@
 }
 @utility layer-overlay-strong {
   background-image: linear-gradient(var(--overlay-strong), var(--overlay-strong));
+}
+
+/* Behind text that lies on a picture. It is as high as the text, so the text is readable on any picture: solid behind
+   it, and it fades out in the padding above it, which must be --fade high. On a card, where stars lie on it, the solid
+   part is all of poster-shade (`[--part:100%]`). `pnpm contrast` checks both. */
+@utility picture-shade {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--poster-shade) var(--part, 80%), transparent) calc(100% - var(--fade, 4rem)),
+    transparent
+  );
+}
+
+/* The focus ring of a control on a picture, where one colour can't be seen on all of them: white, inside a dark edge. */
+@utility picture-focus {
+  &:focus-visible {
+    outline-color: var(--on-poster);
+    box-shadow: 0 0 0 5px var(--poster-chip);
+  }
 }
