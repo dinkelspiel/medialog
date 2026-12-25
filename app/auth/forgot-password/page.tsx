@@ -1,6 +1,9 @@
 import prisma from '@/server/db';
+import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Client from './client';
+
+export const metadata: Metadata = { title: 'Reset password · Medialog' };
 
 const Page = async ({
   searchParams: _searchParams,
@@ -22,11 +25,7 @@ const Page = async ({
     return redirect('/');
   }
 
-  return (
-    <main className="grid h-dvh w-full items-center justify-center bg-base-100">
-      <Client forgotPassword={forgotPassword} />
-    </main>
-  );
+  return <Client forgotPassword={forgotPassword} />;
 };
 
 export default Page;
