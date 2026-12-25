@@ -20,3 +20,10 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 The Geist Sans and Geist Mono typefaces, from the [`geist`](https://github.com/vercel/geist-font) package.
 Copyright 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License, Version 1.1,
 https://openfontlicense.org.
+
+## Noto Sans CJK
+
+`assets/fonts/NotoSansCJK-Medium-subset.otf` writes Japanese, Chinese and Korean titles in the picture of a year. It is
+[Noto Sans CJK](https://github.com/notofonts/noto-cjk) JP Medium with the characters of JIS X 0208, GB 2312, KS X 1001 and
+the common ones of Big5, made with fontTools. Copyright 2014-2021 Adobe. Licensed under the SIL Open Font License, Version
+1.1, in `assets/fonts/NotoSansCJK-LICENSE.txt`.

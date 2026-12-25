@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Draws the picture of a year. It brings its own WebAssembly, which is better read from its own files.
+  serverExternalPackages: ['satori'],
 
   images: {
     // Cache images for 1 year (browser will use cached version)

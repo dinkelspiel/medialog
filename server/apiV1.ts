@@ -164,9 +164,9 @@ export async function ensureUserEntry(user: User, ref: TitleRef, wantProgress?: 
   return (await latestUserEntry(user, entry.id))!;
 }
 
-export const originOfRequest = (request: Request) => {
-  const h = request.headers;
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const proto = h.get('x-forwarded-proto')?.split(',')[0]?.trim() ?? new URL(request.url).protocol.replace(':', '');
-  return host ? `${proto}://${host.split(',')[0]!.trim()}` : new URL(request.url).origin;
+/** Where this Medialog is, as the one who asks knows it: "https://medialog.keii.dev". */
+export const originOf = (headers: Headers): string | null => {
+  const host = (headers.get('x-forwarded-host') ?? headers.get('host'))?.split(',')[0]!.trim();
+  return host ? `${headers.get('x-forwarded-proto')?.split(',')[0]!.trim() || 'http'}://${host}` : null;
 };
+export const originOfRequest = (request: Request) => originOf(request.headers) ?? new URL(request.url).origin;

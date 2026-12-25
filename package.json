@@ -60,6 +60,7 @@
     "react-day-picker": "^9.13.1",
     "react-dom": "19.3.1",
     "rsc": "link:@trpc/react-query/rsc",
+    "satori": "^0.67.1",
     "sharp": "^0.35.6",
     "sonner": "^2.0.7",
     "superjson": "^2.2.6",

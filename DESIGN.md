@@ -177,6 +177,10 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   35, 55, 78 and 100% opacity, with the date and number in a tooltip.
 - **Two years next to each other:** two bars of 6px under one name, `accent` for the year of the page and `fg-disabled` for
   the one before, each with its year and its number. The words above them say what it comes to.
+- **The picture of a year** (`server/yearPicture/draw.tsx`): 1080×1350, `action` behind it as on the landing page, the year in
+  weight 300, the best posters as a hand of cards, and the numbers on a white card. No letters under 34px (a title on a card
+  without a poster may be smaller), because a chat shows it at a third of its size. Colours are written out there: it is a
+  file, and the same in every theme.
 - **Numbers of a profile:** the number `h4` in `fg` with tabular figures, its label `small` in secondary under it.
 - **Avatar** (`UserAvatar`): a round picture, or the first letter in `accent-fg` on `accent-tint`. 20 in a line, 24 beside a
   review, 32 and 36 in lists, 64 on a profile.

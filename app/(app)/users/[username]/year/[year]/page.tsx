@@ -3,9 +3,13 @@ import { Header } from '@/components/header';
 import HeaderLayout from '@/components/layouts/header';
 import { Button } from '@/components/ui/button';
 import { validateSessionToken } from '@/server/auth/validateSession';
+import { originOf } from '@/server/apiV1';
 import { getYear, type Year } from '@/server/year';
+import { pageOfYear, pictureAddress } from '@/server/yearPicture';
+import { SIZE } from '@/server/yearPicture/draw';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { cache } from 'react';
 import Genres from '../../_components/genres';
@@ -14,16 +18,18 @@ import Hero from './_components/hero';
 import Months from './_components/months';
 import { Again, Best, Common, FirstAndLast, Longest, People, Rating, Review, Wall } from './_components/sections';
 import ShareButton from './_components/share';
+import SharePicture from './_components/sharePicture';
 import { amount } from './_components/words';
 
 type Props = { params: Promise<{ username: string; year: string }> };
 
 const load = cache(async (username: string, year: string) => getYear(username, year, await validateSessionToken()));
+/** The part of it that everyone may see, which is all that leaves the site: in a picture, or in a card of the address. */
+const loadPublic = cache((username: string, year: string) => getYear(username, year, null));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username, year } = await params;
-  // A card is made for somebody who isn't signed in, whoever is looking now, so it holds public numbers only.
-  const shared = await getYear(decodeURIComponent(username), year, null);
+  const shared = await loadPublic(decodeURIComponent(username), year);
   if (!shared) return { title: 'Not found · Medialog', robots: { index: false } };
 
   const title = `${shared.user.username}’s ${shared.year}`;
@@ -37,11 +43,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `${new Intl.ListFormat('en-US').format(parts)} on Medialog.`
     : 'A year on Medialog.';
 
+  // Whoever makes a card of the address needs a whole one, not a path.
+  const address = pictureAddress(shared);
+  const origin = originOf(await headers());
+  const picture = address && origin && { url: `${origin}${address}`, ...SIZE, type: 'image/png', alt: `${title} on Medialog: ${description}` };
+
   return {
     title: `${title} · Medialog`,
     description,
     robots: { index: false },
-    openGraph: { title, description, siteName: 'Medialog' },
+    openGraph: { title, description, siteName: 'Medialog', ...(picture && { images: [picture] }) },
+    ...(picture && { twitter: { card: 'summary_large_image', images: [picture] } }),
   };
 }
 
@@ -107,7 +119,13 @@ const Page = async ({ params }: Props) => {
 
   const { user, own, wall } = year;
   const quiet = note(year);
-  const share = <ShareButton path={`/@${user.username}/year/${year.year}`} title={`${user.username}’s ${year.year}`} />;
+  const path = pageOfYear(user.username, year.year);
+  // The message with the picture says "my", so it is there for your own year.
+  const share = own ? (
+    <SharePicture path={path} username={user.username} year={year.year} picture={pictureAddress(await loadPublic(username, asked))} hidden={year.hidden} />
+  ) : (
+    <ShareButton path={path} title={`${user.username}’s ${year.year}`} />
+  );
 
   return (
     <HeaderLayout>

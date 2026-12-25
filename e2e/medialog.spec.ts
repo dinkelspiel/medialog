@@ -808,6 +808,187 @@ test('a challenge on a list, a table of everything, and a place on the home scre
   }
 });
 
+type Shared = { files: { name: string; type: string; size: number; head: number[] }[]; text?: string; url?: string; title?: string };
+/** Puts a share sheet in the browser that writes down what it is given, and a clipboard that does so as well. */
+const listen = (page: Page, able: { files: boolean; phone: boolean }) =>
+  page.addInitScript(({ files, phone }) => {
+    const shared: unknown[] = [], copied: unknown[] = [];
+    Object.assign(globalThis, { shared, copied });
+    const look = async (file: Blob & { name?: string }) => ({
+      name: file.name ?? '', type: file.type, size: file.size, head: [...new Uint8Array(await file.slice(0, 24).arrayBuffer())],
+    });
+    const put = (on: object, name: string, value: unknown) => Object.defineProperty(on, name, { configurable: true, value });
+    put(Navigator.prototype, 'canShare', (data: { files?: File[] }) => files || !data.files);
+    put(Navigator.prototype, 'share', async (data: { files?: File[] }) => {
+      if (!navigator.userActivation.isActive) throw new DOMException('no tap', 'NotAllowedError');
+      shared.push({ ...data, files: await Promise.all((data.files ?? []).map(look)) });
+    });
+    const write = Clipboard.prototype.write;
+    put(Clipboard.prototype, 'write', async function (this: Clipboard, items: ClipboardItem[]) {
+      const blob = await items[0]!.getType('image/png');
+      await write.call(this, items);
+      copied.push(await look(blob));
+    });
+    const writeText = Clipboard.prototype.writeText;
+    put(Clipboard.prototype, 'writeText', async function (this: Clipboard, text: string) {
+      await writeText.call(this, text);
+      copied.push(text);
+    });
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = query => (query === '(pointer: coarse)' ? ({ matches: phone } as MediaQueryList) : matchMedia(query));
+  }, able);
+const noted = <T>(page: Page, what: 'shared' | 'copied') => page.evaluate(name => (globalThis as unknown as Record<string, unknown>)[name], what) as Promise<T>;
+/** The first bytes of a PNG, with its size in them. */
+const isPicture = (head: number[]) => {
+  const bytes = Buffer.from(head);
+  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1080, 1350]);
+};
+const YEAR = new Date().getFullYear();
+const yearOf = (name: string) => `/@${name}/year/${YEAR}`;
+const wrapped = (name: string) => `This is my Medialog wrapped for ${YEAR}. See more: http://localhost:${PORT}${yearOf(name)}`;
+const finish = async (me: Person, stars: number) => {
+  await log(me, FILM);
+  await review(me.page, { stars });
+  await closeLogWindow(me.page);
+};
+
+test('your year on a phone: one tap shares the picture and the message', async ({ me, other }) => {
+  const { page, name } = me;
+  await finish(me, 4);
+  await listen(page, { files: true, phone: true });
+  const picture = page.waitForResponse(/picture\.png/);
+  await visit(page, yearOf(name));
+  expect((await picture).status()).toBe(200);
+  await page.getByRole('button', { name: 'Share' }).first().click();
+  await expect.poll(async () => (await noted<Shared[]>(page, 'shared')).length).toBe(1);
+  const [given] = await noted<Shared[]>(page, 'shared');
+  expect(given!.text).toBe(wrapped(name));
+  expect(Object.keys(given!).sort()).toEqual(['files', 'text']);
+  expect(given!.files).toMatchObject([{ name: `medialog-${name}-${YEAR}.png`, type: 'image/png' }]);
+  isPicture(given!.files[0]!.head);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Tapped before the picture is there: it says so, and shares when it is.
+  let go = () => {};
+  const waits = new Promise<void>(done => (go = done));
+  await page.route(/picture\.png/, async route => {
+    await waits;
+    await route.continue();
+  }, { times: 1 });
+  await reload(page);
+  await page.getByRole('button', { name: 'Share' }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Making your picture…' }).first()).toBeAttached();
+  go();
+  await expect.poll(async () => (await noted<Shared[]>(page, 'shared')).length).toBe(1);
+
+  // Somebody else's year is a link, as it was.
+  const friend = await other();
+  await listen(friend.page, { files: true, phone: true });
+  await visit(friend.page, yearOf(name));
+  await friend.page.getByRole('button', { name: /Copy address|Share/ }).first().click();
+  await expect.poll(() => noted<Shared[]>(friend.page, 'shared')).toEqual([{ files: [], title: `${name}’s ${YEAR}`, url: `http://localhost:${PORT}${yearOf(name)}` }]);
+});
+
+test('your year without a share sheet for files: a window to copy and download from', async ({ me, other, browserName }) => {
+  const { page, name, phone } = me;
+  if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await finish(me, 4);
+  // Also a phone whose browser can't share files.
+  await listen(page, { files: false, phone });
+  await visit(page, yearOf(name));
+  const button = page.getByRole('button', { name: 'Share' }).first();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const window = page.getByRole('dialog', { name: `Share your ${YEAR}` });
+  await expect(window.getByRole('img', { name: `${name}’s ${YEAR}` })).toBeVisible();
+  await expect.poll(() => window.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(1080);
+  await expect(window.getByText(wrapped(name))).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Share picture' })).toHaveCount(0);
+
+  await window.getByRole('button', { name: 'Copy picture' }).click();
+  await toast(page, 'Picture copied');
+  await window.getByRole('button', { name: 'Copy message' }).click();
+  await toast(page, 'Message copied');
+  const [picture, message] = await noted<[Shared['files'][number], string]>(page, 'copied');
+  expect(picture.type).toBe('image/png');
+  isPicture(picture.head);
+  expect(message).toBe(wrapped(name));
+
+  const download = page.waitForEvent('download');
+  await window.getByRole('link', { name: 'Download PNG' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`medialog-${name}-${YEAR}.png`);
+  isPicture([...readFileSync(await file.path())].slice(0, 24));
+  await page.keyboard.press('Escape');
+  await expect(window).toHaveCount(0);
+  await expect(button).toBeFocused();
+
+  // With a share sheet for files, the window has that as well.
+  await listen(page, { files: true, phone: false });
+  await reload(page);
+  await button.click();
+  await window.getByRole('button', { name: 'Share picture and message' }).click();
+  await expect.poll(async () => (await noted<Shared[]>(page, 'shared'))[0]).toMatchObject({ text: wrapped(name), files: [{ type: 'image/png' }] });
+
+  const friend = await other();
+  if (browserName === 'chromium') await friend.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await listen(friend.page, { files: true, phone: false });
+  await visit(friend.page, yearOf(name));
+  await friend.page.getByRole('button', { name: /Copy address|Share/ }).first().click();
+  await toast(friend.page, 'Address copied');
+  expect(await noted(friend.page, 'copied')).toEqual([`http://localhost:${PORT}${yearOf(name)}`]);
+  await expect(friend.page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the picture is in the card of the address, without what isn’t public', async ({ me, playwright }) => {
+  const { page, name } = me;
+  await log(me, FILM);
+  await editor(page).getByRole('button', { name: /Public/ }).click();
+  await page.getByRole('menuitemradio', { name: /Private/ }).click();
+  await expect(editor(page).getByRole('button', { name: /^Private/ })).toBeVisible();
+  await review(page, { stars: 5 });
+  await closeLogWindow(page);
+  const visitor = await playwright.request.newContext({ baseURL: `http://localhost:${PORT}` });
+  const card = async () => /<meta property="og:image" content="([^"]+)"/.exec(await (await visitor.get(yearOf(name))).text())?.[1]?.replaceAll('&amp;', '&');
+  expect(await card()).toBeUndefined();
+  await visit(page, yearOf(name));
+  await page.getByRole('button', { name: 'Share' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Nothing to share yet' })).toContainText('Nothing in your');
+  await page.keyboard.press('Escape');
+
+  await visit(page, '/dashboard');
+  await log(me, FILM_2, 'harbour');
+  await review(page, { stars: 3 });
+  await closeLogWindow(page);
+  const address = await card();
+  expect(address).toMatch(new RegExp(`^http://localhost:${PORT}/api/year/${name}/${YEAR}/picture\\.png\\?v=`));
+  const answer = await visitor.get(address!);
+  expect([answer.status(), answer.headers()['content-type']]).toEqual([200, 'image/png']);
+  isPicture([...await answer.body()].slice(0, 24));
+  await visit(page, yearOf(name));
+  await page.getByRole('button', { name: 'Share' }).first().click();
+  await expect(page.getByRole('dialog', { name: `Share your ${YEAR}` })).toContainText('Some of your year isn’t public.');
+  await visitor.dispose();
+});
+
+test('a picture that can’t be made says so, and can be asked for again', async ({ me }) => {
+  const { page, name } = me;
+  await finish(me, 4);
+  let fails = true;
+  await page.route(/picture\.png/, route => (fails ? route.fulfill({ status: 200, contentType: 'text/plain', body: '' }) : route.continue()));
+  await listen(page, { files: false, phone: false });
+  await visit(page, yearOf(name));
+  await page.getByRole('button', { name: 'Share' }).first().click();
+  const window = page.getByRole('dialog', { name: `Share your ${YEAR}` });
+  await expect(window.getByText('No picture')).toBeVisible({ timeout: 15_000 });
+  await expect(window.getByRole('button', { name: 'Copy picture' })).toBeDisabled();
+  await expect(window.getByRole('button', { name: 'Copy message' })).toBeEnabled();
+  fails = false;
+  await window.getByRole('button', { name: 'Try again' }).click();
+  await expect(window.getByRole('img')).toBeVisible();
+});
+
 // ---- Other apps: the contract in the README.
 
 const server = async (port: number, answer: http.RequestListener) => {
