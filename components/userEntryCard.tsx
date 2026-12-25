@@ -61,7 +61,7 @@ const UserEntryCard = ({
     <div
       data-slot="poster"
       className={cn(
-        'group/poster relative isolate aspect-2/3 rounded-poster bg-overlay-strong shadow-1 transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-2 has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-2',
+        'group/poster relative isolate aspect-2/3 rounded-poster bg-overlay-strong shadow-1 transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-2 has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-2 in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2',
         className
       )}
     >
@@ -82,7 +82,7 @@ const UserEntryCard = ({
             className={cn(
               'object-cover transition-opacity duration-200',
               dimmed &&
-                'opacity-55 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100'
+                'opacity-55 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100 in-focus-visible:opacity-100'
             )}
             loading="lazy"
           />

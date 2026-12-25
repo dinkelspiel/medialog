@@ -153,7 +153,6 @@ const Watchlist = ({ username }: { username: string }) => {
               <UserEntryCardObject
                 userEntry={userEntry}
                 dimmed={userEntry.status === 'planning' && filterStatus === 'all'}
-                className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
               />
             </EntryRedirect>
           ))}

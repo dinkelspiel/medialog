@@ -165,7 +165,6 @@ const Page = async ({ params: _params }: Props) => {
                           <PosterNumber number={idx + 1} />
                         )
                       }
-                      className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
                     />
                   </EntryRedirect>
                 ))}

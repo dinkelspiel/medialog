@@ -54,7 +54,6 @@ const Showcase = async ({
                 releaseDate={userEntry.entry.releaseDate}
                 rating={userEntry.rating}
                 category={userEntry.entry.category}
-                className="in-focus-visible:-translate-y-0.5 in-focus-visible:shadow-2"
               />
             </EntryRedirect>
           ))}
