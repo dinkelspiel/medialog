@@ -112,21 +112,22 @@ export const findEntry = (ref: TitleRef) =>
         },
       });
 
-// tRPC procedures called on the token holder's behalf (the same Authorization header resolves the user).
-export const callerFor = (request: Request) =>
+// tRPC procedures called for the holder of a token that withApi has checked.
+export const callerFor = (user: User) =>
   createCaller({
-    headers: new Headers({ authorization: request.headers.get('authorization') ?? '' }),
+    headers: new Headers(),
+    user,
     req: undefined as unknown as NextApiRequest,
     res: undefined as unknown as NextApiResponse,
   });
 
 // The Medialog entry for a TMDB film or season, imported from TMDB when it isn't there yet. wantProgress: for a
 // season, an episode count past what Medialog knows means new episodes aired, so the series is imported again.
-export async function ensureEntry(request: Request, ref: TitleRef, wantProgress?: number) {
+export async function ensureEntry(user: User, ref: TitleRef, wantProgress?: number) {
   let entry = await findEntry(ref);
   const stale = entry && ref.type === 'tv' && wantProgress !== undefined && wantProgress > entry.length;
   if (!entry || stale) {
-    const caller = callerFor(request);
+    const caller = callerFor(user);
     try {
       if (ref.type === 'movie') await caller.import.movie({ tmdbId: ref.tmdbId });
       else await caller.import.series({ tmdbId: ref.tmdbId });
@@ -152,11 +153,11 @@ export const latestUserEntry = (user: User, entryId: number) =>
   });
 
 // The token holder's latest user entry for the title, created (as "planning", like Medialog's own Add) if missing.
-export async function ensureUserEntry(request: Request, user: User, ref: TitleRef, wantProgress?: number) {
-  const entry = await ensureEntry(request, ref, wantProgress);
+export async function ensureUserEntry(user: User, ref: TitleRef, wantProgress?: number) {
+  const entry = await ensureEntry(user, ref, wantProgress);
   const existing = await latestUserEntry(user, entry.id);
   if (existing) return existing;
-  await callerFor(request).userEntry.create({ entryId: entry.id });
+  await callerFor(user).userEntry.create({ entryId: entry.id });
   return (await latestUserEntry(user, entry.id))!;
 }
 

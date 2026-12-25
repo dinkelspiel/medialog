@@ -1,11 +1,11 @@
 import { numberSuffix } from '@/lib/numberSuffix';
-import { validateSessionToken } from '@/server/auth/validateSession';
+import { validateSessionOrEmbed } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
 import { NextRequest } from 'next/server';
 import z from 'zod';
 
 export const GET = async (request: NextRequest) => {
-  const user = await validateSessionToken();
+  const user = await validateSessionOrEmbed();
 
   if (!user) {
     return Response.json({ error: 'You are not logged in' }, { status: 400 });
@@ -40,7 +40,7 @@ export const POST = async (request: NextRequest) => {
     );
   }
 
-  const user = await validateSessionToken();
+  const user = await validateSessionOrEmbed();
 
   if (!user) {
     return Response.json({ error: 'You are not logged in' }, { status: 400 });

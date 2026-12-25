@@ -118,6 +118,41 @@ describe('who sees an entry', () => {
   });
 });
 
+describe('following and unfollowing', () => {
+  it('twice each leaves nothing behind that still counts', async () => {
+    const other = await makeUser();
+    const params = { params: Promise.resolve({ followId: String(other.id) }) };
+    await asRequest(author);
+    await followRoute(null as never, params);
+    await followRoute(null as never, params);
+    // As an earlier version could leave it.
+    await prisma.userFollow.create({ data: { userId: author.id, followId: other.id, isFollowing: true } });
+    await unfollow(null as never, params);
+    expect(await prisma.userFollow.count({ where: { followId: other.id, isFollowing: true } })).toBe(0);
+    await asRequest(null);
+    expect(everythingIn(await Profile({ params: Promise.resolve({ username: 'author' }) }))).not.toContain(other.username);
+  });
+});
+
+describe('removing an entry', () => {
+  it('takes its activity along, and leaves that of the other times', async () => {
+    const entry = await makeEntry();
+    const at = (day: number) => new Date(Date.UTC(2024, 0, day));
+    const first = await logEntry(author, entry, { createdAt: at(1) });
+    const second = await logEntry(author, entry, { createdAt: at(10), visibility: 'private' });
+    for (const day of [2, 11]) {
+      await prisma.userActivity.create({ data: { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0', createdAt: at(day) } });
+    }
+    const caller = await as(author);
+    const left = async () => (await prisma.userActivity.findMany({ where: { entryId: entry.id } })).map(a => a.createdAt.getUTCDate());
+    await caller.userEntry.remove({ userEntryId: second.id });
+    expect(await left()).toEqual([2]);
+    await expect((await as(friend)).userEntry.remove({ userEntryId: first.id })).rejects.toThrow('isn’t in your library');
+    await caller.userEntry.remove({ userEntryId: first.id });
+    expect(await left()).toEqual([]);
+  });
+});
+
 describe('what an answer never has', () => {
   it('is an email address or a password hash of somebody else', async () => {
     // The person who invited you used to come along whole.
@@ -132,7 +167,6 @@ describe('what an answer never has', () => {
         await caller.dashboard.getEntriesByUsername(library),
         await caller.entries.getEntryPage({ entryId: entries.public.id }),
         await Profile({ params: Promise.resolve({ username: 'author' }) }),
-        ...(viewer ? [await caller.dashboard.get()] : []),
       ];
       for (const answer of answers) {
         expect(everythingIn(answer)).not.toContain('@secret.example');

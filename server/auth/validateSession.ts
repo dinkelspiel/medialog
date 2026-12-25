@@ -2,44 +2,34 @@ import { cookies, headers } from 'next/headers';
 import prisma from '../db';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import { bearerOf, userFromAccessToken } from '../oauth';
+import { bearerOf } from '../oauth';
+import { embedSessionFrom } from './embedSession';
 
 export type SafeUser = Awaited<ReturnType<typeof validateSessionToken>>;
 
-export const validateSessionToken = cache(async () => {
-  // A Bearer token (an embedded view's session, or an OAuth app) speaks for the request instead of the cookie.
-  // (headers() isn't available in pages/api, where tRPC's fallback ends up here: cookies() below decides then.)
-  let requestHeaders: Headers | null = null;
-  try {
-    requestHeaders = await headers();
-  } catch {
-    // outside a request scope
-  }
-  if (requestHeaders && bearerOf(requestHeaders)) {
-    return validateSessionTokenFromHeaders(requestHeaders);
-  }
-
-  const sessionToken = (await cookies()).get('mlSessionToken');
-
-  if (sessionToken === null || sessionToken === undefined) {
-    return null;
-  }
-
-  // Single query with include instead of two separate queries
-  const session = await prisma.session.findFirst({
-    where: {
-      token: sessionToken.value,
-    },
-    include: {
-      user: {
-        select: safeUserSelect(),
-      },
-    },
+/**
+ * There are three ways to be someone here, and they aren't worth the same:
+ * - the session cookie is the person, and may do everything;
+ * - an OAuth access token is an app the person connected. It works in /api/v1 and nowhere else (see server/apiV1);
+ * - an embed session is that app's window with the editor of one entry (see embedSession).
+ * What reads the session here only takes the cookie, unless it says otherwise.
+ */
+const sessionOf = async (token: string | undefined) => {
+  // An embed session is a row in the same table. It is no login, so it doesn't work as the cookie.
+  if (!token || token.startsWith('embed_')) return null;
+  return prisma.session.findFirst({
+    where: { token },
+    select: { expiry: true, user: { select: safeUserSelect() } },
   });
+};
 
-  if (session === null) {
-    return null;
-  }
+/** The signed-in user, for pages, server actions and route handlers. */
+export const validateSessionToken = cache(async () => {
+  // A request that names itself with a Bearer token isn't the person's own browser.
+  if (bearerOf(await headers())) return null;
+
+  const session = await sessionOf((await cookies()).get('mlSessionToken')?.value);
+  if (!session) return null;
 
   if (session.expiry && session.expiry < new Date()) {
     redirect('/auth/logout');
@@ -49,57 +39,24 @@ export const validateSessionToken = cache(async () => {
   return session.user;
 });
 
-// Validate a session token using the raw request headers (useful for HTTP handlers
-// such as tRPC fetch adapters where next/headers cookies() isn't available).
-export async function validateSessionTokenFromHeaders(
-  headers?: Headers | null,
-) {
-  // Apps connected over OAuth (and embedded views they open) send `Authorization: Bearer <token>`:
-  // an OAuth access token, or the token of a short embed session (a normal Session row).
-  const bearer = bearerOf(headers);
-  if (bearer) {
-    const viaOAuth = await userFromAccessToken(bearer);
-    if (viaOAuth) return viaOAuth.user;
-    const session = await prisma.session.findFirst({
-      where: { token: bearer },
-      include: { user: { select: safeUserSelect() } },
-    });
-    if (session && (!session.expiry || session.expiry >= new Date())) {
-      return session.user;
-    }
-    return null;
-  }
+/** The signed-in user or, in an app's window with the editor, the person whose entry it is. */
+export const validateSessionOrEmbed = async () =>
+  (await embedSessionFrom(await headers()))?.user ?? (await validateSessionToken());
 
-  const cookieHeader = headers?.get('cookie') ?? '';
-  if (!cookieHeader) return null;
+/** The same from raw request headers, for tRPC, which has no request scope for cookies() in pages/api. */
+export async function validateSessionTokenFromHeaders(headers?: Headers | null) {
+  if (!headers || bearerOf(headers)) return null;
 
-  // Parse cookies from the Cookie header
-  const cookiesMap: Record<string, string> = {};
-  cookieHeader.split(';').forEach((cookie) => {
-    const idx = cookie.indexOf('=');
-    if (idx === -1) return;
-    const name = cookie.slice(0, idx).trim();
-    // Only our own: another cookie on the domain may hold a % that can't be decoded.
-    if (name === 'mlSessionToken') cookiesMap[name] = cookie.slice(idx + 1).trim();
-  });
+  // Only our own cookie is read: another one on the domain may hold anything.
+  const token = headers
+    .get('cookie')
+    ?.split(';')
+    .map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith('mlSessionToken='))
+    ?.slice('mlSessionToken='.length);
 
-  const sessionToken = cookiesMap['mlSessionToken'];
-  if (!sessionToken) return null;
-
-  // Single query with include instead of two separate queries
-  const session = await prisma.session.findFirst({
-    where: {
-      token: sessionToken,
-    },
-    include: {
-      user: {
-        select: safeUserSelect(),
-      },
-    },
-  });
-
-  if (session === null) return null;
-  if (session.expiry && session.expiry < new Date()) return null;
+  const session = await sessionOf(token);
+  if (!session || (session.expiry && session.expiry < new Date())) return null;
 
   return session.user;
 }

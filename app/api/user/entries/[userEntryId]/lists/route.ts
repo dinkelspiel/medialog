@@ -16,6 +16,7 @@ export const GET = async (
   const userEntry = await prisma.userEntry.findUnique({
     where: {
       id: Number(params.userEntryId),
+      userId: user.id,
     },
     include: {
       entry: {

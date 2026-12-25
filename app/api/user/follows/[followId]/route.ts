@@ -32,30 +32,14 @@ export const POST = async (
     );
   }
 
-  const userFollow = await prisma.userFollow.findFirst({
-    where: {
-      userId: user.id,
-      followId: follow.id,
-      isFollowing: false,
-    },
+  // Following twice (two tabs, a double click) must not leave a second row, which unfollowing would miss.
+  const followed = await prisma.userFollow.updateMany({
+    where: { userId: user.id, followId: follow.id },
+    data: { isFollowing: true },
   });
-
-  if (userFollow) {
-    await prisma.userFollow.update({
-      where: {
-        id: userFollow.id,
-      },
-      data: {
-        isFollowing: true,
-      },
-    });
-  } else {
+  if (followed.count === 0) {
     await prisma.userFollow.create({
-      data: {
-        userId: user.id,
-        followId: follow.id,
-        isFollowing: true,
-      },
+      data: { userId: user.id, followId: follow.id, isFollowing: true },
     });
   }
 
@@ -92,24 +76,10 @@ export const DELETE = async (
     );
   }
 
-  const userFollow = await prisma.userFollow.findFirst({
-    where: {
-      userId: user.id,
-      followId: follow.id,
-      isFollowing: true,
-    },
+  await prisma.userFollow.updateMany({
+    where: { userId: user.id, followId: follow.id },
+    data: { isFollowing: false },
   });
-
-  if (userFollow) {
-    await prisma.userFollow.update({
-      where: {
-        id: userFollow.id,
-      },
-      data: {
-        isFollowing: false,
-      },
-    });
-  }
 
   return Response.json({ error: 'Successfully unfollowed ' + follow.username });
 };

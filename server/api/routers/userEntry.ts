@@ -291,12 +291,31 @@ export const userEntryRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      await prisma.userEntry.delete({
-        where: {
-          id: input.userEntryId,
-          userId: ctx.user.id,
-        },
+      const entry = await prisma.userEntry.findFirst({
+        where: { id: input.userEntryId, userId: ctx.user.id },
       });
+      if (!entry) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'It isn’t in your library any more' });
+      }
+
+      const others = await prisma.userEntry.findMany({
+        where: { userId: ctx.user.id, entryId: entry.entryId, id: { not: entry.id } },
+        select: { createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      // What was done with it goes along, or a private entry would leave a trace that others can see. Of a title watched
+      // more than once, that is what happened until the next time.
+      const next = others.find(other => other.createdAt > entry.createdAt);
+      await prisma.$transaction([
+        prisma.userActivity.deleteMany({
+          where: {
+            userId: ctx.user.id,
+            entryId: entry.entryId,
+            createdAt: others.length ? { gte: entry.createdAt, lt: next?.createdAt } : undefined,
+          },
+        }),
+        prisma.userEntry.delete({ where: { id: entry.id } }),
+      ]);
 
       return { message: 'Removed user entry' };
     }),

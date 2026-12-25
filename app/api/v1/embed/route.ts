@@ -9,7 +9,7 @@ export const POST = (request: Request) =>
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') return json({ error: 'Send a JSON body' }, 400);
     const ref = titleRef.parse(body);
-    const userEntry = await ensureUserEntry(request, user, ref);
+    const userEntry = await ensureUserEntry(user, ref);
     const ticket = randomToken();
     await prisma.oAuthEmbedTicket.create({
       data: {

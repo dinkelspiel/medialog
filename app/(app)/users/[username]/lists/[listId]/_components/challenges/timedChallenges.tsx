@@ -3,6 +3,7 @@ import {
   UserListEntry,
 } from '@/prisma/generated/browser';
 import { validateSessionToken } from '@/server/auth/validateSession';
+import { visibleTo } from '@/server/auth/visibility';
 import prisma from '@/server/db';
 import { format } from 'date-fns';
 import { Clock, UserRound } from 'lucide-react';
@@ -75,6 +76,7 @@ const TimedChallenges = async ({
             },
             status: 'completed',
             AND: [
+              visibleTo(authUser),
               {
                 watchedAt: {
                   gt: challenge.from,

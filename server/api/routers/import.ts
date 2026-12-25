@@ -21,7 +21,8 @@ export const importRouter = createTRPCRouter({
   book: protectedProcedure
     .input(
       z.object({
-        olId: z.string(),
+        // It becomes part of an address.
+        olId: z.string().regex(/^OL\d+W$/),
       })
     )
     .mutation(async ({ input, ctx }) => {

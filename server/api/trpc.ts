@@ -10,7 +10,8 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
-import { validateSessionTokenFromHeaders } from "../auth/validateSession";
+import { SafeUser, validateSessionTokenFromHeaders } from "../auth/validateSession";
+import { EMBED_PROCEDURES, embedSessionFrom } from "../auth/embedSession";
 import { NextApiRequest, NextApiResponse } from "next";
 
 /**
@@ -25,7 +26,13 @@ import { NextApiRequest, NextApiResponse } from "next";
  *
  * @see https://trpc.io/docs/server/context
  */
-export const createTRPCContext = async (opts: { headers: Headers, res: NextApiResponse, req: NextApiRequest }) => {
+export const createTRPCContext = async (opts: {
+  headers: Headers,
+  res: NextApiResponse,
+  req: NextApiRequest,
+  /** Whom API v1 calls for, once it has checked their token. Never set for a request that comes in over HTTP. */
+  user?: NonNullable<SafeUser>,
+}) => {
   return {
     ...opts,
   };
@@ -99,8 +106,18 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 export const publicProcedure = t.procedure.use(timingMiddleware);
 
 export const protectedProcedure = t.procedure.use(timingMiddleware).use(async function (opts) {
-  // Every context has the request's headers: the HTTP handler, server components and API v1 pass them on.
-  const user = await validateSessionTokenFromHeaders(opts.ctx.headers);
+  let user = opts.ctx.user ?? (await validateSessionTokenFromHeaders(opts.ctx.headers));
+
+  if (!user && EMBED_PROCEDURES.includes(opts.path)) {
+    const embed = await embedSessionFrom(opts.ctx.headers);
+    if (embed && opts.path.startsWith("userEntry.")) {
+      const input = (await opts.getRawInput()) as { userEntryId?: unknown; id?: { userEntryId?: unknown } } | undefined;
+      if ((input?.userEntryId ?? input?.id?.userEntryId) !== embed.userEntryId) {
+        throw new TRPCError({ code: "FORBIDDEN" });
+      }
+    }
+    user = embed?.user ?? null;
+  }
 
   if (!user) {
     throw new TRPCError({ code: 'UNAUTHORIZED' });

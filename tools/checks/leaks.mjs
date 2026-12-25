@@ -43,7 +43,7 @@ if (entryId) add('trpc entries.getEntryPage', await trpc('entries.getEntryPage',
 const reset = await text('/auth/forgot-password');
 const resetRow = add('page /auth/forgot-password without an id', reset);
 resetRow.form = /forgotPasswordId|name="confirmPassword"/.test(reset.body) ? 1 : 0;
-add('trpc protected procedure, signed out', await trpc('dashboard.get', null));
+add('trpc protected procedure, signed out', await trpc('settings.getMediaTypeFilters', null));
 add('trpc invalid input', await trpc('community.getFeed', { categories: 5 }));
 add('trpc unknown procedure', await trpc('nope.nope', null));
 // Anyone may start an import: checked with input that no procedure accepts, so nothing is written.

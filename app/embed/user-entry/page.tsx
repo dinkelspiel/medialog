@@ -1,7 +1,9 @@
 import { Appearance, Theme } from '@/prisma/generated/browser';
 import { safeUserSelect } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
-import { createEmbedSession, sha256 } from '@/server/oauth';
+import { createEmbedSession } from '@/server/auth/embedSession';
+import { clientAddress } from '@/server/auth/rateLimit';
+import { sha256 } from '@/server/oauth';
 import { headers } from 'next/headers';
 import EmbeddedUserEntry, { EmbedExpired } from './client';
 
@@ -30,9 +32,10 @@ const Page = async ({
 
   const h = await headers();
   const session = await createEmbedSession({
+    ticketId: row.id,
     userId: row.userId,
     clientName: row.client.name,
-    ipAddress: (h.get('x-forwarded-for') ?? '127.0.0.1').split(',')[0]!.trim(),
+    ipAddress: clientAddress(h),
   });
 
   return (
@@ -41,7 +44,8 @@ const Page = async ({
       <EmbeddedUserEntry
         sessionToken={session.token}
         userEntryId={row.userEntryId}
-        user={row.user}
+        // The app around the page can read all of this, and it wasn't given the address.
+        user={{ ...row.user, email: '' }}
       />
     </>
   );

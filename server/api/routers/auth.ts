@@ -137,8 +137,12 @@ export const authRouter = createTRPCRouter({
         });
         if (claimed.count !== 1) throw invalid();
         await tx.user.update({ where: { id: link.userId }, data: { password } });
-        // Whoever knew the old password is out.
+        // Whoever knew the old password is out, and so is an app they connected.
         await tx.session.deleteMany({ where: { userId: link.userId } });
+        await tx.oAuthToken.updateMany({
+          where: { userId: link.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
       });
 
       ctx.res.setHeader('Set-Cookie', clearedSessionCookie());

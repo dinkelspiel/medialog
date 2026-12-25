@@ -35,7 +35,7 @@ export const POST = (request: Request) =>
     const ref = titleRef.parse(body);
     const update = entryUpdate.parse(body);
 
-    let userEntry = await ensureUserEntry(request, user, ref, update.progress);
+    let userEntry = await ensureUserEntry(user, ref, update.progress);
     const changes: z.infer<typeof entryUpdate> = {};
     if (update.status !== undefined && update.status !== userEntry.status) changes.status = update.status;
     if (update.progress !== undefined && update.progress !== userEntry.progress) changes.progress = update.progress;
@@ -43,7 +43,7 @@ export const POST = (request: Request) =>
     if (update.notes !== undefined && update.notes !== userEntry.notes) changes.notes = update.notes;
 
     if (Object.keys(changes).length) {
-      await callerFor(request).userEntry.update({ userEntryId: userEntry.id, ...changes });
+      await callerFor(user).userEntry.update({ userEntryId: userEntry.id, ...changes });
       userEntry = (await latestUserEntry(user, userEntry.entryId))!;
     }
     return json({ entry: toLibraryEntry(userEntry) });

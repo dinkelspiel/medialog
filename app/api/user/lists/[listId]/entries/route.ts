@@ -1,4 +1,4 @@
-import { validateSessionToken } from '@/server/auth/validateSession';
+import { validateSessionOrEmbed } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
 import { UserList } from '@/prisma/generated/browser';
 import { revalidatePath } from 'next/cache';
@@ -29,7 +29,7 @@ export const POST = async (
     );
   }
 
-  const user = await validateSessionToken();
+  const user = await validateSessionOrEmbed();
 
   if (!user) {
     return Response.json({ error: 'You are not logged in' }, { status: 400 });

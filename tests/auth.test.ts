@@ -4,7 +4,10 @@ import { addressKey, clientAddress } from '@/server/auth/rateLimit';
 import { generateToken } from '@/lib/generateToken';
 import { appRouter } from '@/server/api/root';
 import { resetLimit } from '@/server/api/routers/auth';
+import { safeRedirect } from '@/lib/safeRedirect';
+import { proxy } from '@/proxy';
 import bcrypt from 'bcrypt';
+import { NextRequest } from 'next/server';
 import { createServer, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,5 +173,45 @@ describe('without an account', () => {
     const text = await (await fetch(`${base}/community.getFeed?input=${encodeURIComponent('{"json":{"categories":5}}')}`)).text();
     expect(text).toContain('BAD_REQUEST');
     expect(text).not.toContain('stack');
+  });
+});
+
+describe('the way back after signing in', () => {
+  it('stays on this site', () => {
+    for (const evil of ['//evil.example', '/\\evil.example', '/\t/evil.example', '/\n//evil.example', '/%09/../..//evil.example', 'https://evil.example', 'javascript:alert(1)', '', null]) {
+      const to = safeRedirect(evil);
+      // As a browser would follow it.
+      if (to) expect(new URL(to, 'https://medialog.example').origin, String(evil)).toBe('https://medialog.example');
+    }
+    expect(safeRedirect('/\t/evil.example')).toBeNull();
+    expect(safeRedirect('/oauth/authorize?a=1&b=%2F')).toBe('/oauth/authorize?a=1&b=%2F');
+  });
+});
+
+describe('a session from before December 2026', () => {
+  const open = async (cookie: string) =>
+    (await proxy(new NextRequest('https://medialog.example/dashboard', { headers: { cookie } }))).cookies;
+
+  it('is exchanged for a new one of the same person until the same day', async () => {
+    const expiry = new Date(Date.now() + 90 * 24 * 3600 * 1000);
+    expiry.setMilliseconds(0);
+    const old = { userId: user.id, token: 'old'.repeat(10), expiry, ipAddress: '', userAgent: 'x', createdAt: new Date('2026-10-01') };
+    await prisma.session.create({ data: old });
+    const fresh = (await open(`mlSessionToken=${old.token}`)).get('mlSessionToken')!;
+    expect(fresh).toMatchObject({ httpOnly: true, sameSite: 'lax' });
+    expect(fresh.value).not.toBe(old.token);
+    expect(await prisma.session.findFirst({ where: { token: fresh.value } })).toMatchObject({ userId: user.id, expiry });
+    const left = (await prisma.session.findFirst({ where: { token: old.token } }))!.expiry!.getTime() - Date.now();
+    expect(left).toBeLessThan(11 * 60 * 1000);
+    expect(left).toBeGreaterThan(9 * 60 * 1000);
+  });
+
+  it('a new one, an unknown one and an embedded one are left alone', async () => {
+    const token = 'new'.repeat(10);
+    await prisma.session.create({ data: { userId: user.id, token, expiry: null, ipAddress: '', userAgent: 'x', createdAt: new Date('2026-12-28') } });
+    expect((await open(`mlSessionToken=${token}`)).get('mlSessionToken')).toBeUndefined();
+    expect((await open('mlSessionToken=unknown')).get('mlSessionToken')).toBeUndefined();
+    await prisma.session.create({ data: { userId: user.id, token: 'emb', expiry: null, ipAddress: '', userAgent: 'Embedded in X', createdAt: new Date('2026-10-01') } });
+    expect((await open('mlSessionToken=emb')).get('mlSessionToken')).toBeUndefined();
   });
 });

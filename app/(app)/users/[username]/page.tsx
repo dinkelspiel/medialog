@@ -65,8 +65,8 @@ const follow = { userId: true, followId: true, isFollowing: true } as const;
 const person = {
   id: true,
   username: true,
-  followers: { select: follow },
-  following: { select: follow },
+  followers: { where: { isFollowing: true }, select: follow },
+  following: { where: { isFollowing: true }, select: follow },
 } as const;
 
 const Profile = async ({
@@ -123,8 +123,14 @@ const Profile = async ({
           },
         },
       },
-      followers: { select: { ...follow, user: { select: person } } },
-      following: { select: { ...follow, follow: { select: person } } },
+      followers: {
+        where: { isFollowing: true },
+        select: { ...follow, user: { select: person } },
+      },
+      following: {
+        where: { isFollowing: true },
+        select: { ...follow, follow: { select: person } },
+      },
     },
   }))!;
 
