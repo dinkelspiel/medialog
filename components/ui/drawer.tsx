@@ -2,14 +2,18 @@ import * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 
 import { cn } from '@/lib/utils';
+import { useReturnFocus } from './dialog';
 
 /** A panel from the bottom of a phone. Drag it down, tap outside it or press Escape to close it. */
 const Drawer = ({
   shouldScaleBackground = false,
+  // vaul leaves the focus on the page behind the panel unless it is told otherwise.
+  autoFocus = true,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    autoFocus={autoFocus}
     {...props}
   />
 );
@@ -40,6 +44,7 @@ const DrawerContent = ({
         'fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-2.5rem)] flex-col rounded-t-sheet border-t bg-surface-3 shadow-3 outline-none',
         className
       )}
+      {...useReturnFocus()}
       {...props}
     >
       <DrawerPrimitive.Handle className="my-2! h-1! w-9! shrink-0 bg-line-strong! opacity-100!" />

@@ -17,7 +17,7 @@ import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
 import { api } from '@/trpc/react';
 import { Plus } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDebounceValue } from 'usehooks-ts';
 import { FilterView } from '../../../dashboard/_components/FilterView';
 import { useDashboardStore } from '../../../dashboard/state';
@@ -58,6 +58,7 @@ const Page = () => {
 const Watchlist = ({ username }: { username: string }) => {
   const entryIsland = useEntryIsland();
   const authUser = useAuthUser();
+  const [logging, setLogging] = useState(false);
   const {
     filterStatus,
     filterTitle,
@@ -171,11 +172,9 @@ const Watchlist = ({ username }: { username: string }) => {
               title="No media yet"
               action={
                 authUser?.username === username && (
-                  <AddLog>
-                    <Button variant="outline">
-                      <Plus /> Log media
-                    </Button>
-                  </AddLog>
+                  <Button variant="outline" onClick={() => setLogging(true)}>
+                    <Plus /> Log media
+                  </Button>
                 )
               }
             >
@@ -184,6 +183,8 @@ const Watchlist = ({ username }: { username: string }) => {
                 : `${username} hasn’t logged anything yet.`}
             </EmptyState>
           ))}
+        {/* Outside the empty state, which is gone after the first entry. */}
+        <AddLog controlled={[logging, setLogging]} />
         {entries.isSuccess && !entries.hasNextPage && userEntries.length > 20 && (
           <EndOfList />
         )}

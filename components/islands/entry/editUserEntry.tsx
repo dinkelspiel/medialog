@@ -28,12 +28,11 @@ const EditUserEntry = ({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [userEntry, setUserEntry] = useState<UserEntry | null>(null);
-  
+
   useEffect(() => {
     setUserEntry(entryPage.userEntry);
   }, [entryPage.userEntry]);
-  if (!authUser) return;
-  
+
   const addUserEntry = api.userEntry.create.useMutation({
     onSuccess(data) {
       toast.success(data.message);
@@ -48,6 +47,8 @@ const EditUserEntry = ({
       toast.error(error.message);
     },
   });
+
+  if (!authUser) return;
 
   if (!userEntry && showAddAction) {
     return (

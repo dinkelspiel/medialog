@@ -1,37 +1,42 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
-import { Fragment, ReactNode, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from './ui/dialog';
-import { Input } from './ui/input';
-
 import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
-import { cn } from '@/lib/utils';
 import { Category } from '@/prisma/generated/browser';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import { api } from '@/trpc/react';
+import { CircleAlert, LoaderCircle, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts';
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from './ui/drawer';
+import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
+import ContainedModifyUserEntry from './containedModifyUserEntry';
+import EmptyState from './emptyState';
+import Error from './error';
+import InLibrary from './inLibrary';
+import PosterGrid, { PosterSkeletons } from './posterGrid';
+import SectionLabel from './sectionLabel';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './ui/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from './ui/drawer';
+import { Input } from './ui/input';
+import { useMediaTypeFilters } from './useMediaTypeFilters';
 import UserEntryCard from './userEntryCard';
 import ExternalUserEntry from './userEntryExternal';
-import { api } from '@/trpc/react';
-import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
-import ContainedModifyUserEntry from './containedModifyUserEntry';
-import InLibrary from './inLibrary';
-import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
-import { useMediaTypeFilters } from './useMediaTypeFilters';
 
 const AddLog = ({
   children,
+  controlled,
   override,
 }: {
-  children: ReactNode;
+  /** The button that opens the window. */
+  children?: ReactNode;
+  /** Instead of `children`, for a button that disappears once something is logged. */
+  controlled?: [open: boolean, setOpen: (open: boolean) => void];
   override?: {
     addAction?: (entryId: number) => Promise<void>;
     title?: string;
@@ -41,7 +46,8 @@ const AddLog = ({
     ExtendedUserEntry | undefined
   >(undefined);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const [open, setOpen] = useState(false);
+  const own = useState(false);
+  const [open, setOpen] = controlled ?? own;
   const [userEntryOpen, setUserEntryOpen] = useState(false);
 
   const router = useRouter();
@@ -70,67 +76,49 @@ const AddLog = ({
     },
   });
 
+  const addAction = override?.addAction
+    ? (entryId: number) => {
+        setOpen(false);
+        override.addAction!(entryId);
+      }
+    : (entryId: number) => addUserEntry.mutate({ entryId });
+
+  const title = override?.title ?? 'Log media';
+  const content = (
+    <AddLogContent
+      addAction={addAction}
+      addingEntryId={
+        addUserEntry.isPending ? addUserEntry.variables.entryId : undefined
+      }
+    />
+  );
+
   return (
     <>
-      {(() => {
-        if (isDesktop) {
-          return (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                {children}
-              </DialogTrigger>
-              <DialogContent className="top-12.5 max-h-[calc(100dvh-100px)] max-w-175 translate-y-0">
-                <DialogHeader className='sr-only'>
-                <DialogTitle>
-                  Add log
-                </DialogTitle>
-                </DialogHeader>
-                <AddLogContent
-                  title={override?.title ?? 'Add Log'}
-                  addAction={
-                    override
-                      ? override?.addAction
-                        ? (entryId: number) => {
-                            setOpen(false);
-                            override!.addAction!(entryId);
-                          }
-                        : (entryId: number) => addUserEntry.mutate({ entryId })
-                      : (entryId: number) => addUserEntry.mutate({ entryId })
-                  }
-                />
-              </DialogContent>
-            </Dialog>
-          );
-        } else {
-          return (
-            <Drawer open={open} onOpenChange={setOpen}>
-              <DrawerTrigger asChild>
-                {children}
-              </DrawerTrigger>
-              <DrawerContent className="top-12.5 mt-0 gap-4 p-4">
-                               <DrawerHeader className='sr-only'>
-                <DrawerTitle>
-                  Add log
-                </DrawerTitle>
-                </DrawerHeader>
-                <AddLogContent
-                  title={override?.title ?? 'Add Log'}
-                  addAction={
-                    override
-                      ? override?.addAction
-                        ? (entryId: number) => {
-                            setOpen(false);
-                            override!.addAction!(entryId);
-                          }
-                        : (entryId: number) => addUserEntry.mutate({ entryId })
-                      : (entryId: number) => addUserEntry.mutate({ entryId })
-                  }
-                />
-              </DrawerContent>
-            </Drawer>
-          );
-        }
-      })()}
+      {isDesktop ? (
+        <Dialog open={open} onOpenChange={setOpen}>
+          {children && <DialogTrigger asChild>{children}</DialogTrigger>}
+          {/* A fixed height, so that the window stays in place while the results change. */}
+          <DialogContent
+            aria-describedby={undefined}
+            className="flex h-[min(44rem,calc(100dvh-4rem))] max-w-175 flex-col gap-3 overflow-hidden"
+          >
+            <DialogTitle className="truncate pr-10">{title}</DialogTitle>
+            {content}
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <Drawer open={open} onOpenChange={setOpen} handleOnly>
+          {children && <DrawerTrigger asChild>{children}</DrawerTrigger>}
+          <DrawerContent
+            aria-describedby={undefined}
+            className="h-[calc(100dvh-2.5rem)] gap-3 px-4 pb-0"
+          >
+            <DrawerTitle className="shrink-0 truncate">{title}</DrawerTitle>
+            {content}
+          </DrawerContent>
+        </Drawer>
+      )}
 
       {activeUserEntry !== undefined && (
         <ExternalUserEntry
@@ -142,235 +130,253 @@ const AddLog = ({
   );
 };
 
+/** Lies over the one poster that is being added. */
+const Working = () => (
+  <div
+    aria-hidden
+    data-mode="dark"
+    className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-poster bg-poster-chip"
+  >
+    <LoaderCircle className="size-6 animate-spin text-on-poster" />
+  </div>
+);
+
 const AddLogContent = ({
   addAction,
-  title,
+  addingEntryId,
 }: {
   addAction: (entryId: number) => void;
-  title: string;
+  addingEntryId: number | undefined;
 }) => {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const { filters: queryCategories } = useMediaTypeFilters();
   const [queryTitle, setQueryTitle] = useState('');
+  /** The posters from TMDB and Open Library that are being imported, by `externalKey`. */
+  const [importing, setImporting] = useState<string[]>([]);
+  const [announcement, setAnnouncement] = useState('');
+  /** The editor of a poster you already have. It stays mounted once closed, so that it can leave. */
+  const [editing, setEditing] = useState<{ entryId: number; open: boolean }>();
 
-  const generateQueryCategories = (): string[] => {
-    return mediaTypeFiltersToCategories(queryCategories);
-  };
+  const categories: string[] = mediaTypeFiltersToCategories(queryCategories);
+  const [debouncedQueryTitle] = useDebounceValue(queryTitle, 500);
 
-  const debouncedQueryTitle = useDebounceValue(queryTitle, 500);
-
-  const {
-    data: queryResults,
-    isLoading: queryIsLoading,
-    isError: queryIsError,
-    error: queryError,
-  } = api.entries.search.useQuery({
-    query: debouncedQueryTitle[0],
+  const local = api.entries.search.useQuery({
+    query: debouncedQueryTitle,
     limit: 8,
-    categories: generateQueryCategories(),
+    categories,
   });
 
-  const {
-    data: externalQueryResults,
-    isLoading: externalQueryIsLoading,
-    isError: externalIsError,
-    error: externalQueryError,
-  } = api.import.search.useQuery({
-    query: debouncedQueryTitle[0],
-    categories: generateQueryCategories(),
+  const external = api.import.search.useQuery({
+    query: debouncedQueryTitle,
+    categories,
     take: 12,
     excludeExisting: true,
   });
 
-  const importBook = api.import.book.useMutation({
-    onMutate: data => setImporting(data.olId.toString()),
-    onSuccess: data => {
-      setImporting(undefined);
+  const startImport = (key: string) =>
+    setImporting(keys => [...keys, key]);
+  const stopImport = (key: string) =>
+    setImporting(keys => keys.filter(k => k !== key));
+
+  const importOptions = <Input,>(keyOf: (input: Input) => string) => ({
+    onMutate: (input: Input) => startImport(keyOf(input)),
+    onSettled: (_: unknown, __: unknown, input: Input) =>
+      stopImport(keyOf(input)),
+    onSuccess: (data: { entry: { id?: number } }) => {
+      setAnnouncement('Imported.');
       addAction(data.entry.id!);
     },
-    onError: data => {
-      toast.error(data.message);
+    onError: (error: { message: string }) => {
+      setAnnouncement('The import failed.');
+      toast.error(error.message);
     },
   });
 
-  const importMovie = api.import.movie.useMutation({
-    onMutate: data => setImporting(data.tmdbId.toString()),
-    onSuccess: data => {
-      setImporting(undefined);
-      addAction(data.entry.id!);
-    },
-    onError: data => {
-      toast.error(data.message);
-    },
-  });
+  const importBook = api.import.book.useMutation(
+    importOptions((data: { olId: string }) => externalKey('Book', data.olId))
+  );
+  const importMovie = api.import.movie.useMutation(
+    importOptions((data: { tmdbId: number }) =>
+      externalKey('Movie', data.tmdbId)
+    )
+  );
+  const importSeries = api.import.series.useMutation(
+    importOptions((data: { tmdbId: number }) =>
+      externalKey('Series', data.tmdbId)
+    )
+  );
 
-  const importSeries = api.import.series.useMutation({
-    onMutate: data => setImporting(data.tmdbId.toString()),
-    onSuccess: data => {
-      setImporting(undefined);
-      addAction(data.entry.id!);
-    },
-    onError: data => {
-      toast.error(data.message);
-    },
-  });
-
-  const [importing, setImporting] = useState<string | undefined>(undefined);
+  const localResults = local.data?.slice(0, isDesktop ? 8 : 6) ?? [];
+  const externalResults = external.data ?? [];
+  const searchesExternally = debouncedQueryTitle !== '';
+  const nothingFound =
+    local.isSuccess &&
+    external.isSuccess &&
+    localResults.length === 0 &&
+    externalResults.length === 0;
 
   return (
     <>
-      <DialogHeader className="hidden lg:block">
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
-      <div className="flex flex-col gap-2">
+      <div className="relative shrink-0">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
         <Input
-          placeholder="Search Media"
+          type="search"
+          aria-label="Search films, series and books"
+          placeholder="Search films, series and books"
+          className="pl-8.5"
           value={queryTitle}
           onChange={e => setQueryTitle(e.target.value)}
         />
       </div>
-      {!queryIsLoading &&
-        !queryIsError &&
-        !externalQueryIsLoading &&
-        queryResults &&
-        externalQueryResults &&
-        queryResults.length === 0 &&
-        externalQueryResults.length === 0 && (
-          <div className="relative flex justify-center pt-4 text-xs uppercase">
-            <span className="bg-white px-2 text-base-500">
-              No Results Found
-            </span>
-          </div>
+
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
+
+      {/* The padding keeps focus rings and lifted posters from being cut off. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-4 pt-1">
+        {local.isError && (
+          <Error title="Your search failed">{local.error.message}</Error>
         )}
 
-      <div className="no-scrollbar max-h-[calc(100dvh-100px)] overflow-y-scroll lg:max-h-[calc(100dvh-220px)]">
-        <div className="grid grid-cols-3 gap-2 lg:grid-cols-4">
-          {queryResults &&
-            queryResults
-              .slice(0, isDesktop ? 8 : 6)
-              .map(entry => ({
-                entry,
-                callback:
-                  entry.userEntries.length > 0
-                    ? (children: ReactNode) => (
-                        <ContainedModifyUserEntry
-                          key={entry.posterPath}
-                          id={{ entryId: entry.id }}
-                        >
-                          {children}
-                        </ContainedModifyUserEntry>
-                      )
-                    : (children: ReactNode) => (
-                        <Fragment key={entry.posterPath}>{children}</Fragment>
-                      ),
-              }))
-              .map(({ entry, callback }) =>
-                callback(
-                  <UserEntryCard
-                    entryTitle={getUserTitleFromEntry(entry)}
-                    backgroundImage={entry.posterPath}
-                    releaseDate={new Date(entry.releaseDate)}
-                    category={entry.category}
-                    rating={0}
-                    onClick={() => {
-                      if (entry.userEntries.length === 0) {
-                        addAction(entry.id);
-                      }
-                    }}
-                    topRight={entry.userEntries.length > 0 && <InLibrary />}
-                  />
-                )
+        {nothingFound ? (
+          <EmptyState
+            title={categories.length === 0 ? 'Nothing matches' : 'Nothing found'}
+          >
+            {categories.length === 0
+              ? 'Turn on a category to see results.'
+              : searchesExternally
+                ? 'Try the original title, or another spelling.'
+                : 'Search for the title you want to log.'}
+          </EmptyState>
+        ) : (
+          (local.isLoading || localResults.length > 0) && (
+            <PosterGrid className="shrink-0">
+              {local.isLoading && (
+                <PosterSkeletons count={isDesktop ? 8 : 6} />
               )}
-        </div>
-        {externalIsError && (
-          <div className="relative flex justify-center text-xs uppercase">
-            {externalQueryError.message}
-          </div>
-        )}
-        {queryIsError && (
-          <div className="relative flex justify-center text-xs uppercase">
-            {queryError.message}
-          </div>
-        )}
-        {(externalQueryIsLoading || queryIsLoading) && (
-          <div className="relative flex justify-center text-xs uppercase">
-            <Loader2 className="animate-spin" />
-          </div>
-        )}
-
-        {externalQueryResults && externalQueryResults.length > 0 && (
-          <>
-            {externalQueryResults.length > 0 && (
-              <div className="relative py-4">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-base-500">
-                    OR VIA IMPORT
-                  </span>
-                </div>
-              </div>
-            )}
-            <div className="grid grid-cols-3 gap-2 lg:grid-cols-4">
-              {externalQueryResults
-                // .slice(
-                //   0,
-                //   (isDesktop ? 8 : 12) -
-                //     (queryResults ? queryResults.length : 0)
-                // )
-                .map(e => (
-                  <div
-                    key={e.foreignId}
-                    className={cn({
-                      'relative overflow-clip rounded-lg':
-                        importing === e.foreignId.toString(),
-                    })}
-                  >
+              {localResults.map(entry => {
+                const inLibrary = entry.userEntries.length > 0;
+                const adding = addingEntryId === entry.id;
+                // One button for both, so that it keeps the focus when a poster turns into one you have.
+                return (
+                  <div key={entry.id} className="relative">
                     <UserEntryCard
-                      entryTitle={e.title}
-                      backgroundImage={e.posterPath}
-                      releaseDate={new Date(e.releaseDate)}
-                      category={e.category as Category}
-                      rating={0}
-                      className={cn({
-                        'blur-[2px] brightness-50':
-                          importing === e.foreignId.toString(),
-                      })}
+                      entryTitle={getUserTitleFromEntry(entry)}
+                      backgroundImage={entry.posterPath}
+                      releaseDate={new Date(entry.releaseDate)}
+                      category={entry.category}
+                      rating={null}
+                      aria-busy={adding}
+                      aria-haspopup={inLibrary ? 'dialog' : undefined}
                       onClick={() => {
-                        switch (e.category) {
-                          case 'Series':
-                            importSeries.mutate({
-                              tmdbId: e.foreignId as number,
-                            });
-                            break;
-                          case 'Movie':
-                            importMovie.mutate({
-                              tmdbId: e.foreignId as number,
-                            });
-                            break;
-                          case 'Book':
-                            importBook.mutate({ olId: e.foreignId as string });
-                            break;
+                        if (inLibrary) {
+                          setEditing({ entryId: entry.id, open: true });
+                        } else if (!adding) {
+                          addAction(entry.id);
                         }
                       }}
+                      topRight={inLibrary && <InLibrary />}
                     />
-                    {importing === e.foreignId.toString() && (
-                      <div className="absolute top-1/2 flex w-full -translate-y-1/2 flex-col items-center justify-center gap-2">
-                        <div className="text-sm font-semibold text-white">
-                          IMPORTING
-                        </div>
-                        <Loader2 className="size-4 animate-spin stroke-white" />
-                      </div>
-                    )}
+                    {adding && <Working />}
                   </div>
-                ))}
-            </div>
-          </>
+                );
+              })}
+            </PosterGrid>
+          )
+        )}
+
+        {local.isSuccess && external.isError && localResults.length === 0 && (
+          <p className="text-small text-fg-secondary">
+            Nothing in Medialog matches.
+          </p>
+        )}
+
+        {searchesExternally && !nothingFound && (
+          <section className="flex flex-col gap-2">
+            <h3>
+              <SectionLabel>From TMDB and Open Library</SectionLabel>
+            </h3>
+            {external.isLoading && (
+              <PosterGrid>
+                <PosterSkeletons count={isDesktop ? 8 : 6} />
+              </PosterGrid>
+            )}
+            {external.isError && (
+              <p
+                role="status"
+                className="flex items-start gap-2 rounded-card bg-overlay p-3 text-small text-fg-secondary"
+              >
+                <CircleAlert className="size-4 shrink-0" />
+                TMDB and Open Library couldn’t be searched. Try again in a
+                moment.
+              </p>
+            )}
+            {external.isSuccess && externalResults.length === 0 && (
+              <p className="text-small text-fg-secondary">
+                Nothing more to import.
+              </p>
+            )}
+            {externalResults.length > 0 && (
+              <PosterGrid>
+                {externalResults.map(result => {
+                  const key = externalKey(result.category, result.foreignId);
+                  const busy = importing.includes(key);
+                  return (
+                    <div key={key} className="relative">
+                      <UserEntryCard
+                        entryTitle={result.title}
+                        backgroundImage={result.posterPath}
+                        releaseDate={new Date(result.releaseDate)}
+                        category={result.category as Category}
+                        rating={null}
+                        aria-busy={busy}
+                        onClick={() => {
+                          if (busy) return;
+                          setAnnouncement(`Importing ${result.title}…`);
+                          switch (result.category) {
+                            case 'Series':
+                              importSeries.mutate({
+                                tmdbId: result.foreignId as number,
+                              });
+                              break;
+                            case 'Movie':
+                              importMovie.mutate({
+                                tmdbId: result.foreignId as number,
+                              });
+                              break;
+                            case 'Book':
+                              importBook.mutate({
+                                olId: result.foreignId as string,
+                              });
+                              break;
+                          }
+                        }}
+                      />
+                      {busy && <Working />}
+                    </div>
+                  );
+                })}
+              </PosterGrid>
+            )}
+          </section>
         )}
       </div>
+
+      {editing && (
+        <ContainedModifyUserEntry
+          key={editing.entryId}
+          id={{ entryId: editing.entryId }}
+          open={editing.open}
+          setOpen={open => setEditing({ ...editing, open })}
+        />
+      )}
     </>
   );
 };
+
+/** TMDB numbers its films and its series separately, so the number alone is not unique. */
+const externalKey = (category: string, foreignId: string | number) =>
+  `${category}-${foreignId}`;
 
 export default AddLog;

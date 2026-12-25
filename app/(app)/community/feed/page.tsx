@@ -1,21 +1,28 @@
 'use client';
 
-import HeaderLayout from '@/components/layouts/header';
+import Activity, { ActivitySkeletons } from '@/components/activity';
+import EmptyState from '@/components/emptyState';
+import EndOfList from '@/components/endOfList';
+import Error from '@/components/error';
 import { Header } from '@/components/header';
-import { api } from '@/trpc/react';
-import Activity from '@/components/activity';
-import StyleHeader from '@/components/styleHeader';
-import { cn } from '@/lib/utils';
-import UserEntryCard from '@/components/userEntryCard';
-import { EntryRedirect } from '../../_components/EntryIslandContext';
-import { Loader2 } from 'lucide-react';
 import InLibrary from '@/components/inLibrary';
-import { useMediaTypeFilters } from '@/components/useMediaTypeFilters';
-import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
+import HeaderLayout from '@/components/layouts/header';
+import PosterGrid, { PosterSkeletons } from '@/components/posterGrid';
+import SectionLabel from '@/components/sectionLabel';
+import StyleHeader from '@/components/styleHeader';
 import { useInfiniteScroll } from '@/components/useInfiniteScroll';
-import { useCallback } from 'react';
+import { useMediaTypeFilters } from '@/components/useMediaTypeFilters';
+import UserEntryCard from '@/components/userEntryCard';
+import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
+import { api } from '@/trpc/react';
+import { format } from 'date-fns';
+import { useCallback, useId } from 'react';
+import { EntryRedirect } from '../../_components/EntryIslandContext';
 
 export const dynamic = 'force-dynamic';
+
+/** Two columns beside the feed and on phones, four between. */
+const trendingGrid = 'max-sm:grid-cols-2 sm:grid-cols-4 xl:grid-cols-2';
 
 const Page = () => {
   const { filters } = useMediaTypeFilters();
@@ -41,89 +48,121 @@ const Page = () => {
     onLoadMore: loadMore,
   });
 
+  const id = useId();
+  const isFiltered = !(filters.movie && filters.book && filters.series);
+  const activities = feed.data?.pages.flatMap(page => page.activity) ?? [];
+  // The feed comes newest first, so each month is one run of rows.
+  const months: { month: string; activities: typeof activities }[] = [];
+  for (const activity of activities) {
+    const month = format(activity.createdAt, 'MMMM yyyy');
+    const last = months.at(-1);
+    if (last?.month === month) last.activities.push(activity);
+    else months.push({ month, activities: [activity] });
+  }
+
   return (
     <HeaderLayout>
-      <Header titleComponent="Community"></Header>
-      <div className="mx-auto flex w-fit flex-col-reverse gap-16 lg:grid min-[1330px]:grid-cols-[1fr_250px]">
-        <div className="mx-auto flex flex-col gap-6 px-4 md:w-177.5">
-          <StyleHeader>Feed</StyleHeader>
-          <div className="flex flex-col gap-3 pb-6">
-            {feed.data?.pages.map(page =>
-              page.activity.map(activity => (
-                <Activity
-                  key={activity.id}
-                  activity={activity}
-                  title={
-                    activity.entry.translations[0]?.name ||
-                    activity.entry.originalTitle
-                  }
-                  username={activity.user.username}
-                />
-              ))
-            )}
-            {feed.isFetchingNextPage && (
-              <div className="flex items-center justify-center gap-3 py-12">
-                <Loader2 className="size-4 animate-spin" />
-                Loading new entries...
-              </div>
-            )}
-            {!feed.hasNextPage && feed.data && (
-              <div className="relative py-12">
-                <div className="h-px w-full bg-base-200"></div>
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-base-100 px-4 text-center font-semibold">
-                  You have reached the end.
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <div
-          className={cn(
-            'flex flex-col gap-6 px-4 lg:sticky lg:top-20 lg:h-[calc(100vh-80px)] lg:px-0'
-          )}
+      <Header titleComponent="Community" />
+      <div className="mx-auto grid w-full max-w-296 grid-cols-[minmax(0,1fr)] gap-8 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <section
+          aria-labelledby={`${id}-feed`}
+          className="mx-auto w-full max-w-210"
         >
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-between border-b border-b-base-200 pb-2 font-dm-serif text-3xl font-semibold">
-              Trending
+          <div id={`${id}-feed`} className="pb-2">
+            <StyleHeader>Feed</StyleHeader>
+          </div>
+          {feed.isError && (
+            <Error title="The feed couldn’t be loaded">
+              {feed.error.message}
+            </Error>
+          )}
+          {months.map(({ month, activities }) => (
+            <div key={month} className="-mx-2">
+              <h3 className="px-2 pb-1 pt-4">
+                <SectionLabel>{month}</SectionLabel>
+              </h3>
+              <div className="border-t border-line-faint">
+                {activities.map(activity => (
+                  <Activity
+                    key={activity.id}
+                    activity={activity}
+                    title={
+                      activity.entry.translations[0]?.name ||
+                      activity.entry.originalTitle
+                    }
+                    username={activity.user.username}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:grid lg:grid-cols-2">
-            {trending.isLoading && (
-              <div className="flex items-center justify-center gap-3">
-                <Loader2 className="size-4 animate-spin" /> Loading...
-              </div>
-            )}
-            {(trending.data ?? []).length === 0 && (
-              <div className="flex items-center justify-center gap-3">
-                No entries are trending right now.
-              </div>
-            )}
-            {trending.data?.map(entry => (
-              <EntryRedirect
-                key={entry.entry.id}
-                className="hover:no-underline"
-                entryId={entry.entry.id}
-                entrySlug={entry.entry.slug}
-              >
-                <UserEntryCard
-                  key={`${entry.entry.id}`}
-                  {...{
-                    entryTitle:
-                      entry.entry.translations[0]?.name ||
-                      entry.entry.originalTitle,
-                    rating: entry.averageRating ?? 0,
-                    backgroundImage: entry.entry.posterPath,
-                    releaseDate: entry.entry.releaseDate,
-                    category: entry.entry.category,
-                    topRight: entry.hasUserEntry && <InLibrary />,
-                    className: 'max-w-[164px]',
-                    variant: "sm"
-                  }}
-                />
-              </EntryRedirect>
+          ))}
+          {(feed.isLoading || feed.isFetchingNextPage) && (
+            <div className="-mx-2">
+              <ActivitySkeletons count={feed.isLoading ? 10 : 3} />
+            </div>
+          )}
+          {feed.isSuccess &&
+            activities.length === 0 &&
+            (isFiltered ? (
+              <EmptyState ghost="rows" title="Nothing matches">
+                Turn on more categories to see more activity.
+              </EmptyState>
+            ) : (
+              <EmptyState ghost="rows" title="No activity yet">
+                What people log, finish and review shows up here.
+              </EmptyState>
             ))}
+          {feed.isSuccess && !feed.hasNextPage && activities.length > 0 && (
+            <EndOfList />
+          )}
+        </section>
+
+        <aside
+          aria-labelledby={`${id}-trending`}
+          className="mx-auto flex w-full max-w-210 flex-col gap-3 xl:sticky xl:top-18 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto xl:p-1 xl:-m-1"
+        >
+          <div id={`${id}-trending`}>
+            <StyleHeader>Trending</StyleHeader>
           </div>
-        </div>
+          {trending.isError ? (
+            <Error title="Trending couldn’t be loaded">
+              {trending.error.message}
+            </Error>
+          ) : trending.isLoading ? (
+            <PosterGrid className={trendingGrid}>
+              <PosterSkeletons count={4} />
+            </PosterGrid>
+          ) : trending.data?.length === 0 ? (
+            <p className="text-small text-fg-secondary">
+              {isFiltered
+                ? 'Nothing in these categories is trending.'
+                : 'Nothing is trending this month.'}
+            </p>
+          ) : (
+            <PosterGrid className={trendingGrid}>
+              {trending.data?.map(entry => (
+                <EntryRedirect
+                  key={entry.entry.id}
+                  className="block w-full self-start rounded-poster"
+                  entryId={entry.entry.id}
+                  entrySlug={entry.entry.slug}
+                >
+                  <UserEntryCard
+                    entryTitle={
+                      entry.entry.translations[0]?.name ||
+                      entry.entry.originalTitle
+                    }
+                    rating={entry.averageRating}
+                    backgroundImage={entry.entry.posterPath}
+                    releaseDate={entry.entry.releaseDate}
+                    category={entry.entry.category}
+                    topRight={entry.hasUserEntry && <InLibrary />}
+                  />
+                </EntryRedirect>
+              ))}
+            </PosterGrid>
+          )}
+        </aside>
       </div>
     </HeaderLayout>
   );

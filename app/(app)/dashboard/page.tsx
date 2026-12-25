@@ -77,6 +77,8 @@ const Dashboard = () => {
     onLoadMore: loadMore,
   });
 
+  const [logging, setLogging] = useState(false);
+
   // Lists
   const [listsWithUserEntry, setListsWithUserEntry] = useState<UserList[]>([]);
   const [userLists, setUserLists] = useState<UserList[]>([]);
@@ -178,16 +180,16 @@ const Dashboard = () => {
             <EmptyState
               title="No media yet"
               action={
-                <AddLog>
-                  <Button variant="outline">
-                    <Plus /> Log media
-                  </Button>
-                </AddLog>
+                <Button variant="outline" onClick={() => setLogging(true)}>
+                  <Plus /> Log media
+                </Button>
               }
             >
               Films, series and books you log or plan to see gather here.
             </EmptyState>
           ))}
+        {/* Outside the empty state, which is gone after the first entry. */}
+        <AddLog controlled={[logging, setLogging]} />
         {entries.isSuccess && !entries.hasNextPage && userEntries.length > 20 && (
           <EndOfList />
         )}
