@@ -3,9 +3,9 @@ import Image from 'next/image';
 
 type Pictures = { posterPath: string; backdropPath: string };
 
-/** Some imports stored TMDB's address with the word "null" where the file name should be. */
+/** Some imports stored an address with "null" where TMDB's file name should be, or without Open Library's number. */
 export const hasPicture = (path: string) =>
-  path !== '' && !path.endsWith('/null');
+  path !== '' && !path.endsWith('/null') && !path.endsWith('/-L.jpg');
 
 /** TMDB's originals are up to 850 kB, which the server would fetch only to make them small. It has them smaller. */
 export const pictureOf = (path: string, width: 'w500' | 'w1280' = 'w500') =>

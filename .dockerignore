@@ -1,7 +1,16 @@
-Dockerfile
-.dockerignore
+# Whoever gets the image must not get these with it.
+.env*
+.git
+.github
 node_modules
-npm-debug.log
-README.md
 .next
-#.git
+npm-debug.log
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+docs
+tests
+e2e
+tools
+*.md
+*.sql

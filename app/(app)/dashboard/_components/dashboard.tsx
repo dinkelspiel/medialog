@@ -1,5 +1,6 @@
 'use client';
 
+import AddLog from '@/components/addLog';
 import EditorWindow from '@/components/editor/window';
 import { Header } from '@/components/header';
 import HeaderLayout from '@/components/layouts/header';
@@ -18,6 +19,7 @@ const Dashboard = () => {
   const items = useMemo(() => library.data?.pages.flatMap(page => page.userEntries) ?? [], [library.data]);
   // The window keeps its entry while it closes.
   const [editing, setEditing] = useState<{ id: number; open: boolean } | null>(null);
+  const [logging, setLogging] = useState(false);
   const isNew = library.isSuccess && items.length === 0 && !isFiltered;
 
   return (
@@ -40,7 +42,7 @@ const Dashboard = () => {
             query={library}
             items={items}
             isFiltered={isFiltered}
-            empty={<Welcome />}
+            empty={<Welcome onLog={() => setLogging(true)} />}
             poster={item => (
               <UserEntryCardObject
                 key={item.id}
@@ -53,6 +55,8 @@ const Dashboard = () => {
           />
         </section>
       </div>
+      {/* Not in the welcome, which is gone after the first title, and its window with it. */}
+      <AddLog controlled={[logging, setLogging]} />
       {editing && (
         <EditorWindow
           key={editing.id}

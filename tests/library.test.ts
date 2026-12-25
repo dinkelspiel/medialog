@@ -135,6 +135,8 @@ describe('logging', () => {
 describe('watching something again', () => {
   it('is an entry of its own, and the poster shows the newest', async () => {
     const first = await logEntry(user, film, { watchedAt: new Date('2020-01-01'), createdAt: new Date('2020-01-01'), rating: 60 });
+    // Also right after the first was logged.
+    await prisma.userEntry.update({ where: { id: first.id }, data: { createdAt: new Date() } });
     const { userEntry: again } = await api.userEntry.create({ entryId: film.id, again: true });
     expect(again).toMatchObject({ status: 'completed', rating: null });
     expect(again.times.map(t => t.id)).toEqual([again.id, first.id]);

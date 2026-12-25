@@ -27,10 +27,13 @@ import UserEntryCard from './userEntryCard';
 
 const AddLog = ({
   children,
+  controlled,
   override,
 }: {
   /** The button that opens the window. */
   children?: ReactNode;
+  /** Instead of `children`, for a button that disappears once something is logged. */
+  controlled?: [open: boolean, setOpen: (open: boolean) => void];
   /** Instead of logging what is picked. */
   override?: {
     title: string;
@@ -38,7 +41,8 @@ const AddLog = ({
   };
 }) => {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const [open, setOpen] = useState(false);
+  const own = useState(false);
+  const [open, setOpen] = controlled ?? own;
   /** The entry in the editor. It keeps it while the window closes. */
   const [editing, setEditing] = useState<{ entryId: number; open: boolean }>();
   const changed = useLibraryChanged();

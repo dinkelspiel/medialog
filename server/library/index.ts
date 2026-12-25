@@ -59,7 +59,7 @@ export const addToLibrary = (userId: number, entryId: number, { again = false } 
     const current = currentEntry(existing);
     if (current && !again) return { id: current.id, created: false };
     // A second tap on "again" finds what the first one began.
-    if (again && current && Date.now() - current.createdAt.getTime() < 5000) return { id: current.id, created: false };
+    if (again && current && existing.length > 1 && Date.now() - current.createdAt.getTime() < 5000) return { id: current.id, created: false };
 
     const now = new Date();
     const visibility = current?.visibility ?? ((await getSetting(userId, 'defaultVisibility', tx)) as UserEntryVisibility);

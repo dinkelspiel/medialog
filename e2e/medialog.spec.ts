@@ -1,0 +1,585 @@
+import { APIRequestContext, Browser, expect, Page, test as base } from '@playwright/test';
+import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import { oauthClient, PORT, PROXY_PORT } from './environment';
+
+const FILM = 'The Quiet Harbour', FILM_2 = 'Harbour & Sea #2', SEASON = 'Lighthouse: Season 1', NEXT = 'Lighthouse: Season 2', BOOK = 'A Book of Tides';
+const PASSWORD = 'a long password';
+
+/** An address for each test, so that the limits on signing up and in are its own. */
+const address = () => `10.${crypto.randomInt(256)}.${crypto.randomInt(256)}.${crypto.randomInt(1, 255)}`;
+type Person = { page: Page; name: string; phone: boolean };
+
+const signUp = async (page: Page): Promise<string> => {
+  const name = `e2e_${crypto.randomBytes(5).toString('hex')}`;
+  await page.goto('/auth/sign-up');
+  await page.getByLabel('Username').fill(name);
+  await page.getByLabel('Email').fill(`${name}@example.test`);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await page.waitForURL('**/dashboard');
+  return name;
+};
+
+/** Pages with an error in their console, or an answer of the server that is one, fail. */
+const watch = (page: Page) => {
+  // Firefox says so when a page is left while Next fetches another ahead of time.
+  const allowed = [/Failed to fetch RSC payload/, /Error in input stream/];
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => message.type() === 'error' && errors.push(message.text()));
+  return () => expect(errors.filter(error => !allowed.some(a => a.test(error)))).toEqual([]);
+};
+
+const test = base.extend<{ me: Person; other: () => Promise<Person> }>({
+  extraHTTPHeaders: async ({}, use) => use({ 'x-forwarded-for': address() }),
+  me: async ({ page, viewport }, use) => {
+    const quiet = watch(page);
+    const name = await signUp(page);
+    await use({ page, name, phone: viewport!.width < 1024 });
+    quiet();
+  },
+  other: async ({ browser, contextOptions, viewport }, use) => {
+    const opened: { close: () => Promise<void> }[] = [];
+    await use(async () => {
+      const context = await (browser as Browser).newContext({ ...contextOptions, extraHTTPHeaders: { 'x-forwarded-for': address() } });
+      opened.push(context);
+      const page = await context.newPage();
+      return { page, name: await signUp(page), phone: viewport!.width < 1024 };
+    });
+    for (const context of opened) await context.close();
+  },
+});
+
+/** Firefox gives up on an address when the page was just fetching itself anew. A person would press it again. */
+const patiently = async (go: () => Promise<unknown>) => {
+  try {
+    await go();
+  } catch (error) {
+    if (!String(error).includes('NS_BINDING_ABORTED')) throw error;
+    await new Promise(done => setTimeout(done, 1000));
+    await go();
+  }
+};
+const visit = (page: Page, address: string) => patiently(() => page.goto(address));
+const reload = (page: Page) => patiently(() => page.reload());
+
+const toast = (page: Page, text: string | RegExp) => expect(page.locator('[data-sonner-toast]', { hasText: text }).first()).toBeVisible();
+/** The window of the editor, which is a dialog on a desktop and a sheet on a phone. */
+const editor = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('tab', { name: 'Status' }) });
+const poster = (page: Page, title: string) => page.locator('main').getByRole('button', { name: title, exact: true });
+const close = async (page: Page) => {
+  // The first may close a menu that is still open in it.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(editor(page)).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+};
+
+/** Logs a title through the Log window; its editor is open afterwards. */
+const log = async ({ page }: Person, title: string, search = title) => {
+  await page.getByRole('button', { name: 'Log media' }).first().click();
+  const window = page.getByRole('dialog', { name: 'Log media' });
+  await window.getByRole('searchbox').fill(search);
+  await window.getByRole('button', { name: title, exact: true }).click();
+  await expect(editor(page).getByText(title).first()).toBeVisible();
+};
+const setStatus = async (page: Page, status: string) => {
+  await editor(page).getByRole('tab', { name: 'Status' }).click();
+  await editor(page).getByRole('button', { name: status, exact: true }).click();
+  await expect(editor(page).getByRole('button', { name: status, exact: true })).toHaveAttribute('aria-pressed', 'true');
+};
+const review = async (page: Page, { stars, notes }: { stars?: number; notes?: string }) => {
+  await editor(page).getByRole('tab', { name: 'Review' }).click();
+  if (stars) await editor(page).locator(`[data-rating="${stars * 20}"]`).click();
+  if (notes !== undefined) await editor(page).getByLabel('Notes').fill(notes);
+  await editor(page).getByRole('button', { name: 'Save' }).click();
+  await toast(page, /Saved|Completed/);
+};
+const closeLogWindow = async (page: Page) => {
+  await close(page);
+  await expect(async () => {
+    if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+};
+
+test('sign up, log out, a wrong password, log in', async ({ me: { page, name, phone } }) => {
+  await expect(page.getByText('Nothing here yet')).toBeVisible();
+  const cookie = (await page.context().cookies()).find(c => c.name === 'mlSessionToken')!;
+  expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' });
+  if (phone) {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
+  } else {
+    await page.getByRole('button', { name: name }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
+  }
+  await page.waitForURL(url => url.pathname === '/');
+  expect((await page.context().cookies()).some(c => c.name === 'mlSessionToken')).toBe(false);
+  await visit(page, '/dashboard');
+  await page.waitForURL('**/auth/login?redirect=/dashboard');
+  await page.getByLabel('Email').fill(`${name}@example.test`);
+  await page.getByLabel('Password').fill('wrong');
+  const answer = page.waitForResponse(/auth\.login/);
+  // A wrong password is an answer of 400, which the browser puts in its console: asked for here outside of the page.
+  await page.route(/auth\.login/, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, status: 200 });
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await answer;
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.waitForURL('**/dashboard');
+});
+
+test('find, log, rate, date, watch again and remove a film', async ({ me }) => {
+  const { page } = me;
+  await log(me, FILM, 'quiet harb');
+  await expect(editor(page).getByRole('button', { name: 'Planning to watch' })).toHaveAttribute('aria-pressed', 'true');
+  await editor(page).getByRole('tab', { name: 'Review' }).click();
+  await editor(page).locator('[data-rating="90"]').click();
+  await expect(editor(page).getByText('4.5', { exact: true })).toBeVisible();
+  await expect(editor(page).getByText('Saving marks it as completed.')).toBeVisible();
+  await editor(page).getByLabel('Notes').fill('Slow, and worth it.');
+  await editor(page).getByRole('button', { name: 'Save' }).click();
+  await toast(page, 'Completed');
+
+  // The date, by the month and year lists and the time (the picker that didn't work in Firefox).
+  await editor(page).getByLabel('Watched').click();
+  await page.getByLabel(/Choose the Year/).selectOption('2023');
+  await page.getByLabel(/Choose the Month/).selectOption('0');
+  await page.getByRole('button', { name: /January 15th, 2023/ }).click();
+  await page.getByLabel('Time').fill('21:30');
+  await page.keyboard.press('Escape');
+  await expect(editor(page).getByLabel('Watched')).toHaveText('Jan 15, 2023, 21:30');
+  await editor(page).getByRole('button', { name: 'Save' }).click();
+  await expect(editor(page).getByRole('button', { name: 'Save' })).toBeDisabled();
+  await closeLogWindow(page);
+
+  await reload(page);
+  await poster(page, FILM).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('Slow, and worth it.');
+  await expect(editor(page).getByLabel('Watched')).toHaveText('Jan 15, 2023, 21:30');
+  await expect(editor(page).getByRole('slider', { name: 'Rating', exact: true })).toHaveAttribute('aria-valuetext', '4.5 out of 5');
+
+  await editor(page).getByRole('button', { name: 'Watch again' }).click();
+  await toast(page, 'Logged again');
+  const times = editor(page).getByRole('group', { name: 'The times you logged it' });
+  await expect(times.getByRole('button')).toHaveCount(2);
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('');
+  await times.getByRole('button', { name: /1st time/ }).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('Slow, and worth it.');
+  await times.getByRole('button', { name: /2nd time/ }).click();
+
+  for (const left of [1, 0]) {
+    await editor(page).getByRole('button', { name: 'Remove', exact: true }).click();
+    await page.getByRole('dialog', { name: /^Remove/ }).getByRole('button', { name: 'Remove' }).click();
+    await toast(page, 'Removed from your library');
+    if (left) {
+      await expect(editor(page)).toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+      await poster(page, FILM).click();
+      await expect(editor(page).getByLabel('Notes')).toHaveValue('Slow, and worth it.');
+    }
+  }
+  await expect(page.getByText('Nothing here yet')).toBeVisible();
+});
+
+test('Continue: an episode a tap, undo, the end, the next season', async ({ me }) => {
+  const { page } = me;
+  await log(me, SEASON, 'lighthouse');
+  await setStatus(page, 'Watching');
+  await closeLogWindow(page);
+  const shelf = page.locator('section', { has: page.getByRole('heading', { name: /^Continue/ }) });
+  await expect(shelf.getByText('Not begun yet')).toBeVisible();
+  // Two quick taps are two episodes.
+  const saved = page.waitForResponse(r => r.url().includes('userEntry.update') && !!r.request().postData()?.includes('"progress":2'));
+  await shelf.getByRole('button', { name: /^Episode 1/ }).click();
+  await shelf.getByRole('button', { name: /^Episode 2/ }).click();
+  await expect(shelf.getByText('Episode 2 of 3')).toBeVisible();
+  await (await saved).finished();
+  await reload(page);
+  await expect(shelf.getByText('Episode 2 of 3')).toBeVisible();
+
+  await shelf.getByRole('button', { name: /^Last episode/ }).click();
+  await expect(editor(page).getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+  await toast(page, 'Taken back');
+  await close(page);
+  await expect(shelf.getByText('Episode 2 of 3')).toBeVisible();
+
+  await shelf.getByRole('button', { name: /^Last episode/ }).click();
+  await expect(editor(page)).toBeVisible();
+  await review(page, { stars: 5 });
+  await close(page);
+  await expect(shelf.getByText('Next season')).toBeVisible();
+  await shelf.getByRole('button', { name: `Start ${NEXT}` }).click();
+  await expect(shelf.getByText('Not begun yet')).toBeVisible();
+
+  // A book, by its page.
+  await log(me, BOOK, 'tides');
+  await setStatus(page, 'Reading');
+  await closeLogWindow(page);
+  await shelf.getByLabel(/Page you are at/).fill('75');
+  await shelf.getByRole('button', { name: 'Save' }).click();
+  await expect(shelf.getByText('Page 75 of 240')).toBeVisible();
+});
+
+test('a review that was not saved is asked about, and kept', async ({ me }) => {
+  const { page } = me;
+  await log(me, FILM);
+  await editor(page).getByRole('tab', { name: 'Review' }).click();
+  await editor(page).getByLabel('Notes').fill('Half a thought');
+  await reload(page);
+  await poster(page, FILM).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('Half a thought');
+  await expect(editor(page).getByText('Not saved last time.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const asks = page.getByRole('dialog', { name: 'Save your review?' });
+  await asks.getByRole('button', { name: 'Don’t save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await poster(page, FILM).click();
+  await editor(page).getByRole('tab', { name: 'Review' }).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('');
+  await editor(page).getByLabel('Notes').fill('A whole one');
+  await page.keyboard.press('Escape');
+  await asks.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await poster(page, FILM).click();
+  await editor(page).getByRole('tab', { name: 'Review' }).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('A whole one');
+});
+
+test('a list: made, filled, put in order, emptied and deleted', async ({ me }) => {
+  const { page, name } = me;
+  await log(me, FILM);
+  await closeLogWindow(page);
+  await visit(page, `/@${name}`);
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Name').fill('By the sea');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.waitForURL(/\/lists\/\d+$/);
+
+  const titles = page.locator('main [data-slot=poster]');
+  // The first is in the library already, which used to open its editor instead.
+  for (const [i, title] of [FILM, BOOK, SEASON].entries()) {
+    await page.getByRole('button', { name: 'Add media' }).click();
+    const window = page.getByRole('dialog', { name: 'Add to By the sea' });
+    await window.getByRole('searchbox').fill(title);
+    await window.getByRole('button', { name: title, exact: true }).click();
+    await expect(titles).toHaveCount(i + 1);
+  }
+  await page.getByRole('button', { name: `Change ${SEASON}` }).click();
+  await page.getByRole('menuitem', { name: 'Move to the start' }).click();
+  await expect(titles.first()).toContainText(SEASON);
+  await expect(async () => {
+    await reload(page);
+    await expect(titles.first()).toContainText(SEASON, { timeout: 1000 });
+  }).toPass();
+  await page.getByRole('button', { name: `Change ${FILM}` }).click();
+  await page.getByRole('menuitem', { name: 'Move later' }).click();
+  await expect(titles.nth(2)).toContainText(FILM);
+  await page.getByRole('button', { name: `Change ${BOOK}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove from list' }).click();
+  await expect(titles).toHaveCount(2);
+
+  await page.getByLabel('List description').fill('Salt');
+  await page.getByLabel('List description').blur();
+  await toast(page, 'Description saved');
+  await page.getByLabel('List description').fill('');
+  await page.getByLabel('List description').blur();
+  await page.waitForTimeout(500);
+  await reload(page);
+  await expect(page.getByLabel('List description')).toHaveValue('');
+
+  await page.getByRole('button', { name: 'List settings' }).click();
+  await page.getByRole('button', { name: 'Delete list' }).click();
+  await page.getByRole('button', { name: 'Delete it' }).click();
+  await page.waitForURL(`**/@${name}`);
+  await expect(page.getByText('No lists yet.')).toBeVisible();
+});
+
+test('friends: follow, a review for them alone, like, comment, bell, private', async ({ me, other }) => {
+  const friend = await other();
+  const { page } = me;
+  await log(me, FILM);
+  await editor(page).getByRole('button', { name: /Public/ }).click();
+  await page.getByRole('menuitemradio', { name: /Friends/ }).click();
+  await expect(editor(page).getByRole('button', { name: /Friends/ })).toBeVisible();
+  await review(page, { stars: 4, notes: 'Only for friends.' });
+  await closeLogWindow(page);
+
+  // They follow me, which gives them nothing to see yet.
+  await visit(friend.page, '/community/people');
+  await friend.page.getByRole('searchbox').fill(me.name);
+  await friend.page.getByRole('button', { name: `Follow ${me.name}` }).click();
+  await toast(friend.page, `You follow ${me.name}`);
+  await visit(friend.page, '/community/feed');
+  await expect(friend.page.getByText('No activity yet')).toBeVisible();
+
+  // The bell says so, and I follow back from it.
+  await visit(page, '/notifications');
+  await expect(page.getByText(`${friend.name} follows you`)).toBeVisible();
+  await page.locator('main').getByRole('button', { name: `Follow ${friend.name}` }).click();
+  await toast(page, `You follow ${friend.name}`);
+
+  await friend.page.reload();
+  const row = friend.page.getByRole('article').filter({ hasText: FILM });
+  await expect(row).toContainText('completed and reviewed');
+  await expect(row).toContainText('Only for friends.');
+  await row.getByRole('button', { name: 'Like' }).click();
+  await expect(row.getByRole('button', { name: /1\s*like/ })).toHaveAttribute('aria-pressed', 'true');
+  await row.getByRole('link', { name: 'Comment' }).click();
+  await friend.page.getByLabel('Your comment').fill('Same here');
+  await friend.page.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(friend.page.getByRole('listitem').filter({ hasText: 'Same here' })).toBeVisible();
+  const logAddress = friend.page.url();
+
+  // It stands on the title's page too, in Discover, and with the friends there.
+  await visit(friend.page, '/discover');
+  await expect(friend.page.getByRole('heading', { name: 'Loved by people you follow' })).toBeVisible();
+  await friend.page.locator('section', { hasText: 'Loved by people you follow' }).getByRole('link', { name: FILM }).first().click();
+  const window = friend.page.getByRole('dialog');
+  await expect(window.getByRole('heading', { name: /People you follow/ })).toBeVisible();
+  await expect(window.getByText('Only for friends.')).toBeVisible();
+
+  await visit(page, '/dashboard');
+  await expect(page.getByText(/Notifications, 2 new/).first()).toBeAttached();
+  if (me.phone) await page.getByRole('link', { name: /Notifications/ }).click();
+  else await page.getByRole('button', { name: /Notifications/ }).click();
+  await expect(page.getByText('“Same here”')).toBeVisible();
+  await page.getByRole('link', { name: new RegExp(`${friend.name} commented on`) }).click();
+  await page.waitForURL(/\/log\/\d+$/);
+  await expect(page.getByText('Same here')).toBeVisible();
+
+  // Now it is nobody's business any more.
+  await visit(page, '/dashboard');
+  await poster(page, FILM).click();
+  await editor(page).getByRole('button', { name: /Friends/ }).click();
+  await page.getByRole('menuitemradio', { name: /Private/ }).click();
+  await toast(page, 'Saved');
+  await visit(friend.page, logAddress);
+  await expect(friend.page.getByText('Nothing here', { exact: true })).toBeVisible();
+  await visit(friend.page, '/community/feed');
+  await expect(friend.page.getByText('No activity yet')).toBeVisible();
+});
+
+test('a title: its window, Back, its own page, and for a visitor', async ({ me, browser }) => {
+  const { page } = me;
+  const words = `For everyone to read, says ${me.name}.`;
+  await log(me, SEASON);
+  await review(page, { stars: 3, notes: words });
+  await closeLogWindow(page);
+  await visit(page, '/discover');
+  await page.locator('main').getByRole('link', { name: SEASON }).first().click();
+  const window = page.getByRole('dialog', { name: 'Title' });
+  await expect(window.getByRole('heading', { level: 1 })).toContainText(SEASON);
+  await expect(page).toHaveURL(/\/entry\/\d+-lighthouse-season-1$/);
+  const titleAddress = page.url();
+  await window.getByRole('link', { name: 'Season 2' }).click();
+  await expect(window.getByRole('heading', { level: 1 })).toContainText(NEXT);
+  await page.goBack();
+  await expect(window.getByRole('heading', { level: 1 })).toContainText(SEASON);
+  await page.goBack();
+  await expect(window).toHaveCount(0);
+  await expect(page).toHaveURL(/\/discover$/);
+
+  await visit(page, titleAddress);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('main').getByText(words)).toBeVisible();
+  await expect(page.locator('main').getByText('Drama')).toBeVisible();
+
+  const visitor = await (await browser.newContext()).newPage();
+  const quiet = watch(visitor);
+  await visit(visitor, titleAddress);
+  await expect(visitor.getByText(words)).toBeVisible();
+  await expect(visitor.getByRole('link', { name: 'Log it on Medialog' })).toBeVisible();
+  expect(await visitor.locator('meta[property="og:title"]').getAttribute('content')).toBe(`${SEASON} (2020)`);
+  await visit(visitor, '/entry/999999-nothing');
+  await expect(visitor.getByText('Title not found')).toBeVisible();
+  await visit(visitor, '/discover');
+  await visitor.waitForURL('**/auth/login?redirect=/discover');
+  quiet();
+});
+
+test('bring a history, undo it, and take everything along', async ({ me }) => {
+  const { page } = me;
+  const diary = [
+    'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date,Review',
+    `2024-02-02,${FILM},2019,https://boxd.it/a,4.5,,,2024-02-01,"Good, ""really"" good"`,
+    `2024-03-02,${FILM_2},2021,https://boxd.it/b,3,,,2024-03-01,`,
+  ].join('\n');
+  await visit(page, '/import');
+  const upload = () => page.locator('input[type=file]').setInputFiles({ name: 'reviews.csv', mimeType: 'text/csv', buffer: Buffer.from(diary) });
+  await upload();
+  await expect(page.getByText(/2 (films|entries|titles)/i).first()).toBeVisible();
+  await page.getByRole('button', { name: /^Import/ }).last().click();
+  await expect(page.getByRole('button', { name: /Undo/ }).first()).toBeVisible();
+  await visit(page, '/dashboard');
+  await poster(page, FILM).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('Good, "really" good');
+  await close(page);
+
+  const download = page.waitForEvent('download');
+  await page.evaluate(() => {
+    const link = Object.assign(document.createElement('a'), { href: '/api/export?format=json', download: '' });
+    document.body.append(link);
+    link.click();
+  });
+  const exported = readFileSync(await (await download).path(), 'utf8');
+  expect(exported).toContain(FILM);
+  expect(exported).toContain('really');
+
+  await visit(page, `/@${me.name}/year/2024`);
+  await expect(page.getByText('2024').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: FILM }).first()).toBeVisible();
+
+  await visit(page, '/import');
+  await page.getByRole('button', { name: /Undo/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /Undo|Remove/ }).click();
+  await expect(page.getByText(/2 entries removed/)).toBeVisible();
+  await visit(page, '/dashboard');
+  await expect(page.getByText('Nothing here yet')).toBeVisible();
+});
+
+test('settings: a picture, a line, the password, and the end of the account', async ({ me: { page, name, phone } }) => {
+  const open = async () => {
+    if (phone) {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('button', { name: 'Settings' }).click();
+    } else {
+      await page.getByRole('button', { name }).click();
+      await page.getByRole('menuitem', { name: 'Settings' }).click();
+    }
+  };
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const go = (section: string) => settings.getByRole('tab', { name: section }).click();
+  await open();
+  await go('Profile');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await settings.locator('input[type=file]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(settings.locator('img[src^="/api/avatar/"]').first()).toBeVisible();
+  await settings.getByLabel(/line|about/i).first().fill('Films by the sea');
+  await settings.getByRole('button', { name: 'Save' }).first().click();
+  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  await go('Account');
+  await settings.getByLabel('Current password').fill(PASSWORD);
+  await settings.getByLabel('New password').fill('another long password');
+  await settings.getByRole('button', { name: /Change password/ }).click();
+  await toast(page, /password/i);
+  await visit(page, `/@${name}`);
+  await expect(page.getByText('Films by the sea')).toBeVisible();
+  await expect(page.locator('main img[src^="/api/avatar/"]:visible').first()).toBeVisible();
+
+  await open();
+  await go('Account');
+  await settings.getByRole('button', { name: /Delete/ }).click();
+  const last = page.getByRole('dialog', { name: /Delete/ });
+  await last.getByLabel(/username/i).fill(name);
+  await last.getByLabel(/password/i).fill('another long password');
+  await last.getByRole('button', { name: /Delete/ }).click();
+  await page.waitForURL(url => url.pathname === '/');
+  await visit(page, `/@${name}`);
+  await expect(page.getByText('User not found')).toBeVisible();
+});
+
+// ---- Other apps: the contract in the README.
+
+const server = async (port: number, answer: http.RequestListener) => {
+  const it = http.createServer(answer);
+  await new Promise<void>(done => it.listen(port, done));
+  return it;
+};
+
+/** Connects the account in `page` to the app, through the page that asks for it. */
+const connect = async (page: Page, request: APIRequestContext) => {
+  const verifier = crypto.randomBytes(40).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  await page.route(`${oauthClient.redirect}*`, route => route.fulfill({ body: 'back at the app' }));
+  await visit(page, `/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: oauthClient.id, redirect_uri: oauthClient.redirect, state: 'abc', code_challenge: challenge, code_challenge_method: 'S256' })}`);
+  await page.getByRole('button', { name: 'Allow' }).click();
+  await page.waitForURL(/callback\?code=/);
+  const back = new URL(page.url()).searchParams;
+  expect(back.get('state')).toBe('abc');
+  const answer = await request.post('/api/oauth/token', {
+    form: { grant_type: 'authorization_code', code: back.get('code')!, redirect_uri: oauthClient.redirect, code_verifier: verifier, client_id: oauthClient.id, client_secret: oauthClient.secret },
+  });
+  expect(answer.ok()).toBe(true);
+  return (await answer.json()).access_token as string;
+};
+
+test.describe('other apps', () => {
+  // One app at one address: the browsers take turns.
+  test.describe.configure({ mode: 'serial' });
+
+  test('connect, the API, the embedded editor on another site, and disconnect', async ({ me: { page, name, phone }, playwright, browserName }, info) => {
+    const offset = info.parallelIndex * 10;
+    const request = await playwright.request.newContext({ baseURL: `http://localhost:${PORT}` });
+    const token = await connect(page, request);
+    const headers = { authorization: `Bearer ${token}` };
+    expect(await (await request.get('/api/v1/me', { headers })).json()).toMatchObject({ username: name });
+    const saved = await (await request.post('/api/v1/entry', { headers, data: { type: 'tv', tmdbId: 9001, season: 1, status: 'watching', progress: 2 } })).json();
+    expect(saved.entry).toMatchObject({ title: SEASON, status: 'watching', progress: 2, rating: null });
+
+    // As on the live site: a proxy adds "no frames" to everything.
+    const proxy = await server(PROXY_PORT - 100 - offset, (incoming, outgoing) => {
+      const onward = http.request({ port: PORT, path: incoming.url, method: incoming.method, headers: incoming.headers }, answer => {
+        outgoing.writeHead(answer.statusCode!, { ...answer.headers, 'x-frame-options': 'SAMEORIGIN' });
+        answer.pipe(outgoing);
+      });
+      incoming.pipe(onward);
+    });
+    const site = `http://localhost:${PROXY_PORT - 100 - offset}`;
+    const { url } = await (await request.post(`${site}/api/v1/embed`, { headers, data: { type: 'tv', tmdbId: 9001, season: 1 } })).json();
+    expect(url).toContain(`${site}/embed/user-entry?ticket=`);
+    const host = await server(PROXY_PORT - 101 - offset, (_, answer) => {
+      answer.setHeader('content-type', 'text/html');
+      answer.end(`<body style="margin:0"><iframe src="${url}" style="width:100%;height:100vh;border:0"></iframe>
+        <script>got = []; addEventListener('message', e => e.data?.source === 'medialog' && got.push(e.data))</script></body>`);
+    });
+    await visit(page, `http://127.0.0.1:${PROXY_PORT - 101 - offset}/`);
+    const got = () => page.evaluate(() => (globalThis as unknown as { got: { type: string }[] }).got);
+    const frame = page.frameLocator('iframe');
+    await frame.getByRole('button', { name: '+1 episode' }).click();
+    await expect.poll(got).toContainEqual({ source: 'medialog', type: 'updated', entry: { status: 'completed', progress: 3, rating: null, notes: '' } });
+    await frame.getByRole('tab', { name: 'Review' }).click();
+    await frame.locator('[data-rating="80"]').click();
+    await frame.getByLabel('Notes').fill('From another site');
+    await frame.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(got).toContainEqual({ source: 'medialog', type: 'updated', entry: { status: 'completed', progress: 3, rating: 80, notes: 'From another site' } });
+    await expect(frame.getByRole('button', { name: 'Watch again' })).toHaveCount(0);
+    await frame.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(got).toContainEqual({ source: 'medialog', type: 'close' });
+    await frame.getByRole('button', { name: 'Remove', exact: true }).click();
+    await frame.getByRole('dialog', { name: /^Remove/ }).getByRole('button', { name: 'Remove' }).click();
+    await expect.poll(got).toContainEqual({ source: 'medialog', type: 'removed' });
+    expect(await (await request.get('/api/v1/entry?type=tv&tmdbId=9001&season=1', { headers })).json()).toEqual({ entry: null });
+    host.close();
+    proxy.close();
+
+    // Any other page stays out of frames.
+    expect((await request.get('/dashboard')).headers()['content-security-policy']).toBe("frame-ancestors 'self'");
+
+    await visit(page, '/dashboard');
+    if (phone) {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('button', { name: 'Settings' }).click();
+    } else {
+      await page.getByRole('button', { name }).click();
+      await page.getByRole('menuitem', { name: 'Settings' }).click();
+    }
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByRole('tab', { name: 'Devices and apps' }).click();
+    await expect(settings.getByText('Lilin')).toBeVisible();
+    await settings.getByRole('button', { name: /Disconnect/ }).click();
+    const sure = page.getByRole('dialog', { name: /Disconnect/ }).getByRole('button', { name: /Disconnect/ });
+    if (await sure.isVisible().catch(() => false)) await sure.click();
+    await expect.poll(async () => (await request.get('/api/v1/me', { headers })).status()).toBe(401);
+    await request.dispose();
+    expect(browserName).toBeTruthy();
+  });
+});

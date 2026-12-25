@@ -6,7 +6,7 @@ import logger from './logger';
 let client: Meilisearch | undefined;
 const index = () => {
   client ??= new Meilisearch({ host: process.env.MEILISEARCH_URL ?? 'http://127.0.0.1:7700', apiKey: process.env.MEILISEARCH_MASTER_KEY, timeout: 5000 });
-  return client.index<SearchEntry>('entries');
+  return client.index<SearchEntry>(process.env.MEILISEARCH_INDEX || 'entries');
 };
 
 type SearchEntry = {

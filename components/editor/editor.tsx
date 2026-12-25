@@ -508,7 +508,7 @@ const Loaded = ({
                 <DateTimePicker
                   id={`${id}-date`}
                   date={shownDate}
-                  setDate={next => setWatchedAt(typeof next === 'function' ? next(shownDate) : next)}
+                  setDate={setWatchedAt}
                 />
                 {marksWatched && (
                   <p className="text-small text-fg-secondary">

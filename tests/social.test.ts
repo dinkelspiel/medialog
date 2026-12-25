@@ -15,9 +15,10 @@ describe('likes and comments', () => {
     const { social } = await as(reader);
     await Promise.all([1, 2].map(() => social.like({ userEntryId: log.id, liked: true }).catch(() => {})));
     await social.comment({ userEntryId: log.id, body: ' nice ' });
-    let { items, unread } = await bell(author);
+    const told = await bell(author);
+    let { items } = told;
     expect(items.map(i => [i.kind, i.person.username, i.body]).sort()).toEqual([['comment', 'reader', 'nice'], ['like', 'reader', null]]);
-    expect(unread).toBe(2);
+    expect(told.unread).toBe(2);
     await (await as(author)).social.markSeen({ at: items[0]!.at });
     expect(await (await as(author)).social.unread()).toBe(0);
 

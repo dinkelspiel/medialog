@@ -1,6 +1,5 @@
 'use client';
 
-import AddLog from '@/components/addLog';
 import EmptyState from '@/components/emptyState';
 import { Button } from '@/components/ui/button';
 import { FileUp, LucideIcon, Plus, UsersRound } from 'lucide-react';
@@ -8,7 +7,7 @@ import Link from 'next/link';
 import { ReactNode } from 'react';
 
 /** What stands on Home until something is logged. */
-const Welcome = () => (
+const Welcome = ({ onLog }: { onLog: () => void }) => (
   <div className="mx-auto flex w-full max-w-170 flex-col gap-6">
     <EmptyState title="Nothing here yet" className="pb-2">
       Films, series and books you log or plan to see gather here. Three ways to begin:
@@ -18,11 +17,7 @@ const Welcome = () => (
         icon={Plus}
         title="Log what you are watching or reading"
         text="Search for a title. If Medialog doesn’t have it, it comes from TMDB or Open Library."
-        action={
-          <AddLog>
-            <Button>Log media</Button>
-          </AddLog>
-        }
+        action={<Button onClick={onLog}>Log media</Button>}
       />
       <Step
         icon={FileUp}

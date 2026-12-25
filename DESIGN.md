@@ -93,7 +93,7 @@ that need weight. Never bolder. Geist Mono (`font-mono`) for dates, counts in ta
 
 | Class | Size / line | Tracking | Use |
 |---|---|---|---|
-| `text-display` | 40–64 / 1.0 | -0.04em | Landing page only, weight 380 |
+| `text-display` | 40–64 / 1.0 | -0.04em | The landing page and the year in review, weight 380 |
 | `text-h1` | 34 / 40 | -0.03em | Entry title in its window, 404 |
 | `text-h2` | 28 / 34 | -0.03em | Landing sections |
 | `text-h3` | 22 / 28 | -0.02em | Editor title, sign-in |
@@ -165,16 +165,26 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   until hovered; its label doesn't. Without a picture, the title stands on the tile.
   While the picture loads, the skeleton colour shows. On touch there is no overlay.
 - **Poster grid** (`PosterGrid`): columns of 148 and up, at least three, 12 apart (8 on phones), at most 1280 wide.
-- **Row** (`Activity`): 56px, poster 28×42, one line: *who did what*, **title**, year; stars; mono date at the right in
+- **Row** (`ActivityList`): 60px, poster 28×42, one line for a title and a day: *who did what*, **title**, year; stars; mono date at the right in
   its own column. `line-faint` between rows, `overlay` on hover. On phones two lines, 64px.
   When a line is too long, the title is cut off first, then what they did.
 - **Section title** (`StyleHeader`): `h4` 560, a count beside it in tertiary, no line under it.
-- **Bars and charts:** thin and quiet. A poll or challenge bar is `Progress`, 4px, with the number in `tabular-nums` at its
+- **Bars and charts:** thin and quiet. A challenge's bar is `Progress`, 4px, with the number in `tabular-nums` at its
   right. The ratings histogram is `accent` bars with rounded tops. Genres are one bar of `genre-N-solid` parts, 2px apart,
   and under it a legend with a dot of the same colour, name and share: text never lies on a solid colour, a chip is
   `genre-N-tint` with `genre-N` text. The activity heatmap is 12px squares, `overlay` for nothing and `success-solid` at
   35, 55, 78 and 100% opacity, with the date and number in a tooltip.
 - **Numbers of a profile:** the number `h4` in `fg` with tabular figures, its label `small` in secondary under it.
+- **Avatar** (`UserAvatar`): a round picture, or the first letter in `accent-fg` on `accent-tint`. 20 in a line, 24 beside a
+  review, 32 and 36 in lists, 64 on a profile.
+- **Rating** (`StarInput`): five stars of 28, 32 under a finger; half a star a tap, the same place again takes it away. The
+  slider beside it is for what lies between. A rating shows with one decimal, or two when it lies between tenths.
+- **Continue card:** `surface-2`, `line`, radius 12, inset 12: poster 60, title, how far, `Progress`, and one outline button
+  that names what it does (*Episode 5*). Three beside each other, on phones the first four below each other.
+- **Shelf:** a row of posters that scrolls sideways, 148 wide, one line in secondary under each.
+- **Answers:** a heart and a speech bubble with their numbers, small, secondary; a heart that is yours is coral and filled.
+  Under what was finished or reviewed, not under what was only begun.
+- **Folded review:** for somebody in the middle of the title, one line and *Show the review*.
 - **"Add" tile:** where the next poster would be: the poster's size, `line-strong` dashed, a plus and one word in
   secondary, `overlay` on hover.
 - **Title you can edit in place:** looks like the title; `overlay` on hover, and a field of the same size when focused.
@@ -192,10 +202,15 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 | Nothing there, the end, a failure | `EmptyState`, `EndOfList`, `Error` |
 | A button that works on something | `SubmitButton isPending` |
 | A window: small, a panel, a whole page | `Dialog`, `Sheet`, `IslandDialog` |
-| The editor of an entry | `ContainedModifyUserEntry` with an id, or `EditorWindow` around `ModifyUserEntry` |
+| The editor of an entry | `EditorWindow` with an id |
 | Icon and name of a kind of media | `CategoryIcon`, `categoryNames` |
 | Icon, name and colour of a status | `statuses`, `getStatusLabel` in `components/status` |
 | A link that looks like a button | `<Button asChild><Link …>` |
+| A link to a title | `EntryLink`: opens in its window, and is a real link for everything else |
+| Posters of a library, with everything around them | `LibraryGrid` with `useLibraryInput` |
+| A person in a list | `PersonRow`; following: `FollowButton` |
+| After something was logged | `useLibraryChanged`: fetches again whatever shows it |
+| Dates | `formatDay`, `formatMonth` from `lib/dates` with `useZone()`, never the machine's own zone |
 
 ## 6. The frame
 
@@ -204,19 +219,20 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   `fg`; the section label *Categories* with three rows, each with its type-coloured icon and a check when it is on, grey
   and without a check when it is off; at the bottom *Send feedback* and the version. It collapses to nothing with the
   button in the top bar, and then can't be reached with Tab.
-- **Top bar** (52, `surface-1`, `line-faint` below): collapse, page title; search, sort and filter in the middle; settings
-  and profile at the right.
+- **Top bar** (52, `surface-1`, `line-faint` below): collapse, page title; search, sort and filter in the middle; the bell
+  and a menu with profile, settings and logging out at the right.
 - **Phones:** no sidebar. A 56px bar at the bottom with Home, Discover, Log, Community and Profile. The top bar keeps the
   title and a menu (categories, feedback, settings); search and filters take a line of their own above the posters.
 - **Content** is flush on `surface-1`. No panel in a panel.
 
 ## 7. Screens
 
-- **Community:** the feed, at most 840 wide, and *Trending* in a 280px column beside it. On narrower screens Trending is a
+- **Community:** the feed of the people you follow, or of everyone, at most 840 wide, and *This month* in a 280px column beside it. On narrower screens it is a
   row above the feed, never below: the feed has no end.
-- **Dashboard, discover, watchlist:** filters in the bar, then posters. Loading: skeleton posters. The end of the list is
+- **Home, discover, libraries:** filters in the bar, then posters. On Home *Continue* comes first, in Discover the shelves of
+  friends; both step aside while somebody searches or filters. Loading: skeleton posters. The end of the list is
   one quiet line.
-- **Entry window:** up to 1080 wide, radius 16. Backdrop 260 high with the shade, title `h1` on it, the poster
+- **A title:** a window up to 1080 wide, radius 16, and the same on a page of its own. Backdrop 260 high with the shade, title `h1` on it, the poster
   overlapping its edge; a left column with actions, ratings and facts as label–value rows; a right column with tagline,
   overview and reviews, a line between them.
 - **Entry editor:** 720 wide, never taller than the window. Backdrop with poster and title; one toolbar row (visibility,
@@ -231,7 +247,7 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   the corner (they open the editor); then *From TMDB and Open Library* as a section label and its posters. Skeletons while
   searching. Importing: a spinner on that poster only. Nothing found: say so and suggest the original title.
 - **Lists:** title and description editable in place for the owner; posters with their number as a corner control, then
-  the "add" tile; polls and challenges as cards beside or above them.
+  the "add" tile; challenges as cards beside or above them.
 - **Landing page:** the dark navigation floats; the hero is a coral panel with 36px corners at the bottom, white display
   text, and the dashboard running out of its lower edge (a light and a dark picture, by mode). Small text on the panel
   needs `action` behind it, not `accent`; then `surface-0` with cards on `surface-1`.

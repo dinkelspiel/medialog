@@ -78,7 +78,7 @@ const Continue = ({ categories }: { categories: Category[] }) => {
       <div className={cn(grid, !all && 'max-sm:[&>*:nth-child(n+5)]:hidden')}>
         {next.map(entry => <NextSeason key={`next-${entry.id}`} entry={entry} />)}
         {shown.map(item => (
-          <InProgress key={item.id} item={item} onFinished={() => setFinished({ id: item.id, open: true })} />
+          <InProgress key={item.id} item={item} categories={categories} onFinished={() => setFinished({ id: item.id, open: true })} />
         ))}
       </div>
       {editor}
@@ -105,38 +105,43 @@ const Card = ({ poster, onOpen, title, detail, children }: { poster: { posterPat
   </article>
 );
 
-const InProgress = ({ item, onFinished }: { item: Continued['inProgress'][number]; onFinished: () => void }) => {
+const InProgress = ({ item, categories, onFinished }: { item: Continued['inProgress'][number]; categories: Category[]; onFinished: () => void }) => {
   const { entry } = item;
   const title = getUserTitleFromEntry(entry);
   const update = useEntryChange();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
-  /** What was tapped and isn't in `item` yet. */
-  const [wanted, setWanted] = useState<{ progress: number; from: number } | null>(null);
-  const waiting = useRef<number | null>(null);
-  const progress = wanted && wanted.from === item.progress ? wanted.progress : item.progress;
+  const utils = api.useUtils();
+  /** What was tapped, until the server has it. */
+  const [wanted, setWanted] = useState<number | null>(null);
+  const latest = useRef(item.progress);
+  // Not `isPending`, which a tap on the next frame may not see yet.
+  const sending = useRef(false);
+  const progress = wanted ?? item.progress;
 
   // Two quick taps are two episodes: the second waits for the first, so they can't overtake each other.
-  const send = (to: number) => {
-    setWanted({ progress: to, from: item.progress });
-    if (update.isPending) {
-      waiting.current = to;
-      return;
+  const send = async (to: number) => {
+    setWanted(to);
+    latest.current = to;
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      for (let sent: number | null = null; sent !== latest.current; ) {
+        sent = latest.current;
+        const { userEntry } = await update.mutateAsync({ userEntryId: item.id, progress: sent });
+        if (userEntry.status === 'completed') return onFinished();
+        // Shown from here on by the list itself, which is on its way too.
+        utils.dashboard.getContinue.setData({ categories }, old => old && {
+          ...old,
+          inProgress: old.inProgress.map(one => (one.id === item.id ? { ...one, progress: userEntry.progress } : one)),
+        });
+      }
+    } catch {
+      // The message says why; the number goes back to what is saved.
+    } finally {
+      sending.current = false;
+      setWanted(null);
     }
-    update.mutate({ userEntryId: item.id, progress: to }, {
-      onSuccess: ({ userEntry }) => {
-        if (userEntry.status === 'completed') onFinished();
-        else if (waiting.current !== null && waiting.current !== to) {
-          const next = waiting.current;
-          waiting.current = null;
-          update.mutate({ userEntryId: item.id, progress: next }, { onError: () => setWanted(null) });
-        }
-      },
-      onError: () => {
-        waiting.current = null;
-        setWanted(null);
-      },
-    });
   };
   const finish = () =>
     update.mutate({ userEntryId: item.id, status: 'completed' }, { onSuccess: onFinished });
@@ -160,7 +165,7 @@ const InProgress = ({ item, onFinished }: { item: Continued['inProgress'][number
           size="sm"
           className="w-fit"
           disabled={entry.length > 0 && progress >= entry.length}
-          onClick={() => send(progress + 1)}
+          onClick={() => void send(progress + 1)}
         >
           {isLast ? <Check /> : <Plus />}
           {isLast ? 'Last episode' : `Episode ${progress + 1}`}
@@ -174,7 +179,7 @@ const InProgress = ({ item, onFinished }: { item: Continued['inProgress'][number
             const value = Number(typed);
             if (typed === null || typed.trim() === '' || !Number.isInteger(value) || value < 0) return;
             setTyped(null);
-            if (value !== progress) send(value);
+            if (value !== progress) void send(value);
           }}
         >
           <Input

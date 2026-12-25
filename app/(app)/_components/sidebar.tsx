@@ -34,9 +34,7 @@ export const navigation = [
 
 export const Version = () => (
   <div className="truncate px-2 font-mono text-caption text-fg-tertiary">
-    {process.env.GIT_COMMIT
-      ? `${process.env.GIT_COMMIT}@${process.env.GIT_BRANCH}`
-      : 'dev'}
+    {process.env.NEXT_PUBLIC_VERSION || 'dev'}
   </div>
 );
 

@@ -2,20 +2,19 @@
 
 import { Input } from '@/components/ui/input';
 import { api } from '@/trpc/react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 const EditableName = ({ list }: { list: { id: number; name: string } }) => {
   const [name, setName] = useState(list.name);
-  const router = useRouter();
+  const [saved, setSaved] = useState(list.name);
   const update = api.list.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_, sent) => {
+      setSaved(sent.name?.trim() ?? saved);
       toast.success('Name saved');
-      router.refresh();
     },
     onError: error => {
-      setName(list.name);
+      setName(saved);
       toast.error(`The name wasn’t saved: ${error.message}`);
     },
   });
@@ -26,7 +25,7 @@ const EditableName = ({ list }: { list: { id: number; name: string } }) => {
       value={name}
       maxLength={191}
       onChange={e => setName(e.target.value)}
-      onBlur={() => name.trim() !== list.name && update.mutate({ listId: list.id, name })}
+      onBlur={() => name.trim() !== saved && update.mutate({ listId: list.id, name })}
       onKeyDown={e => {
         if (e.key === 'Enter') e.currentTarget.blur();
       }}

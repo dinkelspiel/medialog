@@ -9,6 +9,7 @@ import dashboardLight from '@/public/dashboard.webp';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import prisma from '@/server/db';
+import { sqlRows } from '@/server/sql';
 import { posterSelect } from '@/server/library/select';
 import { releaseYear } from '@/lib/dates';
 import { ChevronRight, Plus } from 'lucide-react';
@@ -32,9 +33,10 @@ const Page = async () => {
   const picks = (
     await Promise.all(
       (['Movie', 'Book', 'Series'] as const).map(async category => {
-        const where = { category, posterPath: { not: '' }, NOT: { posterPath: { endsWith: '/null' } } };
-        const count = await prisma.entry.count({ where });
-        return prisma.entry.findMany({ where, select: posterSelect(null), skip: Math.floor(Math.random() * count), take: 1 });
+        const [pick] = await sqlRows<{ id: number }>`
+          SELECT id FROM Entry WHERE category = ${category} AND posterPath LIKE 'http%' AND posterPath NOT LIKE '%/null' AND posterPath NOT LIKE '%/-L.jpg'
+          ORDER BY RAND() LIMIT 1`;
+        return pick ? prisma.entry.findMany({ where: { id: pick.id }, select: posterSelect(null) }) : [];
       })
     )
   )

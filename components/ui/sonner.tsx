@@ -48,7 +48,8 @@ export const Toaster = ({
         unstyled: true,
         classNames: {
           toast:
-            'flex w-full items-center gap-3 rounded-card border bg-surface-menu px-4 font-sans py-3 text-body text-fg shadow-3 sm:w-90',
+            // An open window takes the pointer from everything beside it. Not from these.
+            'pointer-events-auto flex w-full items-center gap-3 rounded-card border bg-surface-menu px-4 font-sans py-3 text-body text-fg shadow-3 sm:w-90',
           content: 'min-w-0 grow',
           icon: 'relative flex size-4 shrink-0 items-center justify-center',
           title: 'font-medium',

@@ -62,14 +62,14 @@ const Page = async (props: Props) => {
 
   return (
     <HeaderLayout>
-      <Header titleComponent={own ? <EditableName key={list.name} list={list} /> : list.name} />
+      <Header titleComponent={own ? <EditableName key={list.id} list={list} /> : list.name} />
       {/* On narrow screens the side column, last in the page, is shown first. */}
       <div className="mx-auto flex w-full max-w-7xl flex-col-reverse gap-8 p-4 lg:p-6 xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:items-start">
         <ListPosters list={{ id: list.id, name: list.name, ordered: list.type === 'ordered' }} entries={list.entries.map(e => e.entry)} own={own} done={done} author={list.user.username} />
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-2">
             {own ? (
-              <EditableDescription key={list.description} list={list} />
+              <EditableDescription key={list.id} list={list} />
             ) : (
               list.description && <p className="text-fg-secondary break-words">{list.description}</p>
             )}

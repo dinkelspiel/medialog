@@ -86,6 +86,15 @@ const LoginForm = ({ redirectTo }: { redirectTo: string | null }) => {
         </SubmitButton>
       </form>
       <p className="text-center text-small text-fg-secondary">
+        Forgot your password?{' '}
+        <a
+          href="mailto:mail@keii.dev?subject=Medialog%20password"
+          className="rounded-tag text-accent-fg underline underline-offset-4"
+        >
+          Ask for a link
+        </a>
+      </p>
+      <p className="-mt-3 text-center text-small text-fg-secondary">
         Don’t have an account?{' '}
         <Link
           href={

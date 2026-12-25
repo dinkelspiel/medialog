@@ -63,6 +63,11 @@ export const useReturnFocus = () => {
         opener.current.focus();
       }
     },
+    // A message, with its Undo, can be pressed over a window without closing it.
+    onInteractOutside: (event: Event) => {
+      const at = (event as CustomEvent<{ originalEvent: Event }>).detail.originalEvent.target;
+      if (at instanceof Element && at.closest('[data-sonner-toaster]')) event.preventDefault();
+    },
   };
 };
 

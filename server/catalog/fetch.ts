@@ -1,4 +1,7 @@
-/** TMDB and Open Library over HTTP: a time limit, a second try, and errors that say which of them failed. */
+/**
+ * TMDB and Open Library over HTTP: a time limit, a second try, and errors that say which of them failed. Tests of the
+ * whole app put their own answers at TMDB_URL and OPEN_LIBRARY_URL.
+ */
 export class SourceError extends Error {
   constructor(
     public source: 'TMDB' | 'Open Library',
@@ -32,12 +35,12 @@ export const tmdb = <T>(path: string, params: Record<string, string> = {}, timeo
   const token = process.env.TMDB_ACCESS_TOKEN;
   if (!token) throw new SourceError('TMDB', null, 'needs TMDB_ACCESS_TOKEN');
   const query = new URLSearchParams({ language: 'en-US', ...params });
-  return get<T>('TMDB', `https://api.themoviedb.org/3/${path}?${query}`, { authorization: `Bearer ${token}` }, timeout);
+  return get<T>('TMDB', `${process.env.TMDB_URL || 'https://api.themoviedb.org/3'}/${path}?${query}`, { authorization: `Bearer ${token}` }, timeout);
 };
 
 export const openLibrary = <T>(path: string, params: Record<string, string> = {}, timeout = 30_000) => {
   const query = new URLSearchParams(params);
-  return get<T>('Open Library', `https://openlibrary.org/${path}${query.size ? `?${query}` : ''}`, {}, timeout);
+  return get<T>('Open Library', `${process.env.OPEN_LIBRARY_URL || 'https://openlibrary.org'}/${path}${query.size ? `?${query}` : ''}`, {}, timeout);
 };
 
 /** Runs `work` over a list, a few at a time. */
