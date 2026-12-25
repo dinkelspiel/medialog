@@ -192,6 +192,6 @@ export const draw = async (drawing: Drawing): Promise<Buffer> => {
   const { data, info } = await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const full = await sharp(data, { raw: info }).png({ compressionLevel: 9 }).toBuffer();
   if (full.length <= LIGHT) return full;
-  // A palette makes it a quarter of the size. With less effort than this, its dots spill over the white and the coral.
-  return sharp(data, { raw: info }).png({ palette: true, quality: 100, effort: 6, dither: 0.5 }).toBuffer();
+  // A palette makes it a quarter of the size. With less effort or more dots than this, those spill over the white and the coral.
+  return sharp(data, { raw: info }).png({ palette: true, quality: 100, effort: 5, dither: 0.2 }).toBuffer();
 };

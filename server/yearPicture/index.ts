@@ -8,7 +8,7 @@ import { writable } from './fonts';
 import { postersWithin } from './posters';
 
 /** Another look needs another number: pictures that were made before are then made again. */
-const LOOK = 3;
+const LOOK = 4;
 /** How long a picture waits for its posters. */
 const PATIENCE = 2500;
 const TITLES = 5;
