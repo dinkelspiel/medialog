@@ -1,0 +1,229 @@
+# Medialog: audit and plan
+
+December 2026. What was found in the whole product, what is done about it, and why. Status: **live** (deployed as a
+security fix), **built** (on this branch), **open**, or empty for what isn't built. Decisions start with *build*, *decline*
+or *later*. `node tools/checks/audit-status.mjs` counts the rows.
+
+## Who uses it, and what for
+
+Counted on the live site on 25 December 2026, without reading anybody's data: 31 accounts, 25 with a library, 956 entries
+over 1162 titles (489 films, 405 seasons, 62 books). Every month since March 2023 somebody has logged something, and in most
+months it is one or two people: 3 were active in the last 90 days, 5 in the last year. 8 people follow somebody. 426 entries
+are planned, 20 are being watched. 147 have a note. There are 3 lists, 1 challenge, and 1 poll that nobody ever voted in.
+Only 2 people chose a language, 1 connected an app, and 3 entries are private.
+
+So: Medialog is a good **log** for a few people who come often, and a **community** page where everyone is told that somebody
+started something, with nothing to do about it. Two things follow.
+
+- *The log*: what is done most (an episode, a chapter) takes five steps, and what makes a log worth keeping (looking back)
+  is missing. Nobody can bring their history along, or take it with them.
+- *The social half*: a rating or a review gets no answer, a title has no page to talk about, and there is no reason to open
+  the app when you didn't watch anything. What works with thirty people is specific: *this* title, *your* friend, a reply.
+  Rankings and "popular" lists need a crowd, and fall flat here.
+
+## What will be different
+
+1. **Continue** at the top of Home: what you are in the middle of, one tap for the next episode, a page number for a book,
+   undo, and the next season when one ends.
+2. **A page for every title**, open to anyone with the address: what your friends thought and how far they are, reviews, the
+   other seasons, cast, where to watch it.
+3. **Answers**: likes and comments on what somebody logged, a feed of the people you follow with progress in one row and the
+   review in full, and a bell.
+4. **Your year**: a page to look back on, and to send to friends in January.
+5. **Bring your history, take it with you**: Letterboxd, Goodreads, StoryGraph and IMDb files in, everything out.
+6. **Something to watch, through people**: what the people you follow loved, and what is on both your watchlists.
+7. **An account that is yours**: log out, change email and password, see devices and connected apps, a picture, delete it.
+
+## Groundwork
+
+| Id | What | Why | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| G1 | Activity knows its entry (`UserActivity.userEntryId`) and from where to where progress went. Without a link it is for its owner alone | It only knew the title, so who may see it was guessed, and removing an entry left it behind | schema, visibility.ts | M | build | open |
+| G2 | One place that changes a library entry, in one transaction: status, progress, dates, activity, streak | Rules sat in a 200-line mutation and again in the browser; a failed save left a feed row | server/library | L | build | open |
+| G3 | The importers rewritten: one lock per title, few statements, nothing half-done, missing countries and languages survive | A film took about 2000 statements; one from Hong Kong or in Cantonese always failed | server/catalog | L | build | open |
+| G4 | Unique keys on follows, list places and session tokens, indexes on what is looked up; the upgrade makes the keys first, so `db push` needs no `--accept-data-loss` | Double clicks made doubles; every request read the whole session table | schema, cli upgrade | S | build | open |
+| G5 | `pnpm cli upgrade`: ratings of 0 become empty, activity is linked to entries. Repeatable, in plain SQL so that no `updatedAt` moves | The owner runs one command, before and after the new version starts | cli | M | build | open |
+| G6 | Days belong to the person: a time zone per account, taken from the browser, for streak, diary and heatmap. A record never goes down | A film logged at 00:30 in Sweden counted for the day before | schema, server/days.ts | M | build | open |
+| G7 | Tests of who sees what, logging, importing, the API; a browser suite in Chrome and Firefox | There were none | tests, e2e | L | build | open |
+| G8 | One rule for which time counts of a title watched more than once: the latest by the day it was watched or begun | "Newest" was the highest id, and a history brought in today would beat what you watch now | server/library | S | build | open |
+
+## Security
+
+| Id | What | Why | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| S1 | Password hashes and email addresses reached every visitor of a profile; the person who invited you came along whole | 15 hashes in a sample of 4 profiles | profile, safeUserSelect | M | build | live |
+| S2 | Email addresses in the feed, profiles and libraries | 36 in the same sample | publicUserSelect | S | build | live |
+| S3 | The reset page without an id opened somebody's link, and links never expired | Anyone could take over an account | resetLink.ts | S | build | live |
+| S4 | Friends-only and private entries showed in profiles, libraries, the feed, numbers and challenges; an unfollowed person kept access | The setting did almost nothing | visibility.ts | M | build | live |
+| S5 | Session tokens from Math.random, in a cookie scripts can read | Guessable; old ones are exchanged on the next visit | session.ts, proxy.ts | M | build | live |
+| S6 | No limit on wrong passwords; the address came from what the client sent | Passwords could be tried without end | rateLimit.ts | M | build | live |
+| S7 | Imports open to anyone | Anyone could fill the database and use up TMDB | import.ts | S | build | live |
+| S8 | Known critical holes in Next.js and React; axios, undici, MariaDB, zod | Code execution on the server | package.json | S | build | live |
+| S9 | Production ran as development: stack traces, a delay on every public call | Leaks and slowness | package.json, trpc.ts | S | build | live |
+| S10 | `dashboard.get` sent any account other people's private notes | Unused, so removed | dashboard.ts | S | build | live |
+| S11 | An app's token worked as a full login, and could approve itself again | An app asked for the library and got the account | validateSession.ts | M | build | live |
+| S12 | The embedded editor had a full login that the app could read | It is held to its one entry now | embedSession.ts | M | build | live |
+| S13 | Following twice made unfollowing half work | Access stayed | follows route | S | build | live |
+| S14 | The way back after signing in could lead to another site | Phishing | safeRedirect.ts | S | build | live |
+| S15 | Removing an entry left its activity, which could show a private one | | userEntry.remove | S | build | live |
+| S16 | Averages, bars, counts and trending only use what the viewer may see | The brief allows averages to count everything. With one or two ratings a title, an average of 60 beside a visible 80 gives away the hidden 40 | entries.ts, community.ts | S | build | open |
+| S17 | Imports and feedback without a limit per person | One account can use up TMDB or flood GitHub | import, github | S | build | open |
+| S18 | `.env` and `.git` are copied into the image | Whoever gets the image gets the keys | .dockerignore | S | build | open |
+
+## Fix
+
+| Id | What | Why | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| F1 | A saved note or rating comes back as it was, and the next Save writes the old one over it | People lose what they wrote | dashboard, editor caches | M | build | open |
+| F2 | "Completed" on something completed moves its date to now and tells everyone again | The diary gets wrong | library | S | build | open |
+| F3 | Saving a note on something planned gives it a watched date; every save adds to the heatmap | Reviews that never show, a wrong diary | editor, library | S | build | open |
+| F4 | Emptying the progress field saves 0; a title without a length completes at 1; progress past the end and halves break | | editor, library | S | build | open |
+| F5 | A failed change of status or visibility stays on screen: "Private" while it is public | | editor | S | build | open |
+| F6 | Rating with a note could delete the activity of another title | | userEntry.update | S | build | open |
+| F7 | `userEntry.get` opens the oldest time of a rewatched title | The README says the newest counts | userEntry.get | S | build | open |
+| F8 | Films get no translations, so they show and are found by their original title only | Every film since July 2025; reads `name` where TMDB says `title` | catalog | S | build | open |
+| F9 | Series fail on a missing language, half-imported seasons stay, dates of 1970, details never refresh | 35 seasons "from 1970" | catalog | M | build | open |
+| F10 | A book takes title and length from whichever edition has the oldest date | Odd titles, "no editions" | catalog | M | build | open |
+| F11 | Search breaks on `&` and `#`, fails when TMDB or Open Library fails, and books push out films | The first step of logging | catalog search | M | build | open |
+| F12 | New titles have no slug (326 on the live site), and some share one | The address becomes `/entry/<id>-<title>`; old addresses still lead there | entry page | S | build | open |
+| F13 | Lists: nothing goes to the first place, moves do nothing in 1 of 6 cases, a gap after adding, add is also remove | | lists | M | build | open |
+| F14 | Lists change on screen only after a reload; a title in your library can't be added from the list; clearing a description does nothing; long ones crash | | list page | M | build | open |
+| F15 | Two quick taps log a title twice | It looks like a rewatch | library.add | S | build | open |
+| F16 | Streaks: 0 after the first log, one for people who never logged, a record a day short, and a write on every visit to a profile | | days.ts | S | build | open |
+| F17 | Back leaves the entry window open, and a title opened from a title leaves the wrong address | | EntryIslandContext | S | build | open |
+| F18 | Saving moves the poster to the end of the grid | | dashboard | S | build | open |
+| F19 | Languages appear twice, and one of the two gives no translations | | translations, settings | S | build | open |
+| F20 | API: progress on a completed title, and a re-import on every call past the end | | apiV1 | S | build | open |
+| F21 | Signed-out Discover is an error after 13 seconds | | discover | S | build | open |
+| F22 | The embedded editor is blocked on other sites | `X-Frame-Options`; a `frame-ancestors` of our own takes precedence | next.config | S | build | open |
+| F23 | Deleting a poll deletes somebody else's vote; voting shows an error after saving; any title could be voted for | Goes with the polls (R1) | list.ts | S | build | open |
+| F24 | Dead links to /blog and /about on the landing page | | guest header | S | build | open |
+| F25 | A search hit whose title is gone breaks the Log window | | search | S | build | open |
+| F26 | The version in the sidebar always says "dev" | | sidebar, Dockerfile | S | build | open |
+| F27 | Filters for categories load after the page: everything is fetched twice and the switches jump | | layout | S | build | open |
+| F28 | Activity skipped one row at every page border | | community.ts | S | build | live |
+| F29 | Signed-out calls answered 500 after 13 seconds instead of 401 | | trpc.ts | S | build | live |
+| F30 | Only the last season of an imported series could be searched | Was fixed on the server, in no repository | import.ts | S | build | live |
+
+## Add
+
+| Id | What | Why for people | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| A1 | **Continue** on Home: next episode in one tap, a page or minute in a field, undo, finish and rate, and the next season | Five steps every evening become one; the feed gets the news too | home | M | build | open |
+| A2 | **Title page** for everyone, the same as the window: friends' ratings and progress, reviews, other seasons or films of the series, genres, cast and makers, a card when the link is shared | A title could not be opened, shared or talked about. A link in a chat is the one thing that reaches people who don't open the app | entry | L | build | open |
+| A3 | **Likes and comments** on what someone logged, for whoever can see it now; seen by signed-in people only | A review gets an answer | feed, title page | M | build | open |
+| A4 | **Feed**: people you follow or everyone, progress of a day in one row, reviews with their text | Six rows of "started" say nothing | community | M | build | open |
+| A5 | **Bell**: followed, liked, commented. Made when it is read, from what the reader may see now, so it never names something hidden since | A reason to come back without having watched | notifications | M | build | open |
+| A6 | **Your year**, for every year with entries, from the entries and not the activity, with the visibility of its viewer | The reward for logging; something to send round in January | year | M | build | open |
+| A7 | **Bring your history**: Letterboxd and Goodreads, with a preview, a choice of who sees it, no guesses, no flood in the feed, and one button to undo | Nobody starts again from zero | import | L | build | open |
+| A8 | **Take it with you**: everything you logged as CSV and JSON | Trust in a site that one person runs | export | S | build | open |
+| A9 | Suggest a title to someone who follows you | Needs a table, and a link in the group chat does the same now that titles have a page | title page | S | later | |
+| A10 | **Through friends** in Discover: loved by people you follow, on your watchlist and theirs | Finding something to watch with 30 people works through people, not statistics | discover | M | build | open |
+| A11 | **Account**: log out, change email and password, devices, connected apps, delete the account | None of it could be done | settings | M | build | open |
+| A12 | **A picture and a line about yourself** | Rows of letters are hard to tell apart | settings, avatar | M | build | open |
+| A13 | **Watch it again** as a step of its own; the times you saw it listed in the editor; one poster per title | Rewatching happened by accident or not at all | library, editor | M | build | open |
+| A14 | **Tap the stars** to rate, half a star a step; the slider for finer; take a rating away. A rating is only sent when it was touched | A slider is slow on a phone, and 0 stood for "none". Most ratings lie between half stars and must stay so | editor | S | build | open |
+| A15 | A review that isn't saved is kept, and closing asks | Lost text is the worst thing a log can do | editor | S | build | open |
+| A16 | Where to watch, for your country, fresh from TMDB | Accounts have no country, and every visit would ask TMDB | title page | S | later | |
+| A17 | Install it as an app on a phone | Two taps nearer | manifest | S | build | open |
+| A18 | A start for new people: bring a history, find people, log the first title | An empty page with one button | home | S | build | open |
+| A19 | Password reset link, made by the owner with one command | Nobody could ask for one, and there is no mail server | cli, login page | S | build | open |
+| A20 | A new list with a name of its own, from your profile; every list of a person, not the first ten | Lists could only begin from a title, and got names like "x's 2nd list" | lists | S | build | open |
+| A21 | Take back an activity | Nothing could be removed from your own profile | feed | S | build | open |
+| A22 | People to find: everyone here, in search of a name | Without a link you couldn't find anybody to follow | community | S | build | open |
+| A23 | When you started something, next to when you finished | | library | S | build | open |
+| A24 | Who sees new entries: a setting | Title pages and comments make a log more visible than it was | settings | S | build | open |
+| A25 | An address for one log: the review in full, its likes and comments | The bell and a shared link need somewhere to go | log page | S | build | open |
+| A26 | Reviews of something you are in the middle of stay folded | Spoilers | reviews | S | build | open |
+
+## Change
+
+| Id | What | Why | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| C1 | Profile: 105 statements to a few, half the page | 146 ms and 392 kB, the slowest page | profile | M | build | open |
+| C2 | Pages arrive with their content | Home, Discover, Community and the library came empty and asked again | pages | M | build | open |
+| C3 | Libraries and Discover send what a poster needs, and filter in the database | 210 kB for 60 posters | dashboard.ts, entries.ts | M | build | open |
+| C4 | Less script: no database client in the browser, editor and log window when they are opened | 1 MB of script on every page | imports | M | build | open |
+| C5 | Landing pictures as WebP | 4.5 MB each | public | S | build | open |
+| C6 | Image in stages, without root, build tools or secrets, on a supported Node; health check | 3.3 GB, Node 20 is out of support | Dockerfile | M | build | open |
+| C7 | GitHub checks types, lint, tests and build; only the main branch becomes `latest` | Every push of any branch became `latest` | workflow | S | build | open |
+| C8 | Nightly backup script with rotation, and how to restore | Dumps were made by hand | tools/backup.sh | S | build | open |
+| C9 | ESLint without errors | 52 errors hid real ones | everywhere | M | build | open |
+| C10 | README: setting up, testing, deploying, going back | Only the API was described | README | S | build | open |
+
+## Remove
+
+| Id | What | Why | Where | Size | Decision | Status |
+|---|---|---|---|---|---|---|
+| R1 | Polls on lists | 1 poll in all the years, 0 votes, 500 lines and two tables. The tables stay for the owner to drop | list | S | build | open |
+| R2 | `migration/`, `client/`, unused components, routes and packages | Dead | | S | build | open |
+| R3 | Writing 200 rows of watch providers per film | Never read; 213k rows, out of date the next month. The table stays | catalog | S | build | open |
+| R4 | Challenges on lists | 1 in all the years; but it shows the progress of friends side by side, which A4 has not | list | | decline: keep it, fixed and faster | |
+| R5 | 22 themes | 7 of 31 people chose one; they cost nothing now that they are generated | themes | | decline | |
+
+## Open issues on GitHub
+
+| Id | What | Decision | Status |
+|---|---|---|---|
+| #82 | Stars instead of a slider | build: A14 | open |
+| #81 | Profile pictures | build: A12, without banners | open |
+| #80 | Dark mode | build: done in the redesign | built |
+| #79 | Genres on all media | build: A2, on every title | open |
+| #75 | The Departed fails to import | build: G3 | open |
+| #71 | Notifications | build: A5, without changelogs | open |
+| #70 | Sentimental Value has its Norwegian title | build: F8, and `pnpm cli catalog:refresh` for those already here | open |
+| #69 | Install on a phone | build: A17 | open |
+| #68 | You might like, through others | build: A10 | open |
+| #67 | Remove activities | build: A21 | open |
+| #66 | Profile stays old after a change | build: with F1 | open |
+| #65 | Progress as text in "In progress" | build: with C1 | open |
+| #64 | Graph of the time of day | decline: the time is when it was logged, not when it was watched | |
+| #62 | Leaving the progress field counts as progress | build: F4 | open |
+| #61 | Notes at a page or a minute | later: comments (A3) come first; see whether people write more | |
+| #60 | Activity in proportion to progress | build: with A4; an activity says from where to where, and the heatmap counts episodes | open |
+| #59 | Ratings of 0 become empty | build: G5 | open |
+| #55 | One poster per title | build: A13 | open |
+| #54 | Started and completed dates | build: A23 | open |
+| #52 | Bypass auth | build: S1 to S15; the report has no details, so the owner should check it against them | live |
+| #50 | Centre fewer than six posters | decline: the redesign lines posters up from the left on purpose, and Continue and the start for new people fill the page | |
+| #49 | Date picker in Firefox | build: tested in Firefox | open |
+| #48 | Games | decline: needs a source with an account (IGDB) and a kind of progress of its own | |
+| #17 | Ask before unsaved changes are lost | build: A15 | open |
+| #14 | Community page: friends, popular among friends | build: A4, A10 | open |
+| #13 | Import from other services | build: A7: Letterboxd and Goodreads. IMDb and StoryGraph can follow the same way | open |
+| #12 | Top rated pages | decline: Discover sorts by rating; a top 250 of 1162 titles with one or two ratings each says little | |
+| #11 | Suggest titles on sign-up | build: A18 | open |
+| #7 | Profile: description, background, picture | build: A12: picture and description | open |
+| #5 | Lists: one a day, who may vote | decline: polls go (R1), and one challenge in three years asks for no second kind | |
+
+## Upgrade of the live site
+
+The exact commands are in the README. In short: back up; build the new image while the old one runs; from the new image,
+`cli upgrade:before` (makes the unique keys under the names Prisma gives them), `prisma db push` (then only adds tables,
+columns and indexes), `cli upgrade`; start the new version; `cli upgrade` once more for what the old one wrote meanwhile;
+`cli catalog:refresh` for titles without translations. Rehearsed on MySQL 8.4 with a fresh copy.
+
+The old version keeps working against the new schema: every new column is nullable or has a default, no enum gets a new
+value, and activity is still written the way the old version reads it. So going back is starting the old image again.
+
+New columns: `UserActivity.userEntryId`, `progressFrom`, `progressTo`; `UserEntry.startedAt`, `importId`; `User.bio`,
+`timeZone`, `notificationsSeenAt`. New tables: `UserEntryLike`, `UserEntryComment`, `UserAvatar`, `Import`. No column or
+table goes. For the owner to drop one day: `UserListPoll`, `UserListPollVote`, `EntryWatchProvider`, `WatchProvider`.
+
+## What the critic of this plan changed
+
+A reviewer attacked the first version. Taken over: the order of the upgrade, activity without a link is private, ratings are
+only sent when touched, plain SQL for data changes, API v1 takes and returns empty ratings, the embedded editor names its
+entry by an explicit list, no new enum values, the bell is read and not stored, rules for comments, averages from what one
+may see, one rule for the time that counts, undo and visibility for imports, pictures without location and with a hash in
+their address, days by the calendar, addresses by id, unique keys only where nothing reorders, no index for search engines
+on pages about people, default visibility, an address for a review, folded spoilers. Not taken over: a unique key on titles
+(one process and a lock are enough, and the live site has no doubles), and leaving the image, the checks and the backup for
+another time (they are small, and the old image stays one command away).
+
+## Later
+
+- A9 and A16, with the reasons above. IMDb and StoryGraph files.
+- Pinned favourites on a profile.
+- New episodes of series in progress checked by themselves.
+- Pages for people (actors, writers).
