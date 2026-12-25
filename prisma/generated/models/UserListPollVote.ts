@@ -211,7 +211,7 @@ export type UserListPollVoteGroupByOutputType = {
   _max: UserListPollVoteMaxAggregateOutputType | null
 }
 
-type GetUserListPollVoteGroupByPayload<T extends UserListPollVoteGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserListPollVoteGroupByPayload<T extends UserListPollVoteGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserListPollVoteGroupByOutputType, T['by']> &
       {
@@ -1376,6 +1376,11 @@ export type UserListPollVoteFindManyArgs<ExtArgs extends runtime.Types.Extension
    * Skip the first `n` UserListPollVotes.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserListPollVotes.
+   */
   distinct?: Prisma.UserListPollVoteScalarFieldEnum | Prisma.UserListPollVoteScalarFieldEnum[]
 }
 

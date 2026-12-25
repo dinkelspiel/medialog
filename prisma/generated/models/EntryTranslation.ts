@@ -239,7 +239,7 @@ export type EntryTranslationGroupByOutputType = {
   _max: EntryTranslationMaxAggregateOutputType | null
 }
 
-type GetEntryTranslationGroupByPayload<T extends EntryTranslationGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryTranslationGroupByPayload<T extends EntryTranslationGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryTranslationGroupByOutputType, T['by']> &
       {
@@ -1563,6 +1563,11 @@ export type EntryTranslationFindManyArgs<ExtArgs extends runtime.Types.Extension
    * Skip the first `n` EntryTranslations.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryTranslations.
+   */
   distinct?: Prisma.EntryTranslationScalarFieldEnum | Prisma.EntryTranslationScalarFieldEnum[]
 }
 

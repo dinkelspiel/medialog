@@ -199,7 +199,7 @@ export type WatchProviderGroupByOutputType = {
   _max: WatchProviderMaxAggregateOutputType | null
 }
 
-type GetWatchProviderGroupByPayload<T extends WatchProviderGroupByArgs> = Prisma.PrismaPromise<
+export type GetWatchProviderGroupByPayload<T extends WatchProviderGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<WatchProviderGroupByOutputType, T['by']> &
       {
@@ -1094,6 +1094,11 @@ export type WatchProviderFindManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Skip the first `n` WatchProviders.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of WatchProviders.
+   */
   distinct?: Prisma.WatchProviderScalarFieldEnum | Prisma.WatchProviderScalarFieldEnum[]
 }
 

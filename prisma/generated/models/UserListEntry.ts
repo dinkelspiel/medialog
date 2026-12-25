@@ -211,7 +211,7 @@ export type UserListEntryGroupByOutputType = {
   _max: UserListEntryMaxAggregateOutputType | null
 }
 
-type GetUserListEntryGroupByPayload<T extends UserListEntryGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserListEntryGroupByPayload<T extends UserListEntryGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserListEntryGroupByOutputType, T['by']> &
       {
@@ -1256,6 +1256,11 @@ export type UserListEntryFindManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Skip the first `n` UserListEntries.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserListEntries.
+   */
   distinct?: Prisma.UserListEntryScalarFieldEnum | Prisma.UserListEntryScalarFieldEnum[]
 }
 

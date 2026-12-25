@@ -214,7 +214,7 @@ export type UserActivityGroupByOutputType = {
   _max: UserActivityMaxAggregateOutputType | null
 }
 
-type GetUserActivityGroupByPayload<T extends UserActivityGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserActivityGroupByPayload<T extends UserActivityGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserActivityGroupByOutputType, T['by']> &
       {
@@ -1300,6 +1300,11 @@ export type UserActivityFindManyArgs<ExtArgs extends runtime.Types.Extensions.In
    * Skip the first `n` UserActivities.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserActivities.
+   */
   distinct?: Prisma.UserActivityScalarFieldEnum | Prisma.UserActivityScalarFieldEnum[]
 }
 

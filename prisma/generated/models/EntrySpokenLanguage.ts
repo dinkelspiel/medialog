@@ -200,7 +200,7 @@ export type EntrySpokenLanguageGroupByOutputType = {
   _max: EntrySpokenLanguageMaxAggregateOutputType | null
 }
 
-type GetEntrySpokenLanguageGroupByPayload<T extends EntrySpokenLanguageGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntrySpokenLanguageGroupByPayload<T extends EntrySpokenLanguageGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntrySpokenLanguageGroupByOutputType, T['by']> &
       {
@@ -1211,6 +1211,11 @@ export type EntrySpokenLanguageFindManyArgs<ExtArgs extends runtime.Types.Extens
    * Skip the first `n` EntrySpokenLanguages.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntrySpokenLanguages.
+   */
   distinct?: Prisma.EntrySpokenLanguageScalarFieldEnum | Prisma.EntrySpokenLanguageScalarFieldEnum[]
 }
 

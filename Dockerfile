@@ -14,7 +14,7 @@ RUN chmod 777 /usr/src/app -R
 RUN chmod 744 ./prisma/schema.prisma
 
 RUN pnpm install
-RUN pnpm dlx prisma generate
+RUN pnpm exec prisma generate
 
 # Skip the db push if it is the github actions running
 ARG BUILD_ENV=default

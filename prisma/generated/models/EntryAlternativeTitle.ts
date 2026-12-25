@@ -218,7 +218,7 @@ export type EntryAlternativeTitleGroupByOutputType = {
   _max: EntryAlternativeTitleMaxAggregateOutputType | null
 }
 
-type GetEntryAlternativeTitleGroupByPayload<T extends EntryAlternativeTitleGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryAlternativeTitleGroupByPayload<T extends EntryAlternativeTitleGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryAlternativeTitleGroupByOutputType, T['by']> &
       {
@@ -1428,6 +1428,11 @@ export type EntryAlternativeTitleFindManyArgs<ExtArgs extends runtime.Types.Exte
    * Skip the first `n` EntryAlternativeTitles.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryAlternativeTitles.
+   */
   distinct?: Prisma.EntryAlternativeTitleScalarFieldEnum | Prisma.EntryAlternativeTitleScalarFieldEnum[]
 }
 
