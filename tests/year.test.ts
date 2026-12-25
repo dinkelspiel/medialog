@@ -223,20 +223,27 @@ describe('next to the year before', () => {
   const titles = (count: number, ...genres: string[]) => Array.from({ length: count }, () => genres);
 
   it('says it is the same taste, and names what was at the top both years', () => {
-    const before = [...titles(8, 'Drama', 'Comedy'), ...titles(4, 'Crime')];
-    const now = [...titles(6, 'Drama', 'Comedy'), ...titles(5, 'Crime'), ...titles(1, 'Horror')];
+    const before = [...titles(16, 'Drama', 'Comedy'), ...titles(8, 'Crime')];
+    const now = [...titles(12, 'Drama', 'Comedy'), ...titles(10, 'Crime'), ...titles(2, 'Horror')];
     const shift = genreShift(now, before);
     expect(shift).toMatchObject({ same: true, both: ['Comedy', 'Drama', 'Crime'] });
-    expect(shift!.rows[0]).toEqual({ name: 'Comedy', now: 0.5, before: 8 / 12 });
+    expect(shift!.rows[0]).toEqual({ name: 'Comedy', now: 0.5, before: 16 / 24 });
   });
 
   it('says it is a switch-up, and names what grew and what shrank', () => {
-    const before = [...titles(9, 'Horror', 'Thriller'), ...titles(3, 'Drama')];
-    const now = [...titles(9, 'Comedy', 'Romance'), ...titles(3, 'Drama')];
+    const before = [...titles(18, 'Horror', 'Thriller'), ...titles(6, 'Drama')];
+    const now = [...titles(18, 'Comedy', 'Romance'), ...titles(6, 'Drama')];
     const shift = genreShift(now, before)!;
     expect(shift).toMatchObject({ same: false, more: ['Comedy', 'Romance'], less: ['Horror', 'Thriller'] });
     // From what grew to what shrank, and what stayed isn't a change.
     expect(shift.rows.map(row => row.name)).toEqual(['Comedy', 'Romance', 'Drama', 'Horror', 'Thriller']);
+  });
+
+  it('sees that a genre halved, also when every title has several', () => {
+    // A real pair of years: two thirds animated adventures, then half comedies.
+    const before = [...titles(65, 'Animation', 'Action', 'Adventure', 'Fantasy'), ...titles(35, 'Comedy', 'Drama')];
+    const now = [...titles(30, 'Animation', 'Action', 'Adventure', 'Fantasy'), ...titles(55, 'Comedy', 'Drama'), ...titles(15, 'Drama')];
+    expect(genreShift(now, before)).toMatchObject({ same: false, more: ['Drama', 'Comedy'] });
   });
 
   it('takes the joined genres of series for the single ones of films', () => {
@@ -244,7 +251,7 @@ describe('next to the year before', () => {
     const series = [...titles(10, 'Action & Adventure'), ...titles(10, 'Sci-Fi & Fantasy')];
     expect(genreShift(series, films)).toMatchObject({ same: true });
     // A title in both names of one genre has it once.
-    expect(genreShift(titles(10, 'Action', 'Action & Adventure'), titles(10, 'Action'))!.rows).toContainEqual({ name: 'Action', now: 1, before: 1 });
+    expect(genreShift(titles(ENOUGH, 'Action', 'Action & Adventure'), titles(ENOUGH, 'Action'))!.rows).toContainEqual({ name: 'Action', now: 1, before: 1 });
   });
 
   it('says nothing about taste with too few titles, or titles without a genre', () => {
