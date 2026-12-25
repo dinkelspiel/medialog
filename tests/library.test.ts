@@ -28,6 +28,17 @@ const activity = async () =>
   (await prisma.userActivity.findMany({ where: { userId: user.id }, orderBy: { id: 'asc' } })).map(a => `${a.type} ${a.additionalData}`);
 const stored = (id: number) => prisma.userEntry.findUniqueOrThrow({ where: { id } });
 
+it('a library is only empty when nothing is in it, whatever is hidden or searched', async () => {
+  const page = (viewer: typeof api, filterCategories: typeof categories, filterTitle = '') =>
+    viewer.dashboard.getEntriesByUsername({ username: user.username, filterStatus: 'all', filterCategories, filterTitle, filterStyle: 'updated', filterRatingRange: [0, 100] });
+  for (const shown of [categories, ['Movie' as const], []]) expect((await page(api, shown))!.isEmpty).toBe(true);
+  await logEntry(user, film, { visibility: 'private' });
+  for (const shown of [categories, ['Book' as const], []]) expect((await page(api, shown))!.isEmpty).toBe(false);
+  expect(await page(api, categories, 'no such thing')).toMatchObject({ userEntries: [], isEmpty: false });
+  // To somebody who may not see it, it is as good as empty.
+  expect((await page(await as(await makeUser()), categories))!.isEmpty).toBe(true);
+});
+
 describe('logging', () => {
   it('adds a title once, however quickly it is tapped', async () => {
     const results = await Promise.all([1, 2, 3].map(() => api.userEntry.create({ entryId: film.id })));
@@ -159,6 +170,17 @@ describe('watching something again', () => {
     expect(page.userEntries).toMatchObject([{ id: again.id, times: 2 }]);
     expect((await api.userEntry.get({ id: { entryId: film.id } }))!.id).toBe(again.id);
     expect(await activity()).toEqual(['statusUpdate completed|1']);
+  });
+
+  it('averages the same in Discover and on the page of the title', async () => {
+    const other = await makeUser();
+    await logEntry(user, film, { rating: 20, watchedAt: new Date('2020-01-01') });
+    await logEntry(user, film, { rating: 100, watchedAt: new Date('2024-01-01') });
+    await logEntry(other, film, { rating: 60 });
+    const found = await api.entries.discover({ query: 'Film', categories, sort: 'rating', libraryStatus: 'all', ratingRange: [0, 100], limit: 60 });
+    const page = await api.entries.getEntryPage({ entryId: film.id });
+    expect(found.items.find(item => item.id === film.id)).toMatchObject({ averageRating: 80, ratingCount: 2 });
+    expect(page.ratings).toMatchObject({ average: 80, count: 2 });
   });
 
   it('an old time that is added later stays an old one', () => {

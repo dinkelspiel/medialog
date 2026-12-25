@@ -14,13 +14,14 @@ import { FilterView } from './FilterView';
 import Welcome from './welcome';
 
 const Dashboard = () => {
-  const { input, isSearching, hidesCategories } = useLibraryInput();
+  const { input, isSearching } = useLibraryInput();
   const library = api.dashboard.getEntries.useInfiniteQuery(input, { getNextPageParam: page => page.nextCursor });
   const items = useMemo(() => library.data?.pages.flatMap(page => page.userEntries) ?? [], [library.data]);
   // The window keeps its entry while it closes.
   const [editing, setEditing] = useState<{ id: number; open: boolean } | null>(null);
   const [logging, setLogging] = useState(false);
-  const isNew = library.isSuccess && items.length === 0 && !isSearching && !hidesCategories;
+  const isEmpty = library.data?.pages[0]?.isEmpty ?? false;
+  const isNew = isEmpty && !isSearching;
 
   return (
     <HeaderLayout>
@@ -42,7 +43,7 @@ const Dashboard = () => {
             query={library}
             items={items}
             isSearching={isSearching}
-            hidesCategories={hidesCategories}
+            isEmpty={isEmpty}
             empty={<Welcome onLog={() => setLogging(true)} />}
             poster={item => (
               <UserEntryCardObject

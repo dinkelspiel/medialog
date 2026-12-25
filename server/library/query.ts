@@ -56,7 +56,12 @@ export const libraryPage = async ({
   offset: number;
   limit: number;
 }) => {
-  if (categories.length === 0) return { userEntries: [], nextCursor: undefined };
+  /** Nothing at all that the viewer may see, whatever is searched and hidden. */
+  const isEmpty = async () => {
+    const [any] = await sqlRows<{ id: number }>`SELECT ue.id FROM UserEntry ue WHERE ue.userId = ${userId} AND ${visibleSql('ue', viewer)} LIMIT 1`;
+    return !any;
+  };
+  if (categories.length === 0) return { userEntries: [], nextCursor: undefined, isEmpty: await isEmpty() };
   const [low, high] = ratings;
   const rated = status !== 'planning' && (low > 0 || high < 100);
   const rows = await sqlRows<{ id: number; times: number }>`
@@ -82,6 +87,7 @@ export const libraryPage = async ({
       return entry ? [{ ...entry, times: times }] : [];
     }),
     nextCursor: rows.length > limit ? offset + limit : undefined,
+    isEmpty: rows.length === 0 && offset === 0 && (await isEmpty()),
   };
 };
 

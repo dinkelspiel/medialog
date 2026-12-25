@@ -23,7 +23,6 @@ export const useLibraryInput = () => {
     input: { limit: 60, filterStatus, filterCategories: mediaTypeFiltersToCategories(filters), filterTitle: title, filterStyle, filterRatingRange },
     /** Looking for something now. A category that is off is no search: it stays off for months. */
     isSearching: filterTitle !== '' || filterStatus !== 'all' || filterRatingRange[0] !== 0 || filterRatingRange[1] !== 100,
-    hidesCategories: !(filters.movie && filters.book && filters.series),
   };
 };
 
@@ -32,7 +31,7 @@ const LibraryGrid = ({
   query,
   items,
   isSearching,
-  hidesCategories,
+  isEmpty,
   poster,
   empty,
 }: {
@@ -42,7 +41,8 @@ const LibraryGrid = ({
   };
   items: LibraryItem[];
   isSearching: boolean;
-  hidesCategories: boolean;
+  /** There is nothing in this library, also not in a category that is off. */
+  isEmpty: boolean;
   poster: (item: LibraryItem) => ReactNode;
   /** Instead of posters, for a library without anything in it. */
   empty: ReactNode;
@@ -64,10 +64,10 @@ const LibraryGrid = ({
       <div ref={end} />
       {query.isSuccess && items.length === 0 && (isSearching ? (
         <EmptyState title="Nothing matches">Try another title, or fewer filters.</EmptyState>
-      ) : hidesCategories ? (
-        <EmptyState title="Nothing in these categories">Turn on more of them, or log something new.</EmptyState>
-      ) : (
+      ) : isEmpty ? (
         empty
+      ) : (
+        <EmptyState title="Nothing in these categories">Turn on more of them, or log something new.</EmptyState>
       ))}
       {query.isSuccess && !query.hasNextPage && items.length > 20 && <EndOfList />}
     </>

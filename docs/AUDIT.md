@@ -223,27 +223,27 @@ another time (they are small, and the old image stays one command away).
 
 ## What the review of the finished branch found
 
-A reviewer read the diff and tried it. Everything it found is fixed; each has a test unless it says otherwise.
+A reviewer read the diff and tried it. Everything it found is fixed, and has a test unless it says otherwise. Testing 3 again showed that a new account with a category off still missed the welcome; that is fixed too.
 
 | | Finding | |
 |---|---|---|
 | 1 | A link in a title's window changed the page behind it, and the window stayed | fixed |
 | 2 | The first line of the deploy steps ran a script that the pull after it brings | fixed: pull, then back up |
-| 3 | Continue and the welcome were gone for anyone with a category switched off | fixed; no test |
+| 3 | Continue and the welcome were gone for anyone with a category switched off | fixed |
 | 4 | A review written later than the day something was finished was no news | fixed |
 | 5 | An app that syncs progress took the date from something finished | fixed: for API v1 it stays as it was |
 | 6 | After a reload with the window open, the title's page didn't show what was changed | fixed |
 | 7 | An import without a date came before the book being read | fixed |
-| 8 | Undo took back the status and left the rating and the note | fixed: it is only offered when nothing was written or rated; no test |
+| 8 | Undo took back the status and left the rating and the note | fixed: it is only offered when nothing was written or rated |
 | 9 | The compose file couldn't open a database made by the one before it | fixed: the versions it had; tried by the reviewer |
-| 10 | Text typed while a review was being saved was lost | fixed; no test |
-| 11 | The next person to sign in in a tab could see what the last one had loaded | fixed; no test |
+| 10 | Text typed while a review was being saved was lost | fixed |
+| 11 | The next person to sign in in a tab could see what the last one had loaded | fixed |
 | 12 | The feed began again when the last row of a page was gone | fixed |
 | 13 | An app couldn't finish a title that stood at its end already | fixed |
 | 14 | Undoing an import missed plans that were made while it ran | fixed |
 | 15 | Undoing an import left a filled plan with another visibility and date | fixed |
 | 16 | Changing the password leaves connected apps in, and didn't say so | fixed: it says so, and where to disconnect them |
-| 17 | Discover and a title's page averaged differently after a rewatch | fixed; no test |
+| 17 | Discover and a title's page averaged differently after a rewatch | fixed |
 | 18 | Going back worked for one deployment only | fixed: a tag with the day |
 | 19 | The new image has no `.env` in it, so `db push` needs its address from the service | fixed: a step that lists what is there. The live service has all of them |
 

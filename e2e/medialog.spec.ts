@@ -1,8 +1,9 @@
 import { APIRequestContext, Browser, expect, Page, test as base } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
-import { oauthClient, PORT, PROXY_PORT } from './environment';
+import { oauthClient, PORT, PROXY_PORT, serverEnv } from './environment';
 
 const FILM = 'The Quiet Harbour', FILM_2 = 'Harbour & Sea #2', SEASON = 'Lighthouse: Season 1', NEXT = 'Lighthouse: Season 2', BOOK = 'A Book of Tides';
 const PASSWORD = 'a long password';
@@ -503,6 +504,250 @@ test('settings: a picture, a line, the password, and the end of the account', as
   await page.waitForURL(url => url.pathname === '/');
   await visit(page, `/@${name}`);
   await expect(page.getByText('User not found')).toBeVisible();
+});
+
+const openSettings = async ({ page, name, phone }: Person, section: string) => {
+  if (phone) {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
+  } else {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+  }
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByRole('tab', { name: section }).click();
+  return settings;
+};
+
+test('an account: a new address, another device, who sees new entries, a forgotten password', async ({ me, other }) => {
+  const { page, name } = me;
+  const second = (await other()).page;
+  const logIn = async (email: string, password: string) => {
+    await second.context().clearCookies();
+    await visit(second, '/auth/login');
+    await second.getByLabel('Email').fill(email);
+    await second.getByLabel('Password').fill(password);
+    await second.getByRole('button', { name: 'Log in' }).click();
+    await second.waitForURL('**/dashboard');
+  };
+
+  let settings = await openSettings(me, 'Account');
+  await settings.getByLabel('Email address').fill(`new_${name}@example.test`);
+  await settings.getByLabel('Your password', { exact: true }).fill(PASSWORD);
+  await settings.getByRole('button', { name: 'Change email' }).click();
+  await toast(page, 'Email changed');
+  await settings.getByRole('radio', { name: /Private/ }).click();
+  await toast(page, 'Saved for what you log from now on');
+  await page.keyboard.press('Escape');
+  await expect(settings).toHaveCount(0);
+  // On a phone the menu it was opened from is under it.
+  if (me.phone) await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await log(me, FILM);
+  await expect(editor(page).getByRole('button', { name: /^Private/ })).toBeVisible();
+  await closeLogWindow(page);
+
+  // The new address gets another device in, and this one can put it out again.
+  await logIn(`new_${name}@example.test`, PASSWORD);
+  await visit(page, '/dashboard');
+  settings = await openSettings(me, 'Devices and apps');
+  await settings.getByRole('button', { name: /^Sign out .*, signed in/ }).click();
+  await toast(page, 'Device signed out');
+  await expect(settings.getByRole('button', { name: /^Sign out/ })).toHaveCount(0);
+  await visit(second, '/dashboard');
+  await second.waitForURL(/\/auth\/login/);
+
+  // The owner makes a link with one command. It works once, and puts everything else out.
+  const said = execFileSync('node_modules/.bin/tsx', ['cli/cli.ts', 'reset-link', name, '--url', `http://localhost:${PORT}`], { env: { ...process.env, ...serverEnv() } }).toString();
+  const link = /http\S+/.exec(said)![0];
+  await visit(second, link);
+  await second.getByLabel('New password', { exact: true }).fill('remembered this time');
+  await second.getByLabel('Confirm new password').fill('remembered this time');
+  await second.getByRole('button', { name: /password/i }).click();
+  await second.waitForURL(/\/auth\/login/);
+  await visit(second, link);
+  await expect(second.getByLabel('Confirm new password')).toHaveCount(0);
+  await logIn(`new_${name}@example.test`, 'remembered this time');
+  await visit(page, '/dashboard');
+  await page.waitForURL(/\/auth\/login/);
+});
+
+test('friends: the same watchlist, a review folded away, and an activity taken back', async ({ me, other }) => {
+  const friend = await other();
+  const { page } = me;
+  const activity = (name: string) => page.getByRole('article').filter({ hasText: name });
+  await log(friend, FILM_2, 'harbour');
+  await closeLogWindow(friend.page);
+  await log(friend, SEASON, 'lighthouse');
+  await review(friend.page, { stars: 3, notes: 'The keeper did it.' });
+  await closeLogWindow(friend.page);
+
+  await visit(page, '/community/people');
+  await page.getByRole('searchbox').fill(friend.name);
+  await page.getByRole('button', { name: `Follow ${friend.name}` }).click();
+  await toast(page, `You follow ${friend.name}`);
+  await visit(page, '/dashboard');
+  await log(me, FILM_2, 'harbour');
+  await closeLogWindow(page);
+  await log(me, SEASON, 'lighthouse');
+  await setStatus(page, 'Watching');
+  await closeLogWindow(page);
+
+  await visit(page, '/discover');
+  const together = page.locator('section').filter({ has: page.getByRole('heading', { name: 'On your watchlist and theirs' }) });
+  await expect(together.getByRole('link', { name: FILM_2 }).first()).toBeVisible();
+  await expect(together.getByText(`With ${friend.name}`)).toBeVisible();
+
+  await visit(page, '/community/feed');
+  const theirs = activity(SEASON).filter({ hasText: friend.name });
+  await expect(theirs).toContainText('You are in the middle of this.');
+  await expect(theirs).not.toContainText('The keeper did it.');
+  await theirs.getByRole('button', { name: 'Show the review' }).click();
+  await expect(theirs).toContainText('The keeper did it.');
+  await expect(theirs.getByRole('button', { name: /^More about/ })).toHaveCount(0);
+
+  const mine = activity(SEASON).filter({ hasText: me.name });
+  await mine.hover();
+  await mine.getByRole('button', { name: `More about ${SEASON}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove from activity' }).click();
+  await toast(page, 'Removed from your activity');
+  await expect(mine).toHaveCount(0);
+  await reload(page);
+  await expect(theirs).toBeVisible();
+  await expect(mine).toHaveCount(0);
+});
+
+test('an entry: begun, finished, a rating taken away, and what is typed while it is saved', async ({ me }) => {
+  const { page } = me;
+  await log(me, SEASON, 'lighthouse');
+  await setStatus(page, 'Watching');
+  await expect(editor(page).getByText(/Started \w+ \d+, \d+$/)).toBeVisible();
+  await setStatus(page, 'Completed');
+  await editor(page).getByRole('tab', { name: 'Status' }).click();
+  await expect(editor(page).getByText(/Started .* · Finished /)).toBeVisible();
+
+  await review(page, { stars: 2, notes: 'One' });
+  await editor(page).getByRole('button', { name: 'Remove the rating' }).click();
+  await expect(editor(page).getByText('Not rated')).toBeVisible();
+  // A slow server: there is time to go on writing.
+  let slow = () => {};
+  const waiting = new Promise<void>(done => (slow = done));
+  await page.route(/userEntry\.update/, async route => {
+    await waiting;
+    await route.continue();
+  }, { times: 1 });
+  await editor(page).getByRole('button', { name: 'Save' }).click();
+  await editor(page).getByLabel('Notes').fill('One, and more');
+  const saved = page.waitForResponse(/userEntry\.update/);
+  slow();
+  await saved;
+  await expect(editor(page).getByRole('button', { name: 'Save' })).toBeEnabled();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('One, and more');
+  await editor(page).getByRole('button', { name: 'Save' }).click();
+  await expect(editor(page).getByRole('button', { name: 'Save' })).toBeDisabled();
+  await closeLogWindow(page);
+  await reload(page);
+  await poster(page, SEASON).click();
+  await expect(editor(page).getByLabel('Notes')).toHaveValue('One, and more');
+  await expect(editor(page).getByText('Not rated')).toBeVisible();
+  await close(page);
+
+  // Rating what was only planned completes it. Taking that back would leave the rating behind, so it isn't offered.
+  await log(me, FILM);
+  await review(page, { stars: 4 });
+  await toast(page, 'Completed');
+  await expect(page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});
+
+test('a category switched off, and the next person in the same tab', async ({ me }) => {
+  const { page, phone } = me;
+  const heading = page.getByRole('heading', { name: /^Continue/ });
+  const toggle = async (category: string) => {
+    if (phone) await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: category, exact: true }).click();
+    if (phone) await page.keyboard.press('Escape');
+  };
+  await toggle('Books');
+  await expect(page.getByText('Nothing here yet')).toBeVisible();
+  await toggle('Books');
+  await log(me, SEASON, 'lighthouse');
+  await setStatus(page, 'Watching');
+  await closeLogWindow(page);
+  await expect(heading).toBeVisible();
+  await toggle('Books');
+  await expect(poster(page, SEASON).first()).toBeVisible();
+  await expect(heading).toBeVisible();
+  await toggle('TV series');
+  await expect(heading).toHaveCount(0);
+  await expect(page.getByText('Nothing in these categories')).toBeVisible();
+  await toggle('TV series');
+
+  if (phone) {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
+  } else {
+    await page.getByRole('button', { name: me.name }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
+  }
+  await page.waitForURL(url => url.pathname === '/');
+  await signUp(page);
+  await expect(page.getByText('Nothing here yet')).toBeVisible();
+  await expect(page.getByText(SEASON)).toHaveCount(0);
+});
+
+test('a challenge on a list, a table of everything, and a place on the home screen', async ({ me }) => {
+  const { page, name } = me;
+  await log(me, FILM);
+  await review(page, { stars: 4, notes: 'Quotes "and", commas' });
+  await closeLogWindow(page);
+  await visit(page, `/@${name}`);
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Name').fill('By the sea');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.waitForURL(/\/lists\/\d+$/);
+  await page.getByRole('button', { name: 'Add media' }).click();
+  await page.getByRole('dialog', { name: 'Add to By the sea' }).getByRole('searchbox').fill(FILM);
+  await page.getByRole('dialog', { name: 'Add to By the sea' }).getByRole('button', { name: FILM, exact: true }).click();
+  await expect(page.locator('main [data-slot=poster]')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Add a challenge' }).click();
+  const form = page.getByRole('dialog', { name: 'Add a challenge' });
+  await form.getByLabel('Name').fill('Before spring');
+  const pick = async (field: string, year: string) => {
+    await form.getByLabel(field, { exact: true }).click();
+    await page.getByLabel(/Choose the Year/).selectOption(year);
+    await page.getByLabel(/Choose the Month/).selectOption('0');
+    await page.getByRole('button', { name: new RegExp(`January 15th, ${year}`) }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByLabel(/Choose the Year/)).toHaveCount(0);
+    await expect(form.getByLabel(field, { exact: true })).toContainText(`Jan 15, ${year}`);
+  };
+  const year = new Date().getFullYear();
+  await pick('From', String(year - 1));
+  await pick('To', String(year + 1));
+  await form.getByRole('button', { name: 'Add challenge' }).click();
+  await toast(page, 'Challenge created');
+  await expect(page.getByText('Running').first()).toBeVisible();
+  await expect(page.getByText(/1 of 1|100\s?%/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Before spring' }).click();
+  await page.getByRole('button', { name: 'Delete challenge' }).click();
+  await toast(page, 'Challenge deleted');
+  await expect(page.getByText('Before spring')).toHaveCount(0);
+
+  const settings = await openSettings(me, 'Your data');
+  const download = page.waitForEvent('download');
+  await settings.getByRole('link', { name: 'Download CSV' }).click();
+  const table = readFileSync(await (await download).path(), 'utf8');
+  expect(table).toContain(FILM);
+  expect(table).toContain('"Quotes ""and"", commas"');
+
+  const address = await page.locator('link[rel=manifest]').getAttribute('href');
+  const manifest = await (await page.request.get(address!)).json();
+  expect(manifest).toMatchObject({ name: 'Medialog', display: 'standalone', start_url: '/dashboard' });
+  for (const icon of manifest.icons) {
+    const picture = await page.request.get(icon.src);
+    expect([picture.status(), picture.headers()['content-type']]).toEqual([200, 'image/png']);
+  }
 });
 
 // ---- Other apps: the contract in the README.
