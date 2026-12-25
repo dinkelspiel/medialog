@@ -1,10 +1,8 @@
 import prisma from '@/server/db';
 import { createTRPCRouter, publicProcedure } from '../trpc';
 import { getDefaultWhereForTranslations } from './dashboard_';
-import {
-  safeUserSelect,
-  validateSessionTokenFromHeaders,
-} from '@/server/auth/validateSession';
+import { validateSessionTokenFromHeaders } from '@/server/auth/validateSession';
+import { visibleActivityIds } from '@/server/auth/visibility';
 import { subMonths } from 'date-fns';
 import { z } from 'zod';
 import { Category } from '@/prisma/generated/browser';
@@ -12,6 +10,34 @@ import { Category } from '@/prisma/generated/browser';
 const categoriesSchema = z.array(
   z.string().refine(e => ['Book', 'Movie', 'Series'].includes(e))
 );
+
+/** A page of what people did, as far as the viewer may see it. The cursor is the last row of the page before. */
+const activityPage = async ({
+  viewer,
+  limit,
+  ...filter
+}: {
+  viewer: Awaited<ReturnType<typeof validateSessionTokenFromHeaders>>;
+  userId?: number;
+  categories: string[];
+  cursor?: number | null;
+  limit: number;
+}) => {
+  const ids = await visibleActivityIds({ viewer, ...filter, take: limit + 1 });
+  const activity = await prisma.userActivity.findMany({
+    where: { id: { in: ids.slice(0, limit) } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: {
+      user: { select: { id: true, username: true } },
+      entry: { include: { translations: getDefaultWhereForTranslations(viewer) } },
+    },
+  });
+
+  return {
+    activity,
+    nextCursor: ids.length > limit ? ids[limit - 1] : undefined,
+  };
+};
 
 export const communityRouter = createTRPCRouter({
   getUserActivity: publicProcedure
@@ -25,43 +51,13 @@ export const communityRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const authUser = await validateSessionTokenFromHeaders(ctx.headers);
 
-      const limit = 10;
-
-      const activity = await prisma.userActivity.findMany({
-        where: {
-          userId: input.userId,
-          NOT: {
-            type: 'progressUpdate',
-          },
-          entry: {
-            category: {
-              in: input.categories as Category[],
-            },
-          },
-        },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        cursor: input.cursor ? { id: input.cursor } : undefined,
-        skip: input.cursor ? 1 : 0,
-        include: {
-          entry: {
-            include: {
-              translations: getDefaultWhereForTranslations(authUser),
-            },
-          },
-        },
+      return activityPage({
+        viewer: authUser,
+        userId: input.userId,
+        categories: input.categories,
+        cursor: input.cursor,
+        limit: 10,
       });
-
-      let nextCursor: typeof input.cursor | undefined = undefined;
-      if (activity.length > limit) {
-        const nextItem = activity.pop();
-        nextCursor = nextItem!.id;
-      }
-
-      return {
-        activity,
-        nextCursor,
-      };
     }),
   getFeed: publicProcedure
     .input(
@@ -73,46 +69,12 @@ export const communityRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const authUser = await validateSessionTokenFromHeaders(ctx.headers);
 
-      const limit = 50;
-
-      const activity = await prisma.userActivity.findMany({
-        where: {
-          NOT: {
-            type: 'progressUpdate',
-          },
-          entry: {
-            category: {
-              in: input.categories as Category[],
-            },
-          },
-        },
-        orderBy: {
-          createdAt: 'desc',
-        },
-        take: limit + 1,
-        cursor: input.cursor ? { id: input.cursor } : undefined,
-        include: {
-          user: {
-            select: safeUserSelect(),
-          },
-          entry: {
-            include: {
-              translations: getDefaultWhereForTranslations(authUser),
-            },
-          },
-        },
+      return activityPage({
+        viewer: authUser,
+        categories: input.categories,
+        cursor: input.cursor,
+        limit: 50,
       });
-
-      let nextCursor: typeof input.cursor | undefined = undefined;
-      if (activity.length > limit) {
-        const nextItem = activity.pop();
-        nextCursor = nextItem!.id;
-      }
-
-      return {
-        activity,
-        nextCursor,
-      };
     }),
   getTrending: publicProcedure
     .input(

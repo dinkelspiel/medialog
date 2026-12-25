@@ -3,7 +3,7 @@ import { protectedProcedure } from '../trpc';
 import { unstable_cache } from 'next/cache';
 import prisma from '@/server/db';
 import {
-  safeUserSelect,
+  publicUserSelect,
   validateSessionToken,
   validateSessionTokenFromHeaders,
 } from '@/server/auth/validateSession';
@@ -14,6 +14,7 @@ import {
 import { publicProcedure } from '../trpc';
 import z from 'zod';
 import { Category } from '@/prisma/generated/browser';
+import { visibleTo } from '@/server/auth/visibility';
 
 const userEntryStatusFilterSchema = z.enum([
   'all',
@@ -64,7 +65,8 @@ const getUserEntriesPage = async ({
   input,
   userId,
 }: {
-  authUser: NonNullable<Awaited<ReturnType<typeof validateSessionTokenFromHeaders>>>;
+  /** Who is looking, which decides what they get to see. */
+  authUser: Awaited<ReturnType<typeof validateSessionTokenFromHeaders>>;
   input: z.infer<typeof userEntriesPageInput>;
   userId: number;
 }) => {
@@ -99,6 +101,7 @@ const getUserEntriesPage = async ({
     (input.filterRatingRange[0] !== 0 || input.filterRatingRange[1] !== 100);
   const userEntries = await prisma.userEntry.findMany({
     where: {
+      AND: visibleTo(authUser),
       userId,
       status:
         input.filterStatus === 'all'
@@ -114,12 +117,13 @@ const getUserEntriesPage = async ({
     },
     include: {
       user: {
-        select: safeUserSelect(),
+        select: publicUserSelect(),
       },
       entry: {
         include: {
           userEntries: {
             where: {
+              AND: visibleTo(authUser),
               userId,
             },
           },
@@ -295,7 +299,7 @@ export const dashboardRouter = createTRPCRouter({
         where: {
           username: input.username,
         },
-        select: safeUserSelect(),
+        select: publicUserSelect(),
       });
     }),
   getEntriesByUsername: publicProcedure
@@ -310,7 +314,7 @@ export const dashboardRouter = createTRPCRouter({
         where: {
           username: input.username,
         },
-        select: safeUserSelect(),
+        select: publicUserSelect(),
       });
 
       if (!user) {
@@ -318,55 +322,10 @@ export const dashboardRouter = createTRPCRouter({
       }
 
       return getUserEntriesPage({
-        authUser: authUser ?? user,
+        authUser,
         input,
         userId: user.id,
       });
-    }),
-  getByUsername: publicProcedure
-    .input(
-      z.object({
-        username: z.string(),
-      })
-    )
-    .query(async ({ ctx, input }) => {
-      const authUser = await validateSessionTokenFromHeaders(ctx.headers);
-      const user = await prisma.user.findFirst({
-        where: {
-          username: input.username,
-        },
-        select: safeUserSelect(),
-      });
-
-      if (!user) {
-        return null;
-      }
-
-      const userEntries = await prisma.userEntry.findMany({
-        where: {
-          userId: user.id,
-        },
-        include: {
-          user: {
-            select: safeUserSelect(),
-          },
-          entry: {
-            include: {
-              userEntries: {
-                where: {
-                  userId: user.id,
-                },
-              },
-              translations: getDefaultWhereForTranslations(authUser),
-            },
-          },
-        },
-      });
-
-      return {
-        user,
-        userEntries,
-      };
     }),
   get: protectedProcedure.query(async ({ ctx }) => {
     const userEntries = await prisma.userEntry.findMany({
@@ -375,7 +334,7 @@ export const dashboardRouter = createTRPCRouter({
       },
       include: {
         user: {
-          select: safeUserSelect(),
+          select: publicUserSelect(),
         },
         entry: {
           include: {

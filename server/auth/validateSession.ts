@@ -79,8 +79,8 @@ export async function validateSessionTokenFromHeaders(
     const idx = cookie.indexOf('=');
     if (idx === -1) return;
     const name = cookie.slice(0, idx).trim();
-    const val = cookie.slice(idx + 1).trim();
-    cookiesMap[name] = decodeURIComponent(val);
+    // Only our own: another cookie on the domain may hold a % that can't be decoded.
+    if (name === 'mlSessionToken') cookiesMap[name] = cookie.slice(idx + 1).trim();
   });
 
   const sessionToken = cookiesMap['mlSessionToken'];
@@ -104,6 +104,7 @@ export async function validateSessionTokenFromHeaders(
   return session.user;
 }
 
+/** The signed-in user, for that user alone: it has their email address. */
 export const safeUserSelect = () => ({
   id: true,
   username: true,
@@ -119,8 +120,27 @@ export const safeUserSelect = () => ({
   dailyStreakStarted: true,
   dailyStreakUpdated: true,
 
-  invitedBy: true,
-  invitedById: true,
+  createdAt: true,
+});
+
+/** What anyone may know about anyone. For every query whose answer reaches somebody else than the user it is about. */
+export const publicUserSelect = () => ({
+  id: true,
+  username: true,
+
+  dailyStreakLength: true,
+  dailyStreakLongest: true,
+  dailyStreakStarted: true,
+  dailyStreakUpdated: true,
 
   createdAt: true,
 });
+export type PublicUser = {
+  id: number;
+  username: string;
+  dailyStreakLength: number;
+  dailyStreakLongest: number;
+  dailyStreakStarted: Date;
+  dailyStreakUpdated: Date;
+  createdAt: Date;
+};

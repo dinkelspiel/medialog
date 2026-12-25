@@ -18,11 +18,11 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
       return createTRPCContext({ headers: new Headers(headersInit), res, req });
     },
-    onError:
-      process.env.NODE_ENV === 'development'
-        ? ({ path, error }) => {
-            console.error(`❌ tRPC failed on ${path ?? '<no-path>'}: ${error.message}`);
-          }
-        : undefined,
+    onError({ path, error }) {
+      // The visitor only gets a general sentence for these, so the log needs the rest.
+      if (error.code === 'INTERNAL_SERVER_ERROR') {
+        console.error(`[TRPC] ${path ?? '<no-path>'} failed`, error.cause ?? error);
+      }
+    },
   })(req, res);
 }

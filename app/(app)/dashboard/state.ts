@@ -1,4 +1,4 @@
-import { SafeUser } from '@/server/auth/validateSession';
+import { PublicUser } from '@/server/auth/validateSession';
 import {
   Category,
   Entry,
@@ -19,7 +19,7 @@ export type FilterStyle =
   | 'updated';
 export type ExtendedUserEntry = UserEntry & {
   entry: EntryWithTranslation;
-} & { user: NonNullable<SafeUser> };
+} & { user: PublicUser };
 
 type DashboardStore = {
   filterStatus: UserEntryStatus | 'all';

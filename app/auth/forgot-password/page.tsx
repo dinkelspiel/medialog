@@ -1,31 +1,26 @@
-import prisma from '@/server/db';
+import { findResetLink } from '@/server/auth/resetLink';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Client from './client';
 
-export const metadata: Metadata = { title: 'Reset password · Medialog' };
+export const metadata: Metadata = {
+  title: 'Reset password · Medialog',
+  // The address of this page is the secret: it isn't sent to the next page.
+  referrer: 'no-referrer',
+};
 
 const Page = async ({
-  searchParams: _searchParams,
+  searchParams,
 }: {
-  searchParams: Promise<{ id: string }>;
+  searchParams: Promise<{ id?: string | string[] }>;
 }) => {
-  const searchParams = await _searchParams;
-  const forgotPassword = await prisma.userForgotPassword.findFirst({
-    where: {
-      id: searchParams.id,
-      used: false,
-    },
-    include: {
-      user: true,
-    },
-  });
+  const link = await findResetLink((await searchParams).id);
 
-  if (!forgotPassword) {
+  if (!link) {
     return redirect('/');
   }
 
-  return <Client forgotPassword={forgotPassword} />;
+  return <Client id={link.id} username={link.user.username} />;
 };
 
 export default Page;

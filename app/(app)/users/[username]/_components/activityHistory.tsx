@@ -1,6 +1,8 @@
 import StyleHeader from '@/components/styleHeader';
 import { Category } from '@/prisma/generated/browser';
-import { SafeUser } from '@/server/auth/validateSession';
+import { Prisma } from '@/prisma/generated/client';
+import { validateSessionToken } from '@/server/auth/validateSession';
+import { visibleActivitySql } from '@/server/auth/visibility';
 import prisma from '@/server/db';
 import { format, subDays } from 'date-fns';
 import Heatmap from './heatmap';
@@ -9,25 +11,19 @@ const ActivityHistory = async ({
   profileUser,
   categories,
 }: {
-  profileUser: NonNullable<SafeUser>;
+  profileUser: { id: number };
   categories: Category[];
 }) => {
-  const activity = await prisma.userActivity.findMany({
-    where: {
-      userId: profileUser.id,
-      createdAt: {
-        gte: subDays(new Date(), 200),
-      },
-      entry: {
-        category: {
-          in: categories,
-        },
-      },
-    },
-    select: {
-      createdAt: true,
-    },
-  });
+  const authUser = await validateSessionToken();
+  const activity = categories.length
+    ? await prisma.$queryRaw<{ createdAt: Date }[]>`
+        SELECT a.createdAt FROM UserActivity a
+        JOIN Entry e ON e.id = a.entryId
+        WHERE a.userId = ${profileUser.id}
+          AND a.createdAt >= ${subDays(new Date(), 200)}
+          AND e.category IN (${Prisma.join(categories)})
+          AND ${visibleActivitySql(authUser)}`
+    : [];
 
   const countMap: Record<string, number> = {};
   for (const item of activity) {

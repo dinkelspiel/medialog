@@ -4,7 +4,7 @@ import StyleHeader from '@/components/styleHeader';
 import { Button } from '@/components/ui/button';
 import UserEntryCard from '@/components/userEntryCard';
 import { Entry, EntryTranslation } from '@/prisma/generated/browser';
-import { SafeUser, validateSessionToken } from '@/server/auth/validateSession';
+import { validateSessionToken } from '@/server/auth/validateSession';
 import Link from 'next/link';
 import { ServerEntryTitleForUser } from './serverUserEntryTitle';
 
@@ -22,7 +22,7 @@ const Showcase = async ({
   emptyHint: string;
   /** Give the owner a button to their media. */
   offerLibrary: boolean;
-  profileUser: NonNullable<SafeUser>;
+  profileUser: { id: number };
   userEntries: {
     rating: number | null;
     entry: Entry & {

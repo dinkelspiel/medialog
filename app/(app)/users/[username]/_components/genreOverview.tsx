@@ -4,8 +4,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { User } from '@/prisma/generated/browser';
 import { cn } from '@/lib/utils';
+import { validateSessionToken } from '@/server/auth/validateSession';
+import { visibleTo } from '@/server/auth/visibility';
 import prisma from '@/server/db';
 
 const colors = [
@@ -53,13 +54,15 @@ const Legend = ({
   </ul>
 );
 
-const GenreOverview = async ({ profileUser }: { profileUser: User }) => {
+const GenreOverview = async ({ profileUser }: { profileUser: { id: number } }) => {
+  const authUser = await validateSessionToken();
   const topGenres = await prisma.entryGenre.groupBy({
     by: ['genreId'],
     where: {
       entry: {
         userEntries: {
           some: {
+            AND: visibleTo(authUser),
             userId: profileUser.id,
             status: 'completed',
           },

@@ -6,15 +6,10 @@ import SubmitButton from '@/components/submitButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/trpc/react';
-import { User, UserForgotPassword } from '@/prisma/generated/browser';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-const Client = ({
-  forgotPassword,
-}: {
-  forgotPassword: UserForgotPassword & { user: User };
-}) => {
+const Client = ({ id, username }: { id: string; username: string }) => {
   const router = useRouter();
   const apiForgotPassword = api.auth.forgotPassword.useMutation({
     onSuccess() {
@@ -24,14 +19,19 @@ const Client = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const message = apiForgotPassword.error?.message;
+  const passwordError = (
+    apiForgotPassword.error?.data?.zodError?.fieldErrors as
+      | { password?: string[] }
+      | undefined
+  )?.password?.[0];
+  const message = passwordError ?? apiForgotPassword.error?.message;
   const mismatch = message === "Passwords don't match";
 
   return (
     <CenteredLayout
       title={
         <span className="wrap-anywhere">
-          Reset password for {forgotPassword.user.username}
+          Reset password for {username}
         </span>
       }
       description="Choose a new password for your account."
@@ -43,7 +43,7 @@ const Client = ({
           apiForgotPassword.mutate({
             password,
             confirmPassword,
-            forgotPasswordId: forgotPassword.id,
+            forgotPasswordId: id,
           });
         }}
       >
@@ -59,7 +59,7 @@ const Client = ({
           type="text"
           name="username"
           autoComplete="username"
-          value={forgotPassword.user.username}
+          value={username}
           readOnly
           hidden
         />

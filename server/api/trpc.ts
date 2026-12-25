@@ -10,10 +10,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
-import {
-  validateSessionToken,
-  validateSessionTokenFromHeaders,
-} from "../auth/validateSession";
+import { validateSessionTokenFromHeaders } from "../auth/validateSession";
 import { NextApiRequest, NextApiResponse } from "next";
 
 /**
@@ -43,9 +40,15 @@ export const createTRPCContext = async (opts: { headers: Headers, res: NextApiRe
  */
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,
+  // By default tRPC sends stack traces unless NODE_ENV is "production" where the server runs, which is easily forgotten.
+  isDev: process.env.NODE_ENV === "development",
   errorFormatter({ shape, error }) {
+    // What went wrong inside (a query, an address, a path) is for the log, not for whoever asked.
+    const internal =
+      error.code === "INTERNAL_SERVER_ERROR" && !(error.cause === undefined);
     return {
       ...shape,
+      message: internal ? "Something went wrong. Try again in a moment." : shape.message,
       data: {
         ...shape.data,
         zodError:
@@ -76,26 +79,13 @@ export const createCallerFactory = t.createCallerFactory;
  */
 export const createTRPCRouter = t.router;
 
-/**
- * Middleware for timing procedure execution and adding an artificial delay in development.
- *
- * You can remove this if you don't like it, but it can help catch unwanted waterfalls by simulating
- * network latency that would occur in production but not in local development.
- */
+/** Says in the log what is slow. */
+const SLOW_MS = 500;
 const timingMiddleware = t.middleware(async ({ next, path }) => {
   const start = Date.now();
-
-  if (t._config.isDev) {
-    // artificial delay in dev
-    const waitMs = Math.floor(Math.random() * 400) + 100;
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-  }
-
   const result = await next();
-
-  const end = Date.now();
-  console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
-
+  const took = Date.now() - start;
+  if (took > SLOW_MS) console.log(`[TRPC] ${path} took ${took}ms to execute`);
   return result;
 });
 
@@ -108,10 +98,9 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
 
-export const protectedProcedure = t.procedure.use(async function (opts) {
-  // Try to validate using headers from the tRPC HTTP context when available
-  const headers = opts.ctx.headers as Headers | undefined | null;
-  const user = (await validateSessionTokenFromHeaders(headers)) ?? (await validateSessionToken());
+export const protectedProcedure = t.procedure.use(timingMiddleware).use(async function (opts) {
+  // Every context has the request's headers: the HTTP handler, server components and API v1 pass them on.
+  const user = await validateSessionTokenFromHeaders(opts.ctx.headers);
 
   if (!user) {
     throw new TRPCError({ code: 'UNAUTHORIZED' });

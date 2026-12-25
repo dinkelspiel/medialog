@@ -1,9 +1,7 @@
 import { createTRPCRouter } from '@/server/api/trpc';
 import z from 'zod';
 import { protectedProcedure } from '../trpc';
-import {
-  safeUserSelect,
-} from '@/server/auth/validateSession';
+import { publicUserSelect } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
 import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
 import { revalidatePath } from 'next/cache';
@@ -34,7 +32,7 @@ export const userEntryRouter = createTRPCRouter({
             },
           },
           user: {
-            select: safeUserSelect(),
+            select: publicUserSelect(),
           },
         },
       });
@@ -264,7 +262,7 @@ export const userEntryRouter = createTRPCRouter({
         },
         include: {
           user: {
-            select: safeUserSelect(),
+            select: publicUserSelect(),
           },
           entry: {
             include: {
@@ -335,7 +333,7 @@ export const userEntryRouter = createTRPCRouter({
             },
           },
           user: {
-            select: safeUserSelect(),
+            select: publicUserSelect(),
           },
         },
       });

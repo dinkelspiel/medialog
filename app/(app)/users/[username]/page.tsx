@@ -3,9 +3,10 @@ import { Header } from "@/components/header";
 import HeaderLayout from "@/components/layouts/header";
 import { Button } from "@/components/ui/button";
 import {
-  safeUserSelect,
+  publicUserSelect,
   validateSessionToken,
 } from "@/server/auth/validateSession";
+import { visibleTo } from "@/server/auth/visibility";
 import prisma from "@/server/db";
 import { getDailyStreak } from "@/server/user/user";
 import Link from "next/link";
@@ -59,6 +60,15 @@ export async function generateMetadata({
   };
 }
 
+/** A follow, and a person in the lists of followers: nothing that isn't on the page. */
+const follow = { userId: true, followId: true, isFollowing: true } as const;
+const person = {
+  id: true,
+  username: true,
+  followers: { select: follow },
+  following: { select: follow },
+} as const;
+
 const Profile = async ({
   params: _params,
 }: {
@@ -70,6 +80,7 @@ const Profile = async ({
     where: {
       username: params.username,
     },
+    select: publicUserSelect(),
   });
 
   if (profileUserExists === null)
@@ -84,9 +95,10 @@ const Profile = async ({
       username: params.username,
     },
     select: {
-      ...safeUserSelect(),
+      ...publicUserSelect(),
       userEntries: {
         where: {
+          AND: visibleTo(authUser),
           entry: {
             category: {
               in: categories,
@@ -111,32 +123,17 @@ const Profile = async ({
           },
         },
       },
-      followers: {
-        include: {
-          user: {
-            select: {
-              ...safeUserSelect(),
-              followers: true,
-              following: true,
-            },
-          },
-        },
-      },
-      following: {
-        include: {
-          follow: {
-            include: {
-              followers: true,
-              following: true,
-            },
-          },
-        },
-      },
+      followers: { select: { ...follow, user: { select: person } } },
+      following: { select: { ...follow, follow: { select: person } } },
     },
   }))!;
 
+  // Whoever may not see an entry doesn't find it in the numbers either.
+  const visible = visibleTo(authUser);
+
   const favorites = await prisma.userEntry.findMany({
     where: {
+      AND: visible,
       userId: profileUser.id,
       status: "completed",
       entry: {
@@ -165,6 +162,7 @@ const Profile = async ({
 
   const recentlyWatched = await prisma.userEntry.findMany({
     where: {
+      AND: visible,
       userId: profileUser.id,
       status: "completed",
       entry: {
@@ -191,6 +189,7 @@ const Profile = async ({
   const ratings = [];
   const totalRatings = await prisma.userEntry.count({
     where: {
+      AND: visible,
       userId: profileUser.id,
       status: "completed",
       entry: {
@@ -208,6 +207,7 @@ const Profile = async ({
       ratings[ratingThreshold - 1] =
         (await prisma.userEntry.count({
           where: {
+            AND: visible,
             userId: profileUser.id,
             status: "completed",
             entry: {

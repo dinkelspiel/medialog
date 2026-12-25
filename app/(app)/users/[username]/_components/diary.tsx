@@ -1,4 +1,5 @@
 import { validateSessionToken } from '@/server/auth/validateSession';
+import { visibleTo } from '@/server/auth/visibility';
 import prisma from '@/server/db';
 import { ReactNode } from 'react';
 import { ServerEntryTitleForUser } from './serverUserEntryTitle';
@@ -22,6 +23,7 @@ export const getUserDiary = async (
   const authUser = await validateSessionToken();
   const userEntries = await prisma.userEntry.findMany({
     where: {
+      AND: visibleTo(authUser),
       userId,
       status: 'completed',
       entry: {

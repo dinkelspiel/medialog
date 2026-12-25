@@ -1,4 +1,4 @@
-import { createTRPCRouter, publicProcedure } from '@/server/api/trpc';
+import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
 import z from 'zod';
 import prisma from '@/server/db';
 import { addMeilisearchEntryByEntryId } from '@/server/meilisearch';
@@ -18,7 +18,7 @@ type ExternalSearch = {
 };
 
 export const importRouter = createTRPCRouter({
-  book: publicProcedure
+  book: protectedProcedure
     .input(
       z.object({
         olId: z.string(),
@@ -224,7 +224,7 @@ export const importRouter = createTRPCRouter({
         });
       }
     }),
-  movie: publicProcedure
+  movie: protectedProcedure
     .input(
       z.object({
         tmdbId: z.number(),
@@ -683,7 +683,7 @@ export const importRouter = createTRPCRouter({
         });
       }
     }),
-  series: publicProcedure
+  series: protectedProcedure
     .input(
       z.object({
         tmdbId: z.number(),
@@ -813,6 +813,7 @@ export const importRouter = createTRPCRouter({
 
       try {
         let firstSeason: Entry | undefined = undefined;
+        const seasonEntryIds: number[] = [];
         for (const season of data.seasons) {
           const existingEntry = await prisma.entry.findFirst({
             where: {
@@ -845,6 +846,7 @@ export const importRouter = createTRPCRouter({
             if (season.season_number === 1) {
               firstSeason = existingEntry;
             }
+            seasonEntryIds.push(existingEntry.id);
             continue;
           }
 
@@ -875,6 +877,7 @@ export const importRouter = createTRPCRouter({
               )?.id!,
             },
           });
+          seasonEntryIds.push(entry.id);
 
           if (season.season_number == 1) {
             firstSeason = entry;
@@ -1220,9 +1223,8 @@ export const importRouter = createTRPCRouter({
           }
         }
 
-        // Only add to meilisearch if there are new seasons
-        if (newSeasons.length > 0 && entry) {
-          await addMeilisearchEntryByEntryId(entry.id);
+        for (const seasonEntryId of seasonEntryIds) {
+          await addMeilisearchEntryByEntryId(seasonEntryId);
         }
 
         // Build appropriate message based on what changed
@@ -1271,7 +1273,7 @@ export const importRouter = createTRPCRouter({
         });
       }
     }),
-  search: publicProcedure
+  search: protectedProcedure
     .input(
       z.object({
         query: z.string(),

@@ -6,6 +6,7 @@ import { searchEntries } from '@/server/meilisearch';
 import prisma from '@/server/db';
 import { getDefaultWhereForTranslations } from './dashboard_';
 import { validateSessionTokenFromHeaders } from '@/server/auth/validateSession';
+import { visibleTo } from '@/server/auth/visibility';
 import { TRPCError } from '@trpc/server';
 
 const discoverLibraryStatusSchema = z.enum([
@@ -273,11 +274,6 @@ export const entriesRouter = createTRPCRouter({
           id: input.entryId,
         },
         include: {
-          userListEntries: {
-            include: {
-              list: true,
-            },
-          },
           translations: authUser
             ? getDefaultWhereForTranslations(authUser)
             : {
@@ -330,35 +326,7 @@ export const entriesRouter = createTRPCRouter({
               equals: '',
             },
           },
-          visibility: !authUser ? 'public' : undefined,
-          OR: authUser
-            ? [
-                {
-                  visibility: 'public',
-                },
-                {
-                  AND: [
-                    {
-                      visibility: 'friends',
-                    },
-                    {
-                      user: {
-                        following: {
-                          some: {
-                            followId: authUser.id,
-                          },
-                        },
-                      },
-                    },
-                  ],
-                },
-                {
-                  userId: {
-                    equals: authUser.id,
-                  },
-                },
-              ]
-            : undefined,
+          AND: visibleTo(authUser),
         },
         include: {
           user: {
@@ -374,14 +342,12 @@ export const entriesRouter = createTRPCRouter({
 
       let userListsWithEntryByUser: UserList[] = [];
       if (authUser) {
-        userListsWithEntryByUser = entry.userListEntries
-          .map(e => e.list)
-          .filter(e => e.userId === authUser.id);
-
-        userListsWithEntryByUser = userListsWithEntryByUser.filter(
-          (e, idx) =>
-            userListsWithEntryByUser.findIndex(f => f.id === e.id) === idx
-        );
+        userListsWithEntryByUser = await prisma.userList.findMany({
+          where: {
+            userId: authUser.id,
+            entries: { some: { entryId: entry.id } },
+          },
+        });
       }
 
       let userListsByUser: UserList[] = [];
