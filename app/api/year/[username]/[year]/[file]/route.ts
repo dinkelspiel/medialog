@@ -1,19 +1,24 @@
 import { originOfRequest } from '@/server/apiV1';
 import { addressKey, RateLimit } from '@/server/auth/rateLimit';
 import { getYear } from '@/server/year';
-import { Busy, yearPicture } from '@/server/yearPicture';
+import { Busy, isKind, yearPicture } from '@/server/yearPicture';
 
-/** Drawing one takes about as long as twenty pages. Those that are made already cost nothing and aren't counted. */
+/** For both kinds together. Drawing one takes about as long as twenty pages. Those that are made already cost nothing and aren't counted. */
 const drawn = new RateLimit(30, 10 * 60 * 1000);
 
-/** Somebody's year as a picture: what everyone may see of it, whoever asks. */
-export const GET = async (request: Request, { params }: { params: Promise<{ username: string; year: string }> }) => {
-  const { username, year: asked } = await params;
+/**
+ * Somebody's year as `picture.png` or `card.png`: what everyone may see of it, whoever asks. The owner's page asks for the
+ * card with HEAD, which is this without the body, so that it is ready for the first chat app.
+ */
+export const GET = async (request: Request, { params }: { params: Promise<{ username: string; year: string; file: string }> }) => {
+  const { username, year: asked, file } = await params;
+  const kind = file.replace(/\.png$/, '');
+  if (!file.endsWith('.png') || !isKind(kind)) return new Response('Not found', { status: 404 });
   const year = await getYear(username, asked, null);
   if (!year || year.wall.length === 0) return new Response('Not found', { status: 404 });
 
   try {
-    const { png, complete } = await yearPicture(year, new URL(originOfRequest(request)).host, () => {
+    const { png, complete } = await yearPicture(year, kind, new URL(originOfRequest(request)).host, () => {
       const key = addressKey(request.headers);
       if (drawn.isUsedUp(key)) return false;
       drawn.count(key);

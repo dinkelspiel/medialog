@@ -6,7 +6,7 @@ import { validateSessionToken } from '@/server/auth/validateSession';
 import { originOf } from '@/server/apiV1';
 import { getYear, type Year } from '@/server/year';
 import { pageOfYear, pictureAddress } from '@/server/yearPicture';
-import { SIZE } from '@/server/yearPicture/draw';
+import { CARD } from '@/server/yearPicture/draw';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -18,7 +18,7 @@ import Hero from './_components/hero';
 import Months from './_components/months';
 import { Again, Best, Common, FirstAndLast, Longest, People, Rating, Review, Wall } from './_components/sections';
 import ShareButton from './_components/share';
-import SharePicture from './_components/sharePicture';
+import ShareOwn from './_components/shareOwn';
 import { amount } from './_components/words';
 
 type Props = { params: Promise<{ username: string; year: string }> };
@@ -44,9 +44,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : 'A year on Medialog.';
 
   // Whoever makes a card of the address needs a whole one, not a path.
-  const address = pictureAddress(shared);
+  const address = pictureAddress(shared, 'card');
   const origin = originOf(await headers());
-  const picture = address && origin && { url: `${origin}${address}`, ...SIZE, type: 'image/png', alt: `${title} on Medialog: ${description}` };
+  const picture = address && origin && { url: `${origin}${address}`, ...CARD, type: 'image/png', alt: `${title} on Medialog: ${description}` };
 
   return {
     title: `${title} · Medialog`,
@@ -120,9 +120,17 @@ const Page = async ({ params }: Props) => {
   const { user, own, wall } = year;
   const quiet = note(year);
   const path = pageOfYear(user.username, year.year);
-  // The message with the picture says "my", so it is there for your own year.
+  // The message says "my", so it is there for your own year.
+  const shared = own ? await loadPublic(username, asked) : null;
   const share = own ? (
-    <SharePicture path={path} username={user.username} year={year.year} picture={pictureAddress(await loadPublic(username, asked))} hidden={year.hidden} />
+    <ShareOwn
+      path={path}
+      username={user.username}
+      year={year.year}
+      card={pictureAddress(shared, 'card')}
+      picture={pictureAddress(shared, 'picture')}
+      hidden={year.hidden}
+    />
   ) : (
     <ShareButton path={path} title={`${user.username}’s ${year.year}`} />
   );

@@ -6,6 +6,8 @@ import type { Category } from '@/prisma/generated/enums';
 import { fonts } from './fonts';
 
 export const SIZE = { width: 1080, height: 1350 };
+/** What chat apps show under a link. */
+export const CARD = { width: 1200, height: 630 };
 /** Some chat apps leave out the picture of a link above 600 kB. */
 const LIGHT = 550_000;
 
@@ -20,7 +22,7 @@ export type Drawing = {
   genres: string[];
   /** What was rated best, the highest first. */
   top: { title: string; category: Category; rating: number }[];
-  /** The best first. Without a picture, the title stands on the tile. */
+  /** The best first. Without a poster, the title stands on the tile. */
   titles: { title: string; poster: Buffer | null }[];
   /** The page it is about, without "https://". */
   address: string;
@@ -44,6 +46,13 @@ const Star = ({ size }: { size: number }) => (
     <path fill={coral} d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z" />
   </svg>
 );
+
+const countsOf = ({ films, seasons, books }: Drawing['counts']) =>
+  [
+    { count: films, one: 'film', many: 'films' },
+    { count: seasons, one: 'season', many: 'seasons' },
+    { count: books, one: 'book', many: 'books' },
+  ].filter(n => n.count > 0);
 
 /** Beside the title on a card without a poster. */
 const PAD = 22;
@@ -90,6 +99,84 @@ const Fan = ({ titles, room }: { titles: Drawing['titles']; /** How high it may 
   );
 };
 
+/** About how wide a name is, in the size of its letters. Names have only letters of ours, numbers and "_" in them. */
+const emsOf = (name: string) =>
+  [...name].reduce((sum, letter) => sum + (/[MWmw_]/.test(letter) ? 0.86 : /[A-Z]/.test(letter) ? 0.7 : /[fijlrtI1’]/.test(letter) ? 0.38 : 0.58), 0);
+
+/** Some apps cut a square out of the middle of a card. What has to be read is in here. */
+const MIDDLE = CARD.height;
+/** Where the white begins, and how much of the middle letters may use. */
+const WHITE = 408, TEXT = MIDDLE - 36;
+
+/** One poster beside the middle, or two of which the better one lies in front. */
+const Side = ({ titles, side }: { titles: Drawing['titles']; side: -1 | 1 }) => {
+  const width = titles.length > 1 ? 198 : 246;
+  const height = width * 1.5;
+  const places = titles.length > 1 ? [{ from: 76, top: 306, turn: 4 }, { from: 12, top: 26, turn: -5 }] : [{ from: 20, top: 132, turn: -4 }];
+  return titles.map((title, idx) => ({ title, ...places[idx]! })).reverse().map(({ title: { title, poster }, from, top, turn }) => (
+    <div
+      key={top}
+      style={{
+        display: 'flex', position: 'absolute', width, height, top, left: side < 0 ? from : CARD.width - from - width, borderRadius: 16, overflow: 'hidden',
+        transform: `rotate(${-side * turn}deg)`, backgroundImage: 'linear-gradient(170deg, #3d3d3d, #161616)', boxShadow: '0 12px 30px rgba(60, 14, 4, 0.45)',
+      }}
+    >
+      {poster ? (
+        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+        <img src={jpeg(poster)} width={width} height={height} style={{ objectFit: 'cover' }} />
+      ) : title === '' ? (
+        <div style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}><Logo size={92} /></div>
+      ) : (
+        <div style={{ display: 'flex', width: '100%', height: '100%', boxSizing: 'border-box', flexDirection: 'column', justifyContent: 'space-between', padding: PAD }}>
+          <Logo size={46} />
+          <div style={{ display: 'block', color: '#ffffff', fontSize: wholeWords(title, width - 2 * PAD), fontWeight: 500, lineHeight: 1.2, lineClamp: 5, wordBreak: 'break-word' }}>{title}</div>
+        </div>
+      )}
+    </div>
+  ));
+};
+
+const Card = ({ username, avatar, year, counts, titles }: Drawing) => {
+  const big = countsOf(counts);
+  const possessive = `${username}’s`;
+  const nameSize = Math.min(62, (TEXT - (avatar ? 74 : 0)) / emsOf(possessive));
+  const numberSize = Math.min(104, (TEXT / big.length - 24) / (Math.max(...big.map(({ count }) => number(count).length)) * 0.58));
+  // By turns to the left and right. A single title has the back of a card across from it.
+  const beside = titles.length > 1 ? titles : [...titles, { title: '', poster: null }];
+  const middle = { display: 'flex', position: 'absolute', left: (CARD.width - MIDDLE) / 2, width: MIDDLE } as const;
+  return (
+    <div style={{ display: 'flex', position: 'relative', ...CARD, backgroundColor: coral, color: '#ffffff', fontFamily: 'Geist, Noto', fontWeight: 500 }}>
+      <div style={{ display: 'flex', position: 'absolute', left: 0, top: WHITE, width: CARD.width, height: CARD.height - WHITE, backgroundColor: '#ffffff' }} />
+      <Side side={-1} titles={beside.filter((_, idx) => idx % 2 === 0)} />
+      <Side side={1} titles={beside.filter((_, idx) => idx % 2 === 1)} />
+
+      <div style={{ ...middle, top: 0, height: WHITE, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box', padding: '32px 0 14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 40, fontWeight: 600, letterSpacing: '-0.03em' }}>
+          <Logo size={50} /> Medialog
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, fontSize: Math.max(34, nameSize), lineHeight: 1.1, letterSpacing: '-0.03em' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+            {avatar && <img src={jpeg(avatar)} width={58} height={58} style={{ borderRadius: 29 }} />}
+            {/* The longest names in the widest letters take two lines. */}
+            <div style={{ display: 'block', maxWidth: TEXT - (avatar ? 74 : 0), textAlign: 'center', wordBreak: 'break-all' }}>{possessive}</div>
+          </div>
+          <div style={{ display: 'flex', fontSize: 236, fontWeight: 300, lineHeight: 0.9, letterSpacing: '-0.06em' }}>{year}</div>
+        </div>
+      </div>
+
+      <div style={{ ...middle, top: WHITE, height: CARD.height - WHITE, alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', padding: '0 18px' }}>
+        {big.map(({ count, one, many }) => (
+          <div key={one} style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center', color: ink }}>
+            <div style={{ display: 'flex', fontSize: numberSize, fontWeight: 500, letterSpacing: '-0.05em', lineHeight: 1 }}>{number(count)}</div>
+            <div style={{ display: 'flex', fontSize: 38, color: secondary }}>{count === 1 ? one : many}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 /** The height of a line on the white part, and of one in the list there. */
 const ROW = 60, ITEM = 53;
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -112,11 +199,7 @@ const fitting = (names: string[], characters: number) => {
 };
 
 const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, genres, top, titles, address }: Drawing) => {
-  const big = [
-    { count: counts.films, one: 'film', many: 'films' },
-    { count: counts.seasons, one: 'season', many: 'seasons' },
-    { count: counts.books, one: 'book', many: 'books' },
-  ].filter(n => n.count > 0);
+  const big = countsOf(counts);
   const time = [
     minutes >= 60 && `${amount(Math.round(minutes / 60), 'hour', 'hours')} of film`,
     episodes > 0 && amount(episodes, 'episode', 'episodes'),
@@ -182,9 +265,9 @@ const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, gen
 };
 
 /** The PNG. The heavy part, from lines to pixels, is sharp's and doesn't hold up the server. */
-export const draw = async (drawing: Drawing): Promise<Buffer> => {
-  const svg = await satori(<Picture {...drawing} />, {
-    ...SIZE,
+const pngOf = async (picture: React.ReactNode, size: { width: number; height: number }): Promise<Buffer> => {
+  const svg = await satori(picture, {
+    ...size,
     fonts: fonts().fonts,
     // Asked for characters no font here has. `writable` has taken those out; were one left, it stays blank.
     loadAdditionalAsset: async () => [],
@@ -195,3 +278,8 @@ export const draw = async (drawing: Drawing): Promise<Buffer> => {
   // A palette makes it a quarter of the size. With less effort or more dots than this, those spill over the white and the coral.
   return sharp(data, { raw: info }).png({ palette: true, quality: 100, effort: 5, dither: 0.2 }).toBuffer();
 };
+
+/** The tall one, to send or to put in a story. */
+export const draw = (drawing: Drawing) => pngOf(<Picture {...drawing} />, SIZE);
+/** The wide one, which chat apps show under the address of the page. */
+export const drawCard = (drawing: Drawing) => pngOf(<Card {...drawing} />, CARD);

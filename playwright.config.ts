@@ -4,6 +4,9 @@ import { PORT, serverEnv } from './e2e/environment';
 const desktop = { viewport: { width: 1440, height: 900 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true };
 
+/** Firefox has no phone to be, but it can have a finger for a pointer. */
+const touch = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 };
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -17,7 +20,7 @@ export default defineConfig({
     { name: 'chrome-1440', use: { ...devices['Desktop Chrome'], channel: 'chrome', ...desktop } },
     { name: 'chrome-390', use: { ...devices['Desktop Chrome'], channel: 'chrome', isMobile: true, ...phone } },
     { name: 'firefox-1440', use: { ...devices['Desktop Firefox'], ...desktop } },
-    { name: 'firefox-390', use: { ...devices['Desktop Firefox'], ...phone } },
+    { name: 'firefox-390', use: { ...devices['Desktop Firefox'], ...phone, launchOptions: { firefoxUserPrefs: touch } } },
   ],
   webServer: {
     // In UTC, like the container: whatever takes the server's clock for the reader's shows up here.

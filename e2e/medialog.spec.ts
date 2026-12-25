@@ -1,4 +1,4 @@
-import { APIRequestContext, Browser, expect, Page, test as base } from '@playwright/test';
+import { APIRequestContext, Browser, expect, Locator, Page, test as base } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -82,16 +82,20 @@ const close = async (page: Page) => {
   }).toPass();
 };
 
-/** Logs a title through the Log window; its editor is open afterwards. */
-const log = async ({ page }: Person, title: string, search = title) => {
-  await page.getByRole('button', { name: 'Log media' }).first().click();
-  const window = page.getByRole('dialog', { name: 'Log media' });
-  // The posters move when the answer to a search comes. A press at that very moment is on none of them.
+/** Searches in a window with posters, and presses one. They move when the answer comes: a press at that moment is on none. */
+const pick = async (window: Locator, title: string, search = title) => {
   const goes = window.getByRole('button', { name: title === BOOK ? FILM : BOOK, exact: true });
   await expect(goes).toBeVisible();
   await window.getByRole('searchbox').fill(search);
   await expect(goes).toHaveCount(0);
   await window.getByRole('button', { name: title, exact: true }).click();
+};
+
+/** Logs a title through the Log window; its editor is open afterwards. */
+const log = async ({ page }: Person, title: string, search = title) => {
+  await page.getByRole('button', { name: 'Log media' }).first().click();
+  const window = page.getByRole('dialog', { name: 'Log media' });
+  await pick(window, title, search);
   await expect(editor(page).getByText(title).first()).toBeVisible();
 };
 const setStatus = async (page: Page, status: string) => {
@@ -329,8 +333,7 @@ test('a list: made, filled, put in order, emptied and deleted', async ({ me }) =
   for (const [i, title] of [FILM, BOOK, SEASON].entries()) {
     await page.getByRole('button', { name: 'Add media' }).click();
     const window = page.getByRole('dialog', { name: 'Add to By the sea' });
-    await window.getByRole('searchbox').fill(title);
-    await window.getByRole('button', { name: title, exact: true }).click();
+    await pick(window, title);
     await expect(titles).toHaveCount(i + 1);
   }
   await page.getByRole('button', { name: `Change ${SEASON}` }).click();
@@ -768,14 +771,13 @@ test('a challenge on a list, a table of everything, and a place on the home scre
   await page.getByRole('button', { name: 'Create' }).click();
   await page.waitForURL(/\/lists\/\d+$/);
   await page.getByRole('button', { name: 'Add media' }).click();
-  await page.getByRole('dialog', { name: 'Add to By the sea' }).getByRole('searchbox').fill(FILM);
-  await page.getByRole('dialog', { name: 'Add to By the sea' }).getByRole('button', { name: FILM, exact: true }).click();
+  await pick(page.getByRole('dialog', { name: 'Add to By the sea' }), FILM);
   await expect(page.locator('main [data-slot=poster]')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Add a challenge' }).click();
   const form = page.getByRole('dialog', { name: 'Add a challenge' });
   await form.getByLabel('Name').fill('Before spring');
-  const pick = async (field: string, year: string) => {
+  const pickDay = async (field: string, year: string) => {
     await form.getByLabel(field, { exact: true }).click();
     await page.getByLabel(/Choose the Year/).selectOption(year);
     await page.getByLabel(/Choose the Month/).selectOption('0');
@@ -785,8 +787,8 @@ test('a challenge on a list, a table of everything, and a place on the home scre
     await expect(form.getByLabel(field, { exact: true })).toContainText(`Jan 15, ${year}`);
   };
   const year = new Date().getFullYear();
-  await pick('From', String(year - 1));
-  await pick('To', String(year + 1));
+  await pickDay('From', String(year - 1));
+  await pickDay('To', String(year + 1));
   await form.getByRole('button', { name: 'Add challenge' }).click();
   await toast(page, 'Challenge created');
   await expect(page.getByText('Running').first()).toBeVisible();
@@ -814,8 +816,8 @@ test('a challenge on a list, a table of everything, and a place on the home scre
 
 type Shared = { files: { name: string; type: string; size: number; head: number[] }[]; text?: string; url?: string; title?: string };
 /** Puts a share sheet in the browser that writes down what it is given, and a clipboard that does so as well. */
-const listen = (page: Page, able: { files: boolean; phone: boolean }) =>
-  page.addInitScript(({ files, phone }) => {
+const listen = (page: Page, able: { files: boolean }) =>
+  page.addInitScript(({ files }) => {
     const shared: unknown[] = [], copied: unknown[] = [];
     Object.assign(globalThis, { shared, copied });
     const look = async (file: Blob & { name?: string }) => ({
@@ -838,15 +840,13 @@ const listen = (page: Page, able: { files: boolean; phone: boolean }) =>
       await writeText.call(this, text);
       copied.push(text);
     });
-    const matchMedia = window.matchMedia.bind(window);
-    window.matchMedia = query => (query === '(pointer: coarse)' ? ({ matches: phone } as MediaQueryList) : matchMedia(query));
   }, able);
 const noted = <T>(page: Page, what: 'shared' | 'copied') => page.evaluate(name => (globalThis as unknown as Record<string, unknown>)[name], what) as Promise<T>;
 /** The first bytes of a PNG, with its size in them. */
-const isPicture = (head: number[]) => {
+const isPicture = (head: number[], size = [1080, 1350]) => {
   const bytes = Buffer.from(head);
   expect(bytes.subarray(1, 4).toString()).toBe('PNG');
-  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1080, 1350]);
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(size);
 };
 const YEAR = new Date().getFullYear();
 const yearOf = (name: string) => `/@${name}/year/${YEAR}`;
@@ -857,67 +857,73 @@ const finish = async (me: Person, stars: number) => {
   await closeLogWindow(me.page);
 };
 
-test('your year on a phone: one tap shares the picture and the message', async ({ me, other }) => {
-  const { page, name } = me;
+test('your year on a phone: one tap shares the message, and a button has the picture', async ({ me, other }) => {
+  const { page, name, phone } = me;
+  test.skip(!phone, 'a computer has the window');
   await finish(me, 4);
-  await listen(page, { files: true, phone: true });
-  const picture = page.waitForResponse(/picture\.png/);
+  await listen(page, { files: true });
+  // No picture ever arrives, and Share works.
+  await page.route(/\/api\/year\//, () => {});
   await visit(page, yearOf(name));
-  expect((await picture).status()).toBe(200);
   await page.getByRole('button', { name: 'Share' }).first().click();
-  await expect.poll(async () => (await noted<Shared[]>(page, 'shared')).length).toBe(1);
-  const [given] = await noted<Shared[]>(page, 'shared');
-  expect(given!.text).toBe(wrapped(name));
-  expect(Object.keys(given!).sort()).toEqual(['files', 'text']);
-  expect(given!.files).toMatchObject([{ name: `medialog-${name}-${YEAR}.png`, type: 'image/png' }]);
-  isPicture(given!.files[0]!.head);
+  await expect.poll(() => noted<Shared[]>(page, 'shared')).toEqual([{ files: [], text: wrapped(name) }]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Tapped before the picture is there: it says so, and shares when it is.
-  let go = () => {};
-  const waits = new Promise<void>(done => (go = done));
-  await page.route(/picture\.png/, async route => {
-    await waits;
-    await route.continue();
-  }, { times: 1 });
+  // The page has the card drawn, for the chat app that asks for it once.
+  await page.unroute(/\/api\/year\//);
+  const card = page.waitForResponse(/card\.png/);
   await reload(page);
-  await page.getByRole('button', { name: 'Share' }).first().click();
-  await expect(page.getByRole('status').filter({ hasText: 'Making your picture…' }).first()).toBeAttached();
-  go();
-  await expect.poll(async () => (await noted<Shared[]>(page, 'shared')).length).toBe(1);
+  expect([(await card).request().method(), (await card).status()]).toEqual(['HEAD', 200]);
 
-  // Somebody else's year is a link, as it was.
+  await page.getByRole('button', { name: 'Picture' }).first().click();
+  const window = page.getByRole('dialog', { name: `Share your ${YEAR}` });
+  await expect(window.getByRole('img', { name: `${name}’s ${YEAR}` })).toBeVisible();
+  await window.getByRole('button', { name: 'Share picture' }).click();
+  await expect.poll(async () => (await noted<Shared[]>(page, 'shared')).length).toBe(1);
+  const [given] = await noted<Shared[]>(page, 'shared');
+  expect(Object.keys(given!)).toEqual(['files']);
+  expect(given!.files).toMatchObject([{ name: `medialog-${name}-${YEAR}.png`, type: 'image/png' }]);
+  isPicture(given!.files[0]!.head);
+  await expect(window.getByRole('link', { name: 'Download PNG' })).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Copy picture' })).toBeEnabled();
+
+  // Somebody else's year is an address, as it was.
   const friend = await other();
-  await listen(friend.page, { files: true, phone: true });
+  await listen(friend.page, { files: true });
   await visit(friend.page, yearOf(name));
-  await friend.page.getByRole('button', { name: /Copy address|Share/ }).first().click();
+  await expect(friend.page.getByRole('button', { name: 'Picture' })).toHaveCount(0);
+  await friend.page.getByRole('button', { name: 'Share' }).first().click();
   await expect.poll(() => noted<Shared[]>(friend.page, 'shared')).toEqual([{ files: [], title: `${name}’s ${YEAR}`, url: `http://localhost:${PORT}${yearOf(name)}` }]);
 });
 
-test('your year without a share sheet for files: a window to copy and download from', async ({ me, other, browserName }) => {
+test('your year in the window: the message, and the picture to copy and download', async ({ me, other, browserName }) => {
   const { page, name, phone } = me;
   if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await finish(me, 4);
-  // Also a phone whose browser can't share files.
-  await listen(page, { files: false, phone });
+  await listen(page, { files: false });
   await visit(page, yearOf(name));
-  const button = page.getByRole('button', { name: 'Share' }).first();
+  // On a computer Share opens it, on a phone the button beside it, here one whose browser can't share files.
+  const button = page.getByRole('button', { name: phone ? 'Picture' : 'Share' }).first();
   await button.focus();
   await page.keyboard.press('Enter');
   const window = page.getByRole('dialog', { name: `Share your ${YEAR}` });
-  await expect(window.getByRole('img', { name: `${name}’s ${YEAR}` })).toBeVisible();
-  await expect.poll(() => window.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(1080);
+  await expect(window.getByText('The link shows a picture of your year by itself')).toBeVisible();
   await expect(window.getByText(wrapped(name))).toBeVisible();
-  await expect(window.getByRole('button', { name: 'Share picture' })).toHaveCount(0);
-
-  await window.getByRole('button', { name: 'Copy picture' }).click();
-  await toast(page, 'Picture copied');
+  // The main one is coral.
+  const isMain = (label: string) => expect(window.getByRole('button', { name: label })).toHaveClass(/bg-action /);
+  await isMain(phone ? 'Copy picture' : 'Copy message');
   await window.getByRole('button', { name: 'Copy message' }).click();
   await toast(page, 'Message copied');
-  const [picture, message] = await noted<[Shared['files'][number], string]>(page, 'copied');
+
+  await expect(window.getByRole('img', { name: `${name}’s ${YEAR}` })).toBeVisible();
+  await expect.poll(() => window.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(1080);
+  await expect(window.getByRole('button', { name: 'Share picture' })).toHaveCount(0);
+  await window.getByRole('button', { name: 'Copy picture' }).click();
+  await toast(page, 'Picture copied');
+  const [message, picture] = await noted<[string, Shared['files'][number]]>(page, 'copied');
+  expect(message).toBe(wrapped(name));
   expect(picture.type).toBe('image/png');
   isPicture(picture.head);
-  expect(message).toBe(wrapped(name));
 
   const download = page.waitForEvent('download');
   await window.getByRole('link', { name: 'Download PNG' }).click();
@@ -927,26 +933,29 @@ test('your year without a share sheet for files: a window to copy and download f
   await page.keyboard.press('Escape');
   await expect(window).toHaveCount(0);
   await expect(button).toBeFocused();
+  if (phone) return;
 
-  // With a share sheet for files, the window has that as well.
-  await listen(page, { files: true, phone: false });
+  // With a share sheet for files, the window has that for the picture.
+  await expect(page.getByRole('button', { name: 'Picture' })).toHaveCount(0);
+  await listen(page, { files: true });
   await reload(page);
   await button.click();
-  await window.getByRole('button', { name: 'Share picture and message' }).click();
-  await expect.poll(async () => (await noted<Shared[]>(page, 'shared'))[0]).toMatchObject({ text: wrapped(name), files: [{ type: 'image/png' }] });
+  await isMain('Copy message');
+  await window.getByRole('button', { name: 'Share picture' }).click();
+  await expect.poll(async () => (await noted<Shared[]>(page, 'shared'))[0]).toMatchObject({ files: [{ type: 'image/png' }] });
 
   const friend = await other();
   if (browserName === 'chromium') await friend.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await listen(friend.page, { files: true, phone: false });
+  await listen(friend.page, { files: true });
   await visit(friend.page, yearOf(name));
-  await friend.page.getByRole('button', { name: /Copy address|Share/ }).first().click();
+  await friend.page.getByRole('button', { name: 'Copy address' }).first().click();
   await toast(friend.page, 'Address copied');
   expect(await noted(friend.page, 'copied')).toEqual([`http://localhost:${PORT}${yearOf(name)}`]);
   await expect(friend.page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('the picture is in the card of the address, without what isn’t public', async ({ me, playwright }) => {
-  const { page, name } = me;
+test('the address of a year has a card, without what isn’t public', async ({ me, playwright }) => {
+  const { page, name, phone } = me;
   await log(me, FILM);
   await editor(page).getByRole('button', { name: /Public/ }).click();
   await page.getByRole('menuitemradio', { name: /Private/ }).click();
@@ -959,6 +968,7 @@ test('the picture is in the card of the address, without what isn’t public', a
   await visit(page, yearOf(name));
   await page.getByRole('button', { name: 'Share' }).first().click();
   await expect(page.getByRole('dialog', { name: 'Nothing to share yet' })).toContainText('Nothing in your');
+  await expect(page.getByRole('button', { name: 'Picture' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await visit(page, '/dashboard');
@@ -966,24 +976,24 @@ test('the picture is in the card of the address, without what isn’t public', a
   await review(page, { stars: 3 });
   await closeLogWindow(page);
   const address = await card();
-  expect(address).toMatch(new RegExp(`^http://localhost:${PORT}/api/year/${name}/${YEAR}/picture\\.png\\?v=`));
+  expect(address).toMatch(new RegExp(`^http://localhost:${PORT}/api/year/${name}/${YEAR}/card\\.png\\?v=`));
   const answer = await visitor.get(address!);
   expect([answer.status(), answer.headers()['content-type']]).toEqual([200, 'image/png']);
-  isPicture([...await answer.body()].slice(0, 24));
+  isPicture([...await answer.body()].slice(0, 24), [1200, 630]);
   await visit(page, yearOf(name));
-  await page.getByRole('button', { name: 'Share' }).first().click();
+  await page.getByRole('button', { name: phone ? 'Picture' : 'Share' }).first().click();
   await expect(page.getByRole('dialog', { name: `Share your ${YEAR}` })).toContainText('Some of your year isn’t public.');
   await visitor.dispose();
 });
 
 test('a picture that can’t be made says so, and can be asked for again', async ({ me }) => {
-  const { page, name } = me;
+  const { page, name, phone } = me;
   await finish(me, 4);
   let fails = true;
   await page.route(/picture\.png/, route => (fails ? route.fulfill({ status: 200, contentType: 'text/plain', body: '' }) : route.continue()));
-  await listen(page, { files: false, phone: false });
+  await listen(page, { files: false });
   await visit(page, yearOf(name));
-  await page.getByRole('button', { name: 'Share' }).first().click();
+  await page.getByRole('button', { name: phone ? 'Picture' : 'Share' }).first().click();
   const window = page.getByRole('dialog', { name: `Share your ${YEAR}` });
   await expect(window.getByText('No picture')).toBeVisible({ timeout: 15_000 });
   await expect(window.getByRole('button', { name: 'Copy picture' })).toBeDisabled();

@@ -33,8 +33,10 @@ pnpm dev                      # http://localhost:3000
 - `server/auth/visibility.ts`: who may see an entry. Every query that shows somebody's entry, or a number made of it,
   starts from `visibleTo(viewer)`.
 - `server/catalog`: titles from TMDB and Open Library.
-- `server/yearPicture`: the picture of somebody's year, for sharing and for the card of the page's address. It only ever has
-  what everyone may see, and asks no other site for a font: `assets/fonts` has the one for Japanese, Chinese and Korean.
+- `server/yearPicture`: two pictures of somebody's year. `card.png` (1200×630) is what chat apps show under the address of the
+  page, so that sharing a message with the link is enough; `picture.png` (1080×1350) is for people to share themselves. Both
+  only ever have what everyone may see, and ask no other site for a font: `assets/fonts` has the one for Japanese, Chinese
+  and Korean. A chat app asks for the card once and remembers it, so the owner's page has it drawn as soon as it opens.
 - `server/api/routers`: tRPC. A procedure is `protectedProcedure` unless a visitor may use it; `tests/auth.test.ts` has the
   list of those.
 
