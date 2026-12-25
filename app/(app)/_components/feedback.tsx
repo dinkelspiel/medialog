@@ -71,7 +71,7 @@ export const Feedback = () => {
             It becomes a public issue on GitHub.{' '}
             <Link
               target="_blank"
-              className="rounded-tag text-accent-fg hover:underline"
+              className="rounded-tag text-accent-fg underline"
               href={`https://github.com/${process.env.NEXT_PUBLIC_FEEDBACK_REPO_OWNER}/${process.env.NEXT_PUBLIC_FEEDBACK_REPO}/issues?q=is%3Aissue%20in%3Abody%20%22user%3A${user?.id}%22`}
             >
               See your issues
