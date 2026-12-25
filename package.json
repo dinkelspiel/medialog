@@ -15,7 +15,9 @@
     "prettier": "prettier \"**/*.{js,mjs,ts,tsx,md,mdx,json,yml,css}\" --check --cache --cache-strategy=content --cache-location=.prettiercache",
     "prettier:fix": "npm run prettier -- --write",
     "format": "npm run lint:fix && npm run prettier:fix",
-    "cli": "tsx ./cli/cli.ts"
+    "cli": "tsx ./cli/cli.ts",
+    "themes": "tsx ./tools/themes/generate.ts",
+    "contrast": "tsx ./tools/themes/contrast.ts"
   },
   "dependencies": {
     "@octokit/auth-app": "^8.2.0",
@@ -51,6 +53,7 @@
     "cookie": "^1.1.1",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.4",
+    "geist": "^1.10.0",
     "lucide-react": "^0.546.0",
     "mariadb": "^3.4.5",
     "meilisearch": "^0.53.0",
