@@ -172,7 +172,8 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 - **Bars and charts:** thin and quiet. A challenge's bar is `Progress`, 4px, with the number in `tabular-nums` at its
   right. The ratings histogram is `accent` bars with rounded tops. Genres are one bar of `genre-N-solid` parts, 2px apart,
   and under it a legend with a dot of the same colour, name and share: text never lies on a solid colour, a chip is
-  `genre-N-tint` with `genre-N` text. The activity heatmap is 12px squares, `overlay` for nothing and `success-solid` at
+  `genre-N-tint` with `genre-N` text. The activity heatmap is a calendar: a column for each week,
+  Monday at the top, today in the last column; a year of squares, half of it on a phone; `overlay` for nothing and `success-solid` at
   35, 55, 78 and 100% opacity, with the date and number in a tooltip.
 - **Two years next to each other:** two bars of 6px under one name, `accent` for the year of the page and `fg-disabled` for
   the one before, each with its year and its number. The words above them say what it comes to.

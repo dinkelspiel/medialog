@@ -1,4 +1,4 @@
-import { addDays, dayOf } from '@/lib/days';
+import { calendarDays, dayOf } from '@/lib/days';
 import { currentEntry } from '@/lib/library';
 import { Prisma } from '@/prisma/generated/client';
 import type { Category } from '@/prisma/generated/enums';
@@ -10,12 +10,14 @@ import { posterSelect } from './library/select';
 import { personSelect } from './people';
 import { streakOf } from './streak';
 
-const HEAT_DAYS = 200;
+/** A year, and the week it is now. */
+const HEAT_WEEKS = 53;
 
-/** How much somebody did on each of the last days: an episode counts for one, and so does anything else. */
+/** How much somebody did on each day, from a Monday to today: an episode counts for one, and so does anything else. */
 const heatOf = async (user: { id: number; timeZone: string | null }, viewer: Viewer, categories: Category[]) => {
   const today = dayOf(new Date(), user.timeZone);
-  const since = new Date(Date.now() - (HEAT_DAYS + 1) * 86_400_000);
+  const days = calendarDays(today, HEAT_WEEKS);
+  const since = new Date(Date.now() - (days.length + 1) * 86_400_000);
   const entry = { category: { in: categories } };
   const [activity, watched] = await Promise.all([
     prisma.userActivity.findMany({
@@ -41,10 +43,7 @@ const heatOf = async (user: { id: number; timeZone: string | null }, viewer: Vie
     const day = dayOf(row.watchedAt!, user.timeZone);
     if (!told.has(`${day}|${row.entryId}`)) add(day, 1);
   }
-  return Array.from({ length: HEAT_DAYS }, (_, i) => {
-    const day = addDays(today, -i);
-    return { day, count: counts.get(day) ?? 0 };
-  });
+  return days.map(day => ({ day, count: counts.get(day) ?? 0 }));
 };
 
 /** A profile as one viewer sees it: every number on it is made of what they may see. Null when there is nobody. */

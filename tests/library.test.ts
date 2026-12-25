@@ -1,5 +1,5 @@
 import { currentEntry, entryIdOf, entryPath } from '@/lib/library';
-import { dayOf, noonOf } from '@/lib/days';
+import { calendarDays, dayOf, noonOf } from '@/lib/days';
 import { groupActivity } from '@/lib/activity';
 import { pushStreak, streakOf } from '@/server/streak';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -221,6 +221,17 @@ describe('a library', () => {
 });
 
 describe('days and streaks', () => {
+  it('a calendar begins on a Monday, and its last week ends today', () => {
+    // A Monday, a Wednesday and a Sunday.
+    for (const [today, inLastWeek] of [['2026-12-21', 1], ['2026-12-23', 3], ['2026-12-27', 7]] as const) {
+      const days = calendarDays(today, 53);
+      expect(days.length).toBe(52 * 7 + inLastWeek);
+      expect(days.at(-1)).toBe(today);
+      expect(days[52 * 7]).toBe('2026-12-21');
+      expect([days[0], new Date(days[0]!).getUTCDay()]).toEqual(['2025-12-22', 1]);
+    }
+  });
+
   it('a day begins at midnight where the person lives', () => {
     const late = new Date('2025-06-10T22:30:00Z');
     expect(dayOf(late, 'Europe/Stockholm')).toBe('2025-06-11');

@@ -30,6 +30,13 @@ export const daysBetween = (a: string, b: string) => number(b) - number(a);
 export const addDays = (day: string, days: number) =>
   new Date((number(day) + days) * 86_400_000).toISOString().slice(0, 10);
 
+/** The days of whole weeks up to today, the oldest first: `weeks` columns of a calendar that has Monday at the top. */
+export const calendarDays = (today: string, weeks: number) => {
+  // 1970-01-05 was a Monday.
+  const sinceMonday = daysBetween('1970-01-05', today) % 7;
+  return Array.from({ length: (weeks - 1) * 7 + sinceMonday + 1 }, (_, i) => addDays(today, i - (weeks - 1) * 7 - sinceMonday));
+};
+
 /** Noon on a day in someone's zone: for a date without a time, which then stays that date a few zones away. */
 export const noonOf = (day: string, timeZone?: string | null): Date => {
   const utc = Date.parse(`${day}T12:00:00Z`);

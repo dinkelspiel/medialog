@@ -16,25 +16,30 @@ const shade = (count: number) => {
   return 'bg-success-solid';
 };
 
-/** "2026-12-25" as "Dec 25, 2026", in no zone at all. */
+/** "2026-12-25" as "Fri, Dec 25, 2026", in no zone at all. */
 const dayLabel = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-/** A square for each day, the newest first. One tab stop; the arrow keys move between the days. */
+/** What fits on a phone: half a year. */
+const PHONE_WEEKS = 26;
+
+/**
+ * A calendar with a column for each week, Monday at the top, and this week at the right: the oldest day is top left, and
+ * the days of this week that are still to come are left out. One tab stop; the arrow keys move between the days.
+ */
 const Heatmap = ({ days }: { days: { day: string; count: number }[] }) => {
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(days.length - 1);
+  const weeks = Math.ceil(days.length / 7);
 
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const squares = Array.from(event.currentTarget.querySelectorAll('button'));
-    const columns = squares.filter(
-      square => square.offsetTop === squares[0]!.offsetTop
-    ).length;
     const next = {
-      ArrowLeft: current - 1,
-      ArrowRight: current + 1,
-      ArrowUp: current - columns,
-      ArrowDown: current + columns,
-      Home: 0,
+      ArrowLeft: current - 7,
+      ArrowRight: current + 7,
+      ArrowUp: current - 1,
+      ArrowDown: current + 1,
+      // On a phone the first ones aren't there.
+      Home: squares.findIndex(square => square.offsetParent !== null),
       End: days.length - 1,
     }[event.key];
     if (next === undefined) return;
@@ -45,9 +50,9 @@ const Heatmap = ({ days }: { days: { day: string; count: number }[] }) => {
   return (
     <div
       role="group"
-      aria-label={`Activity on each of the last ${days.length} days`}
+      aria-label={`Activity on each day of the last ${weeks} weeks`}
       onKeyDown={move}
-      className="grid grid-cols-[repeat(auto-fill,12px)] justify-between gap-1 rounded-card border bg-surface-2 p-4"
+      className="grid auto-cols-fr grid-flow-col grid-rows-7 gap-[3px] rounded-card border bg-surface-2 p-4"
     >
       {days.map((day, idx) => {
         const label = `${dayLabel(day.day)}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`;
@@ -60,7 +65,8 @@ const Heatmap = ({ days }: { days: { day: string; count: number }[] }) => {
                 tabIndex={idx === current ? 0 : -1}
                 onFocus={() => setCurrent(idx)}
                 className={cn(
-                  'size-3 cursor-default rounded-[3px]',
+                  'aspect-square w-full cursor-default rounded-[3px]',
+                  idx < (weeks - PHONE_WEEKS) * 7 && 'max-sm:hidden',
                   shade(day.count)
                 )}
               />

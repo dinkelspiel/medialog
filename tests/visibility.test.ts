@@ -95,7 +95,7 @@ describe('who sees an entry', () => {
       expect(page.ratings.count, name).toBe(allowed.length);
       expect(page.diary.length, name).toBe(allowed.length);
       expect(page.genres, name).toEqual([{ name: 'g', count: allowed.length }]);
-      expect(page.heat[0]!.count, name).toBe(allowed.length);
+      expect(page.heat.at(-1)!.count, name).toBe(allowed.length);
     }
   });
 
