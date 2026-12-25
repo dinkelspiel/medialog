@@ -4,6 +4,8 @@ import { amount, number, stars } from '@/app/(app)/users/[username]/year/[year]/
 import { fonts } from './fonts';
 
 export const SIZE = { width: 1080, height: 1350 };
+/** Some chat apps leave out the picture of a link above 600 kB. */
+const LIGHT = 550_000;
 
 export type Drawing = {
   username: string;
@@ -171,6 +173,9 @@ export const draw = async (drawing: Drawing): Promise<Buffer> => {
     // Asked for characters no font here has. `writable` has taken those out; were one left, it stays blank.
     loadAdditionalAsset: async () => [],
   });
-  // A palette makes it a third of the size, which matters: some chat apps skip the picture of a link above 600 kB.
-  return sharp(Buffer.from(svg)).png({ palette: true, quality: 95, effort: 4, dither: 0.8 }).toBuffer();
+  const { data, info } = await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const full = await sharp(data, { raw: info }).png({ compressionLevel: 9 }).toBuffer();
+  if (full.length <= LIGHT) return full;
+  // A palette makes it a quarter of the size. With less effort than this, its dots spill over the white and the coral.
+  return sharp(data, { raw: info }).png({ palette: true, quality: 100, effort: 6, dither: 0.5 }).toBuffer();
 };

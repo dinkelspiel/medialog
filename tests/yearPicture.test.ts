@@ -153,6 +153,18 @@ describe('drawing', () => {
     expect(asked).toEqual([]);
   });
 
+  it('is light enough for a chat, and its flat parts stay flat', async () => {
+    const noise = await sharp({ create: { width: 500, height: 750, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 60 } } }).jpeg({ quality: 90 }).toBuffer();
+    const heavy = await draw({ ...plain, titles: Array.from({ length: 5 }, () => ({ title: 'x', poster: noise })) });
+    expect(heavy.length).toBeLessThan(600_000);
+    expect(await sharp(heavy).metadata()).toMatchObject({ paletteBitDepth: 8, width: 1080, height: 1350 });
+    // A piece of the background beside the year, and one of the white card.
+    for (const [place, colour] of [[{ left: 30, top: 200, width: 150, height: 150 }, [206, 65, 34]], [{ left: 120, top: 1150, width: 300, height: 40 }, [255, 255, 255]]] as const) {
+      const { channels } = await sharp(await sharp(heavy).extract(place).png().toBuffer()).stats();
+      expect(channels.slice(0, 3).map(c => [c.min, c.max])).toEqual(colour.map(value => [value, value]));
+    }
+  });
+
   it('takes another name for a title in letters it doesn’t have, or leaves those out', async () => {
     expect(writable(['مدرسة', 'The School'])).toBe('The School');
     expect(writable(['', 'Up 🎈'])).toBe('Up');
