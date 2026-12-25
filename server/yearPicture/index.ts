@@ -8,7 +8,7 @@ import { writable } from './fonts';
 import { postersWithin } from './posters';
 
 /** Another look needs another number: pictures that were made before are then made again. */
-const LOOK = 1;
+const LOOK = 3;
 /** How long a picture waits for its posters. */
 const PATIENCE = 2500;
 const TITLES = 5;
@@ -21,7 +21,6 @@ export const pageOfYear = (username: string, year: number) => `/@${username}/yea
 const contentOf = (year: Year) => {
   const titles = [...new Map([...year.best, ...[...year.wall].reverse()].map(v => [v.entry.id, v.entry])).values()];
   const names = (entry: (typeof titles)[number]) => [entry.translations[0]?.name ?? '', entry.originalTitle];
-  const best = year.best[0];
   return {
     user: { id: year.user.id, username: year.user.username, avatar: year.user.avatar?.hash ?? null },
     year: year.year,
@@ -30,7 +29,7 @@ const contentOf = (year: Year) => {
     episodes: year.episodes,
     pages: year.pages,
     genres: year.genres.slice(0, 3).map(genre => genre.name),
-    best: best ? { names: names(best.entry), rating: best.rating! } : null,
+    top: year.best.map(({ entry, rating }) => ({ names: names(entry), category: entry.category, rating: rating! })),
     titles: [...titles.filter(t => hasPicture(t.posterPath)), ...titles.filter(t => !hasPicture(t.posterPath))]
       .slice(0, TITLES + SPARE)
       .map(entry => ({ names: names(entry), posterPath: hasPicture(entry.posterPath) ? entry.posterPath : '' })),
@@ -66,7 +65,7 @@ const make = async (content: ReturnType<typeof contentOf>, address: string): Pro
     username: content.user.username,
     avatar: avatar && (await sharp(Buffer.from(avatar.image)).resize(144, 144).jpeg({ quality: 90 }).toBuffer().catch(() => null)),
     genres: content.genres.map(name => writable([name])).filter(Boolean),
-    best: content.best && { title: writable(content.best.names), rating: content.best.rating },
+    top: content.top.map(({ names, ...rated }) => ({ ...rated, title: writable(names) })),
     titles: titles.filter(t => shown.has(t)),
     address,
   };

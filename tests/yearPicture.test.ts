@@ -89,7 +89,7 @@ describe('the picture of a year', () => {
     expect(drawn).toHaveLength(3);
     for (const drawing of drawn) {
       expect(drawing).toMatchObject({
-        counts: { films: 2, seasons: 0, books: 0 }, minutes: 200, episodes: 0, pages: 0, genres: ['public genre'], best: { rating: 60 },
+        counts: { films: 2, seasons: 0, books: 0 }, minutes: 200, episodes: 0, pages: 0, genres: ['public genre'], top: [{ category: 'Movie', rating: 60 }, { category: 'Movie', rating: 60 }],
       });
       expect(drawing.titles.map(t => t.title).sort()).toEqual(['public film 0', 'public film 1']);
       expect(everythingIn(drawing)).not.toMatch(/friends|private/);
@@ -140,7 +140,7 @@ describe('the picture of a year', () => {
 describe('drawing', () => {
   const plain: Drawing = {
     username: 'somebody', avatar: null, year: 2024, counts: { films: 1, seasons: 0, books: 0 }, minutes: 0, episodes: 0, pages: 0,
-    genres: [], best: null, titles: [{ title: '', poster: null }], address: 'medialog.test/@somebody/year/2024',
+    genres: [], top: [], titles: [{ title: '', poster: null }], address: 'medialog.test/@somebody/year/2024',
   };
 
   it('writes Japanese, Chinese and Korean without asking anybody for a font', async () => {
@@ -155,11 +155,12 @@ describe('drawing', () => {
 
   it('is light enough for a chat, and its flat parts stay flat', async () => {
     const noise = await sharp({ create: { width: 500, height: 750, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 60 } } }).jpeg({ quality: 90 }).toBuffer();
-    const heavy = await draw({ ...plain, titles: Array.from({ length: 5 }, () => ({ title: 'x', poster: noise })) });
+    const top = Array.from({ length: 5 }, () => ({ title: 'x', category: 'Movie' as const, rating: 80 }));
+    const heavy = await draw({ ...plain, minutes: 600, genres: ['Drama'], top, titles: Array.from({ length: 5 }, () => ({ title: 'x', poster: noise })) });
     expect(heavy.length).toBeLessThan(600_000);
-    expect(await sharp(heavy).metadata()).toMatchObject({ paletteBitDepth: 8, width: 1080, height: 1350 });
-    // A piece of the background beside the year, and one of the white card.
-    for (const [place, colour] of [[{ left: 30, top: 200, width: 150, height: 150 }, [206, 65, 34]], [{ left: 120, top: 1150, width: 300, height: 40 }, [255, 255, 255]]] as const) {
+    expect(await sharp(heavy).metadata()).toMatchObject({ isPalette: true, width: 1080, height: 1350 });
+    // A piece of the background beside the year, and the empty edge of the white part.
+    for (const [place, colour] of [[{ left: 30, top: 140, width: 150, height: 120 }, [206, 65, 34]], [{ left: 4, top: 900, width: 34, height: 300 }, [255, 255, 255]]] as const) {
       const { channels } = await sharp(await sharp(heavy).extract(place).png().toBuffer()).stats();
       expect(channels.slice(0, 3).map(c => [c.min, c.max])).toEqual(colour.map(value => [value, value]));
     }
@@ -170,7 +171,7 @@ describe('drawing', () => {
     expect(writable(['', 'Up 🎈'])).toBe('Up');
     expect(writable(['🎈'])).toBe('');
     // What slips through stays blank, and still nobody is asked.
-    await draw({ ...plain, best: { title: 'مدرسة 🎈 ™ ©', rating: 80 }, titles: [{ title: '🎈', poster: null }] });
+    await draw({ ...plain, top: [{ title: 'مدرسة 🎈 ™ ©', category: 'Book', rating: 80 }], titles: [{ title: '🎈', poster: null }] });
     expect(asked).toEqual([]);
   });
 

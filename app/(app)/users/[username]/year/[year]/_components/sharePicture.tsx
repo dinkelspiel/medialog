@@ -99,7 +99,7 @@ const SharePicture = ({ path, username, year, picture, hidden }: {
       <span role="status" className="sr-only">{waiting && 'Making your picture…'}</span>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={picture === null ? undefined : 'sm:max-w-170'}>
+        <DialogContent className={picture === null ? undefined : 'sm:max-w-210'}>
           <DialogHeader>
             <DialogTitle>{picture === null ? 'Nothing to share yet' : `Share your ${year}`}</DialogTitle>
             <DialogDescription>
@@ -149,8 +149,8 @@ const Contents = ({ file, address, error, retry, alt, message, share }: {
   };
 
   return (
-    <div className="grid gap-5 sm:grid-cols-[17rem_1fr]">
-      <div className="mx-auto w-full max-w-68 max-sm:max-w-56">
+    <div className="grid gap-5 sm:grid-cols-[auto_1fr]">
+      <div className="mx-auto w-full max-w-72 sm:w-[min(27rem,calc((100dvh-13rem)*0.8))] sm:max-w-none">
         {address ? (
           // Made here and shown once: nothing for next/image to add.
           // eslint-disable-next-line @next/next/no-img-element

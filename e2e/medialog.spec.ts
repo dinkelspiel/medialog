@@ -86,7 +86,11 @@ const close = async (page: Page) => {
 const log = async ({ page }: Person, title: string, search = title) => {
   await page.getByRole('button', { name: 'Log media' }).first().click();
   const window = page.getByRole('dialog', { name: 'Log media' });
+  // The posters move when the answer to a search comes. A press at that very moment is on none of them.
+  const goes = window.getByRole('button', { name: title === BOOK ? FILM : BOOK, exact: true });
+  await expect(goes).toBeVisible();
   await window.getByRole('searchbox').fill(search);
+  await expect(goes).toHaveCount(0);
   await window.getByRole('button', { name: title, exact: true }).click();
   await expect(editor(page).getByText(title).first()).toBeVisible();
 };

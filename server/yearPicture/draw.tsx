@@ -1,6 +1,8 @@
 import satori from 'satori';
 import sharp from 'sharp';
 import { amount, number, stars } from '@/app/(app)/users/[username]/year/[year]/_components/words';
+import { categoryNames } from '@/components/categoryIcon';
+import type { Category } from '@/prisma/generated/enums';
 import { fonts } from './fonts';
 
 export const SIZE = { width: 1080, height: 1350 };
@@ -16,7 +18,8 @@ export type Drawing = {
   episodes: number;
   pages: number;
   genres: string[];
-  best: { title: string; rating: number } | null;
+  /** What was rated best, the highest first. */
+  top: { title: string; category: Category; rating: number }[];
   /** The best first. Without a picture, the title stands on the tile. */
   titles: { title: string; poster: Buffer | null }[];
   /** The page it is about, without "https://". */
@@ -24,7 +27,8 @@ export type Drawing = {
 };
 
 // The roles of DESIGN.md that a file can't look up: `action` and the neutrals of the light mode.
-const coral = '#ce4122', ink = '#0a0a0a', secondary = '#545454', line = '#e8e8e8';
+const coral = '#ce4122', ink = '#0a0a0a', secondary = '#545454', tertiary = '#646464', line = '#e8e8e8';
+const categoryColour: Record<Category, string> = { Movie: '#035798', Book: '#724e01', Series: '#036330' };
 
 const jpeg = (picture: Buffer) => `data:image/jpeg;base64,${picture.toString('base64')}`;
 
@@ -48,18 +52,20 @@ const wholeWords = (title: string, width: number) =>
   Math.max(24, Math.min(38, width / (Math.max(...title.split(' ').map(word => (/[\u2e80-\uffff]/.test(word) ? 1 : word.length)), 1) * 0.68)));
 
 /** The posters held like a hand of cards, the best in the middle and in front, as at the top of the page. */
-const Fan = ({ titles }: { titles: Drawing['titles'] }) => {
+const Fan = ({ titles, room }: { titles: Drawing['titles']; /** How high it may be. */ room: number }) => {
   const hand = titles.reduce<typeof titles>((cards, title, idx) => (idx % 2 ? [title, ...cards] : [...cards, title]), []);
   const middle = (hand.length - 1) / 2;
-  const width = { 1: 284, 2: 280, 3: 276, 4: 262 }[hand.length] ?? 256;
-  const step = { 1: 0, 2: 252, 3: 242, 4: 216 }[hand.length] ?? 184;
+  // As large as there is room for, and all of them within the picture.
+  const widest = { 1: 400, 2: 390, 3: 368, 4: 286 }[hand.length] ?? 262;
+  const width = Math.min(widest, (room - 40) / 1.5);
+  const step = width * ({ 1: 0, 2: 0.9, 3: 0.88, 4: 0.82 }[hand.length] ?? 0.72);
   const height = width * 1.5;
   /** What a neighbour covers of a card, on the side of the middle: no letters go there. */
   const covered = width - step;
   // The middle ones are drawn last, on top of their neighbours.
   const order = hand.map((title, idx) => ({ title, away: idx - middle })).sort((a, b) => Math.abs(b.away) - Math.abs(a.away));
   return (
-    <div style={{ display: 'flex', position: 'relative', width: '100%', height: height + 30 }}>
+    <div style={{ display: 'flex', position: 'relative', width: '100%', height: height + 34 }}>
       {order.map(({ title: { title, poster }, away }, idx) => (
         <div
           key={idx}
@@ -84,8 +90,10 @@ const Fan = ({ titles }: { titles: Drawing['titles'] }) => {
   );
 };
 
+/** The height of a line on the white part, and of one in the list there. */
+const ROW = 60, ITEM = 53;
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div style={{ display: 'flex', width: '100%', alignItems: 'center', borderTop: `2px solid ${line}`, padding: '14px 0', fontSize: 37 }}>
+  <div style={{ display: 'flex', width: '100%', alignItems: 'center', borderTop: `2px solid ${line}`, height: ROW, boxSizing: 'border-box', fontSize: 37 }}>
     <div style={{ display: 'flex', width: 144, flexShrink: 0, color: secondary }}>{label}</div>
     <div style={{ display: 'flex', flex: 1, minWidth: 0, alignItems: 'center', color: ink, fontWeight: 500 }}>{children}</div>
   </div>
@@ -103,7 +111,7 @@ const fitting = (names: string[], characters: number) => {
   return kept.join(', ');
 };
 
-const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, genres, best, titles, address }: Drawing) => {
+const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, genres, top, titles, address }: Drawing) => {
   const big = [
     { count: counts.films, one: 'film', many: 'films' },
     { count: counts.seasons, one: 'season', many: 'seasons' },
@@ -115,15 +123,18 @@ const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, gen
     pages > 0 && amount(pages, 'page', 'pages'),
   ].filter(part => part !== false);
   const possessive = `${username}’s`;
+  const lines = Number(time.length > 0) + Number(genres.length > 0);
+  // What a short list leaves over goes to the posters.
+  const room = 428 + (2 - lines) * ROW + (top.length ? (5 - top.length) * ITEM : 5 * ITEM + 18);
 
   return (
     <div
       style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', ...SIZE,
-        boxSizing: 'border-box', padding: '48px 60px 40px', backgroundColor: coral, color: '#ffffff', fontFamily: 'Geist, Noto', fontWeight: 500,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', ...SIZE,
+        boxSizing: 'border-box', paddingTop: 34, backgroundColor: coral, color: '#ffffff', fontFamily: 'Geist, Noto', fontWeight: 500,
       }}
     >
-      <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', boxSizing: 'border-box', padding: '0 44px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 44, fontWeight: 600, letterSpacing: '-0.03em' }}>
           <Logo size={62} /> Medialog
         </div>
@@ -131,36 +142,41 @@ const Picture = ({ username, avatar, year, counts, minutes, episodes, pages, gen
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: Math.min(68, 1500 / possessive.length), letterSpacing: '-0.03em' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: -14, fontSize: Math.min(62, 1500 / possessive.length), letterSpacing: '-0.03em' }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-          {avatar && <img src={jpeg(avatar)} width={72} height={72} style={{ borderRadius: 36 }} />}
+          {avatar && <img src={jpeg(avatar)} width={64} height={64} style={{ borderRadius: 32 }} />}
           {possessive}
         </div>
-        <div style={{ display: 'flex', fontSize: 280, fontWeight: 300, lineHeight: 0.86, letterSpacing: '-0.06em' }}>{year}</div>
+        <div style={{ display: 'flex', fontSize: 214, fontWeight: 300, lineHeight: 0.86, letterSpacing: '-0.06em' }}>{year}</div>
       </div>
 
-      <div style={{ display: 'flex', width: SIZE.width, marginTop: -14, marginBottom: -92 }}><Fan titles={titles} /></div>
+      <div style={{ display: 'flex', width: SIZE.width, marginTop: -8, marginBottom: -92 }}><Fan titles={titles} room={room} /></div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderRadius: 40, backgroundColor: '#ffffff', boxSizing: 'border-box', padding: '88px 44px 8px', boxShadow: '0 18px 44px rgba(60, 14, 4, 0.28)' }}>
-        <div style={{ display: 'flex', width: '100%', justifyContent: 'space-around', paddingBottom: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', flexGrow: 1, backgroundColor: '#ffffff', boxSizing: 'border-box', padding: '100px 44px 26px' }}>
+        <div style={{ display: 'flex', width: '100%', justifyContent: 'space-around', paddingBottom: 8 }}>
           {big.map(({ count, one, many }) => (
             <div key={one} style={{ display: 'flex', alignItems: 'baseline', gap: 14, color: ink }}>
-              <div style={{ display: 'flex', fontSize: 92, fontWeight: 500, letterSpacing: '-0.05em', lineHeight: 1.1 }}>{number(count)}</div>
+              <div style={{ display: 'flex', fontSize: 84, fontWeight: 500, letterSpacing: '-0.05em', lineHeight: 1 }}>{number(count)}</div>
               <div style={{ display: 'flex', fontSize: 38, color: secondary }}>{count === 1 ? one : many}</div>
             </div>
           ))}
         </div>
-        {time.length > 0 && <Row label="In all"><div style={oneLine(time.join(', '), 726)}>{time.join(', ')}</div></Row>}
-        {genres.length > 0 && <Row label="Mostly"><div style={oneLine(fitting(genres, 42), 726)}>{fitting(genres, 42)}</div></Row>}
-        {best && (
-          <Row label="Best">
-            <div style={oneLine(best.title, 600)}>{best.title}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 18 }}><Star size={36} />{stars(best.rating)}</div>
-          </Row>
+        {time.length > 0 && <Row label="In all"><div style={oneLine(time.join(', '), 806)}>{time.join(', ')}</div></Row>}
+        {genres.length > 0 && <Row label="Mostly"><div style={oneLine(fitting(genres, 46), 806)}>{fitting(genres, 46)}</div></Row>}
+        {top.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: `2px solid ${line}`, padding: '8px 0' }}>
+            {top.map(({ title, category, rating }, idx) => (
+              <div key={idx} style={{ display: 'flex', width: '100%', height: ITEM, alignItems: 'center', fontSize: 36, color: ink }}>
+                <div style={{ display: 'flex', width: 46, flexShrink: 0, color: tertiary }}>{idx + 1}</div>
+                <div style={{ display: 'flex', flex: 1, minWidth: 0 }}><div style={oneLine(title, 660)}>{title}</div></div>
+                <div style={{ display: 'flex', flexShrink: 0, justifyContent: 'flex-end', width: 116, fontSize: 34, color: categoryColour[category] }}>{categoryNames[category]}</div>
+                <div style={{ display: 'flex', flexShrink: 0, width: 116, justifyContent: 'flex-end', alignItems: 'center', gap: 8, fontWeight: 600 }}><Star size={34} />{stars(rating)}</div>
+              </div>
+            ))}
+          </div>
         )}
+        <div style={{ display: 'flex', width: '100%', marginTop: 'auto', justifyContent: 'center', color: coral, fontSize: Math.min(38, 1700 / address.length) }}>{address}</div>
       </div>
-
-      <div style={{ display: 'flex', fontSize: Math.min(38, 1700 / address.length) }}>{address}</div>
     </div>
   );
 };
