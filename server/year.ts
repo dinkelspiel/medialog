@@ -1,4 +1,5 @@
 import { dayOf } from '@/lib/days';
+import { genreShift } from '@/lib/genreShift';
 import type { SafeUser } from '@/server/auth/validateSession';
 import { visibleTo } from '@/server/auth/visibility';
 import prisma from '@/server/db';
@@ -29,14 +30,16 @@ export const getYear = async (username: string, year: string, viewer: SafeUser) 
   });
   if (!user) return null;
   const asked = Number(year);
-  if (asked < 1900 || asked > Number(dayOf(new Date(), user.timeZone).slice(0, 4))) return null;
+  const today = dayOf(new Date(), user.timeZone);
+  const running = asked === Number(today.slice(0, 4));
+  if (asked < 1900 || asked > Number(today.slice(0, 4))) return null;
   const own = viewer?.id === user.id;
 
   // Every year at once: the years beside this one, the average before it and what was seen before are all in here.
   const all = (
     await prisma.userEntry.findMany({
       where: { userId: user.id, status: 'completed', watchedAt: { not: null }, AND: visibleTo(viewer) },
-      select: { id: true, entryId: true, rating: true, notes: true, visibility: true, watchedAt: true },
+      select: { id: true, entryId: true, rating: true, notes: true, visibility: true, watchedAt: true, entry: { select: { category: true } } },
       orderBy: [{ watchedAt: 'asc' }, { id: 'asc' }],
     })
   ).map(row => ({ ...row, day: dayOf(row.watchedAt!, user.timeZone) }));
@@ -45,7 +48,9 @@ export const getYear = async (username: string, year: string, viewer: SafeUser) 
   const rows = all.filter(row => yearOf(row) === asked);
   const ids = [...new Set(rows.map(row => row.entryId))];
 
-  const [titles, theirs] = await Promise.all([
+  const before = all.filter(row => yearOf(row) === asked - 1);
+
+  const [titles, theirs, genresBefore] = await Promise.all([
     prisma.entry.findMany({
       where: { id: { in: ids } },
       select: {
@@ -65,6 +70,10 @@ export const getYear = async (username: string, year: string, viewer: SafeUser) 
           orderBy: [{ watchedAt: 'asc' }, { id: 'asc' }],
         })
       : [],
+    prisma.entry.findMany({
+      where: { id: { in: [...new Set(before.map(row => row.entryId))] } },
+      select: { genres: { select: { genre: { select: { name: true } } } } },
+    }),
   ]);
   const byId = new Map(titles.map(title => [title.id, title]));
   const poster = ({ id, category, originalTitle, posterPath, releaseDate, length, translations }: (typeof titles)[number]): PosterEntry => ({
@@ -140,6 +149,11 @@ export const getYear = async (username: string, year: string, viewer: SafeUser) 
 
   const years = [...new Set(all.map(yearOf))];
 
+  // A year that isn't over is held against the year before up to the same day, or it would look like a poor one.
+  const counted = running ? before.filter(row => row.day.slice(5) <= today.slice(5)) : before;
+  const countBefore = (category: PosterEntry['category']) => counted.filter(row => row.entry.category === category).length;
+  const names = (title: { genres: { genre: { name: string } }[] }) => title.genres.map(g => g.genre.name);
+
   return {
     year: asked,
     user: { id: user.id, username: user.username, avatar: user.avatar },
@@ -168,7 +182,17 @@ export const getYear = async (username: string, year: string, viewer: SafeUser) 
     longest: { film: longest(films), book: longest(books) },
     again,
     rating: average(rows),
-    ratingBefore: average(all.filter(row => yearOf(row) === asked - 1)),
+    ratingBefore: average(before),
+    /** Next to the year before, when the viewer may see something in it. */
+    compared: before.length
+      ? {
+          year: asked - 1,
+          /** Counted up to today's date only. */
+          toDate: running,
+          counts: { films: countBefore('Movie'), seasons: countBefore('Series'), books: countBefore('Book') },
+          genres: genreShift(titles.map(names), genresBefore.map(names)),
+        }
+      : null,
     review: review ? { id: review.id, notes: review.notes.trim(), rating: review.rating, entry: poster(byId.get(review.entryId)!) } : null,
     common: latest.flatMap(v => (viewerYear.has(v.entry.id) ? [{ ...v, viewerRating: viewerYear.get(v.entry.id)! }] : [])),
     /** The nearest years on either side that have something in them for this viewer. */

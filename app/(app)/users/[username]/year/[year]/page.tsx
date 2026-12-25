@@ -9,6 +9,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
 import Genres from '../../_components/genres';
+import Compared from './_components/compared';
 import Hero from './_components/hero';
 import Months from './_components/months';
 import { Again, Best, Common, FirstAndLast, Longest, People, Rating, Review, Wall } from './_components/sections';
@@ -141,6 +142,7 @@ const Page = async ({ params }: Props) => {
             {wall.length > 2 && <Months months={year.months} />}
             <FirstAndLast first={year.first} last={year.last} />
             <Genres genres={year.genres} />
+            <Compared year={year} />
             <People year={year} />
             <Longest longest={year.longest} />
             <Again again={year.again} />

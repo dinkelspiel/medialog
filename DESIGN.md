@@ -174,6 +174,8 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
   and under it a legend with a dot of the same colour, name and share: text never lies on a solid colour, a chip is
   `genre-N-tint` with `genre-N` text. The activity heatmap is 12px squares, `overlay` for nothing and `success-solid` at
   35, 55, 78 and 100% opacity, with the date and number in a tooltip.
+- **Two years next to each other:** two bars of 6px under one name, `accent` for the year of the page and `fg-disabled` for
+  the one before, each with its year and its number. The words above them say what it comes to.
 - **Numbers of a profile:** the number `h4` in `fg` with tabular figures, its label `small` in secondary under it.
 - **Avatar** (`UserAvatar`): a round picture, or the first letter in `accent-fg` on `accent-tint`. 20 in a line, 24 beside a
   review, 32 and 36 in lists, 64 on a profile.

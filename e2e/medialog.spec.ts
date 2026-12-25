@@ -244,6 +244,47 @@ test('the editor stays in its place when something in it is brought into view', 
   expect(moved).toBe(0);
 });
 
+test('the next episode is never the last one again, however the taps fall', async ({ me }) => {
+  const { page } = me;
+  await log(me, SEASON, 'lighthouse');
+  await setStatus(page, 'Watching');
+  await closeLogWindow(page);
+  const button = page.locator('section', { has: page.getByRole('heading', { name: /^Continue/ }) }).locator('article button').last();
+  await expect(button).toHaveText(/^Episode 1/);
+  // What the button says at every change of the page, also for a moment that nobody can see.
+  await button.evaluate(node => {
+    const said: string[] = [];
+    Object.assign(globalThis, { said });
+    new MutationObserver(() => said.push(/^(Episode \d+|Last episode)/.exec(node.textContent!)?.[0] ?? '')).observe(node, { childList: true, subtree: true, characterData: true });
+  });
+  await button.click();
+  await expect(button).toHaveText(/^Episode 2/);
+  await expect.poll(async () => (await page.request.get('/api/export?format=json')).text()).toMatch(/"progress":\s*1\b/);
+  await page.waitForLoadState('networkidle');
+  const said = await page.evaluate(() => (globalThis as unknown as { said: string[] }).said);
+  expect(said).not.toContain('Episode 1');
+});
+
+test('a message says what was taken back, and offers no undo of something before', async ({ me }) => {
+  const { page } = me;
+  // Logging a title has a message of its own, which is not the one meant here.
+  const undo = page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' });
+  const takenBack = page.locator('[data-sonner-toast]', { hasText: 'Taken back' });
+  await log(me, FILM);
+  await setStatus(page, 'Paused');
+  await undo.click();
+  await expect(takenBack).toBeVisible();
+  // Longer than a message takes to close.
+  await page.waitForTimeout(500);
+  await expect(takenBack).toBeVisible();
+  await expect(undo).toHaveCount(0);
+  await setStatus(page, 'Paused');
+  await expect(undo).toBeVisible();
+  await review(page, { notes: 'Written right after' });
+  await expect(editor(page).getByRole('button', { name: 'Save' })).toBeDisabled();
+  await expect(undo).toHaveCount(0, { timeout: 1000 });
+});
+
 test('a review that was not saved is asked about, and kept', async ({ me }) => {
   const { page } = me;
   await log(me, FILM);
@@ -445,7 +486,7 @@ test('bring a history, undo it, and take everything along', async ({ me }) => {
   const diary = [
     'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date,Review',
     `2024-02-02,${FILM},2019,https://boxd.it/a,4.5,,,2024-02-01,"Good, ""really"" good"`,
-    `2024-03-02,${FILM_2},2021,https://boxd.it/b,3,,,2024-03-01,`,
+    `2024-03-02,${FILM_2},2021,https://boxd.it/b,3,,,2023-03-01,`,
   ].join('\n');
   await visit(page, '/import');
   const upload = () => page.locator('input[type=file]').setInputFiles({ name: 'reviews.csv', mimeType: 'text/csv', buffer: Buffer.from(diary) });
@@ -471,6 +512,8 @@ test('bring a history, undo it, and take everything along', async ({ me }) => {
   await visit(page, `/@${me.name}/year/2024`);
   await expect(page.getByText('2024').first()).toBeVisible();
   await expect(page.getByRole('link', { name: FILM }).first()).toBeVisible();
+  const compared = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Next to 2023' }) });
+  await expect(compared).toContainText('as many as in 2023');
 
   await visit(page, '/import');
   await page.getByRole('button', { name: /Undo/ }).first().click();

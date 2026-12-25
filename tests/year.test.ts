@@ -1,7 +1,8 @@
 import { generateMetadata } from '@/app/(app)/users/[username]/year/[year]/page';
+import { ENOUGH, genreShift } from '@/lib/genreShift';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import { getYear } from '@/server/year';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { asRequest, everythingIn, follow, logEntry, makeEntry, makeUser, prisma, TestUser, wipe } from './helpers';
 
 const yearFor = async (viewer: { id: number } | null, year = '2024', username = 'author') => {
@@ -104,6 +105,8 @@ describe('who sees what', () => {
       const mean = may.reduce((sum, v) => sum + RATING[v], 0) / n;
       expect(year.rating, who).toEqual({ value: mean, count: 5 * n });
       expect(year.ratingBefore, who).toEqual({ value: mean - 20, count: n });
+      // One film each the year before, which is too little to say anything about taste.
+      expect(year.compared, who).toEqual({ year: 2023, toDate: false, counts: { films: n, seasons: 0, books: 0 }, genres: null });
       expect(year.review!.notes.startsWith(`${last} words`), who).toBe(true);
       expect(year.previous, who).toBe(2023);
       expect(year.next, who).toBeNull();
@@ -212,6 +215,70 @@ describe('the calendar and the edges', () => {
     expect(year.next).toBe(2019);
     for (const [name, wrong] of [['night', 'abc'], ['night', '24'], ['night', '1800'], ['night', '2999'], ['nobody', '2024']]) {
       expect(await getYear(name!, wrong!, null)).toBeNull();
+    }
+  });
+});
+
+describe('next to the year before', () => {
+  const titles = (count: number, ...genres: string[]) => Array.from({ length: count }, () => genres);
+
+  it('says it is the same taste, and names what was at the top both years', () => {
+    const before = [...titles(8, 'Drama', 'Comedy'), ...titles(4, 'Crime')];
+    const now = [...titles(6, 'Drama', 'Comedy'), ...titles(5, 'Crime'), ...titles(1, 'Horror')];
+    const shift = genreShift(now, before);
+    expect(shift).toMatchObject({ same: true, both: ['Comedy', 'Drama', 'Crime'] });
+    expect(shift!.rows[0]).toEqual({ name: 'Comedy', now: 0.5, before: 8 / 12 });
+  });
+
+  it('says it is a switch-up, and names what grew and what shrank', () => {
+    const before = [...titles(9, 'Horror', 'Thriller'), ...titles(3, 'Drama')];
+    const now = [...titles(9, 'Comedy', 'Romance'), ...titles(3, 'Drama')];
+    const shift = genreShift(now, before)!;
+    expect(shift).toMatchObject({ same: false, more: ['Comedy', 'Romance'], less: ['Horror', 'Thriller'] });
+    // From what grew to what shrank, and what stayed isn't a change.
+    expect(shift.rows.map(row => row.name)).toEqual(['Comedy', 'Romance', 'Drama', 'Horror', 'Thriller']);
+  });
+
+  it('takes the joined genres of series for the single ones of films', () => {
+    const films = [...titles(10, 'Action', 'Adventure'), ...titles(10, 'Science Fiction', 'Fantasy')];
+    const series = [...titles(10, 'Action & Adventure'), ...titles(10, 'Sci-Fi & Fantasy')];
+    expect(genreShift(series, films)).toMatchObject({ same: true });
+    // A title in both names of one genre has it once.
+    expect(genreShift(titles(10, 'Action', 'Action & Adventure'), titles(10, 'Action'))!.rows).toContainEqual({ name: 'Action', now: 1, before: 1 });
+  });
+
+  it('says nothing about taste with too few titles, or titles without a genre', () => {
+    expect(genreShift(titles(ENOUGH, 'Drama'), titles(ENOUGH, 'Drama'))).not.toBeNull();
+    expect(genreShift(titles(ENOUGH, 'Drama'), titles(ENOUGH - 1, 'Drama'))).toBeNull();
+    expect(genreShift([...titles(ENOUGH - 1, 'Drama'), ...titles(5)], titles(ENOUGH, 'Drama'))).toBeNull();
+  });
+
+  it('tells a viewer about the genres they may see, and only those', async () => {
+    const owner = await makeUser('shifting', { timeZone: 'Europe/Stockholm' });
+    for (const [year, mark, visibility] of [['2017', 'open', 'public'], ['2018', 'open', 'public'], ['2018', 'closed', 'private']] as const) {
+      for (let i = 0; i < ENOUGH; i++) {
+        await logEntry(owner, await title(`${mark} ${year} ${i}`, mark, 'Movie', 90), { visibility, watchedAt: new Date(`${year}-05-0${1 + (i % 9)}T12:00:00Z`) });
+      }
+    }
+    const [mine, theirs] = [await yearFor(owner, '2018', 'shifting'), await yearFor(null, '2018', 'shifting')];
+    expect(mine.compared).toMatchObject({ counts: { films: ENOUGH }, genres: { same: false, more: ['closed genre'], less: ['open genre'] } });
+    expect(theirs.compared).toMatchObject({ genres: { same: true, both: ['open genre'] } });
+    expect(everythingIn(theirs)).not.toContain('closed');
+    expect((await yearFor(null, '2017', 'shifting')).compared).toBeNull();
+  });
+
+  it('holds a year that isn’t over against the same days of the year before', async () => {
+    vi.useFakeTimers({ now: new Date('2026-03-10T12:00:00Z'), toFake: ['Date'] });
+    try {
+      const owner = await makeUser('running', { timeZone: 'Europe/Stockholm' });
+      for (const day of ['2025-03-01', '2025-03-10', '2025-03-11', '2025-12-01', '2026-01-05']) {
+        await logEntry(owner, await makeEntry(), { watchedAt: new Date(`${day}T12:00:00Z`) });
+      }
+      const year = await getYear('running', '2026', null);
+      expect(year!.compared).toMatchObject({ toDate: true, counts: { films: 2 } });
+      expect((await getYear('running', '2025', null))!.compared).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
