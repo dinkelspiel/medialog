@@ -55,7 +55,7 @@ const Activity = ({ group: { row, ids, text, isReview }, person }: { group: Acti
           <span className="flex min-w-0 items-center gap-[0.6ch] text-small text-fg-secondary sm:shrink-0 sm:text-body">
             {person && (
               <Link
-                className="flex max-w-1/2 shrink-0 items-center gap-1.5 rounded-tag font-medium text-fg hover:underline"
+                className="flex shrink-0 items-center max-sm:max-w-1/2 gap-1.5 rounded-tag font-medium text-fg hover:underline"
                 href={`/@${user.username}`}
               >
                 <UserAvatar user={user} className="size-5 text-caption" />
