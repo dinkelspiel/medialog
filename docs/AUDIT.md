@@ -247,7 +247,9 @@ A reviewer read the diff and tried it. Everything it found is fixed, and has a t
 | 18 | Going back worked for one deployment only | fixed: a tag with the day |
 | 19 | The new image has no `.env` in it, so `db push` needs its address from the service | fixed: a step that lists what is there. The live service has all of them |
 
-Found while looking at the pictures: the date picker was black on dark in dark mode, on the live site too. Fixed.
+Found while looking at the pictures: the date picker was black on dark in dark mode, on the live site too. Fixed. On a phone the editor's sheet could slip
+upwards for good when something in it was focused while it slid in; it can't any more, and there is a test. The page where
+an app asks for access said the app could only be disconnected in the app; Settings does it too, and it says so.
 
 ## Speed, before and after
 

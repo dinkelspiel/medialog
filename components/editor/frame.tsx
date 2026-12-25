@@ -37,7 +37,7 @@ const EditorWindow = ({
         <DialogContent
           close={false}
           aria-describedby={undefined}
-          className="flex h-[min(46rem,calc(100dvh-2rem))] max-w-180 flex-col gap-0 overflow-hidden rounded-sheet p-0 sm:p-0"
+          className="flex h-[min(46rem,calc(100dvh-2rem))] max-w-180 flex-col gap-0 overflow-clip rounded-sheet p-0 sm:p-0"
         >
           {children}
           <CloseButton overPicture />
@@ -49,9 +49,10 @@ const EditorWindow = ({
   return (
     <Drawer open={open} onOpenChange={setOpen} handleOnly>
       {trigger && <DrawerTrigger asChild>{trigger}</DrawerTrigger>}
+      {/* Clipped and not hidden: what is hidden can still be scrolled by focus, and stays so, without a way back. */}
       <DrawerContent
         aria-describedby={undefined}
-        className="h-[calc(100dvh-2.5rem)] overflow-hidden"
+        className="h-[calc(100dvh-2.5rem)] overflow-clip"
       >
         {children}
       </DrawerContent>

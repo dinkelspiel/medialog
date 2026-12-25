@@ -91,7 +91,7 @@ const Page = async ({
         </div>
         <Decision />
         <p className="text-center text-small text-pretty text-fg-tertiary wrap-anywhere">
-          You can disconnect {name} at any time from {name} itself.
+          You can disconnect {name} at any time, in Settings under Devices and apps.
         </p>
       </form>
     </CenteredLayout>

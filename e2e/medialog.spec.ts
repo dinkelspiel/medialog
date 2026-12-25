@@ -66,7 +66,11 @@ const patiently = async (go: () => Promise<unknown>) => {
 const visit = (page: Page, address: string) => patiently(() => page.goto(address));
 const reload = (page: Page) => patiently(() => page.reload());
 
-const toast = (page: Page, text: string | RegExp) => expect(page.locator('[data-sonner-toast]', { hasText: text }).first()).toBeVisible();
+const toast = async (page: Page, text: string | RegExp) => {
+  await expect(page.locator('[data-sonner-toast]', { hasText: text }).first()).toBeVisible();
+  // A message stays for as long as a mouse is on it, over what is under it. A finger doesn't hover.
+  await page.mouse.move(0, 0);
+};
 /** The window of the editor, which is a dialog on a desktop and a sheet on a phone. */
 const editor = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('tab', { name: 'Status' }) });
 const poster = (page: Page, title: string) => page.locator('main').getByRole('button', { name: title, exact: true });
@@ -227,6 +231,17 @@ test('Continue: an episode a tap, undo, the end, the next season', async ({ me }
   await shelf.getByLabel(/Page you are at/).fill('75');
   await shelf.getByRole('button', { name: 'Save' }).click();
   await expect(shelf.getByText('Page 75 of 240')).toBeVisible();
+});
+
+test('the editor stays in its place when something in it is brought into view', async ({ me }) => {
+  const { page } = me;
+  await log(me, FILM);
+  // As focus does while the sheet still slides in: nothing outside of the parts that scroll may move.
+  const moved = await editor(page).evaluate(dialog => {
+    dialog.scrollTop = 200;
+    return dialog.scrollTop;
+  });
+  expect(moved).toBe(0);
 });
 
 test('a review that was not saved is asked about, and kept', async ({ me }) => {
