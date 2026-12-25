@@ -1,23 +1,24 @@
-import { EntryWithTranslation } from '@/lib/types';
-import { Entry, EntryTranslation, User } from '@/prisma/generated/browser';
+/** The name of a title in the language of the person looking, or its original one. */
+export const getUserTitleFromEntry = (entry: {
+  originalTitle: string;
+  translations: { name: string }[];
+}) => entry.translations[0]?.name || entry.originalTitle;
 
-export const getUserTitleFromEntry = (
-  entry: EntryWithTranslation
-) => {
-  return entry.translations.length !== 0
-    ? entry.translations[0]!.name
-    : entry.originalTitle;
-};
-
+/**
+ * The translations of a title for one person: English unless they chose another language. By its code of two letters,
+ * since some languages are in the table twice and translations hang on one of the two.
+ */
 export const getDefaultWhereForTranslations = (
-  authUser: { showMediaMetaInId: number | null } | null
+  user: { showMediaMetaIn: { id: number; iso_639_1: string | null } | null } | null | undefined
 ) => {
+  const language = user?.showMediaMetaIn;
   return {
     where: {
-      language: {
-        id: authUser?.showMediaMetaInId ?? undefined,
-        iso_639_1: !authUser || !authUser?.showMediaMetaInId ? 'en' : undefined,
-      },
+      language:
+        language && !language.iso_639_1
+          ? { id: language.id }
+          : { iso_639_1: language?.iso_639_1 ?? 'en' },
     },
+    orderBy: { id: 'asc' as const },
   };
 };

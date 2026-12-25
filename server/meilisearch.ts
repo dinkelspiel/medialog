@@ -1,15 +1,15 @@
-import { Category } from '@/prisma/generated/browser';
+import type { Category } from '@/prisma/generated/enums';
 import { Meilisearch } from 'meilisearch';
 import prisma from './db';
-import { validateSessionTokenFromHeaders } from './auth/validateSession';
-import { getDefaultWhereForTranslations } from './api/routers/dashboard_';
+import logger from './logger';
 
-export const meilisearchClient = new Meilisearch({
-  host: process.env.MEILISEARCH_URL!,
-  apiKey: process.env.MEILISEARCH_MASTER_KEY,
-});
+let client: Meilisearch | undefined;
+const index = () => {
+  client ??= new Meilisearch({ host: process.env.MEILISEARCH_URL ?? 'http://127.0.0.1:7700', apiKey: process.env.MEILISEARCH_MASTER_KEY, timeout: 5000 });
+  return client.index<SearchEntry>('entries');
+};
 
-export type MeilisearchEntry = {
+type SearchEntry = {
   id: number;
   category: Category;
   releaseYear: string;
@@ -19,150 +19,62 @@ export type MeilisearchEntry = {
   companies: string[];
 };
 
-export const MeilisearchEntriesUid = 'entries';
-
-export const deleteAllDocuments = async () => {
-  const index = meilisearchClient.index(MeilisearchEntriesUid);
-  await index.deleteAllDocuments();
-};
-
-export const createIndexes = async () => {
-  const task = await meilisearchClient.createIndex(MeilisearchEntriesUid);
-  await meilisearchClient.tasks.waitForTask(task.taskUid);
-
-  const index = meilisearchClient.index(MeilisearchEntriesUid);
-  index.updateSearchableAttributes([
-    'titles',
-    'releaseYear',
-    'people',
-    'companies',
-    'genres',
-  ]);
-  index.updateFilterableAttributes(['category']);
-};
-
-export const addMeilisearchEntries = async (entries: MeilisearchEntry[]) => {
-  const index = meilisearchClient.index<MeilisearchEntry>(
-    MeilisearchEntriesUid
-  );
-  await index.addDocuments(entries);
-};
-
-export const searchEntries = async (
-  query: string,
-  limit: number,
-  categories: Category[],
-  headers: Headers,
-  offset = 0
-) => {
-  const authUser = await validateSessionTokenFromHeaders(headers);
-  const index = meilisearchClient.index<MeilisearchEntry>(
-    MeilisearchEntriesUid
-  );
-
-  const categoryFilter = categories
-    .map(cat => `category = "${cat}"`)
-    .join(' OR ');
-
-  const searchEntries = await index.search(query, {
-    filter: [categoryFilter],
+/** Ids of titles that match, best first. */
+export const searchEntryIds = async (query: string, limit: number, categories: Category[]) => {
+  if (categories.length === 0) return [];
+  const { hits } = await index().search(query, {
+    filter: [categories.map(category => `category = "${category}"`).join(' OR ')],
     limit,
-    offset,
-    showRankingScore: true,
+    attributesToRetrieve: ['id'],
   });
-  const prismaEntries = await prisma.entry.findMany({
-    where: {
-      id: {
-        in: searchEntries.hits.map(e => e.id),
-      },
-    },
-    include: {
-      translations: getDefaultWhereForTranslations(authUser),
-      userEntries: authUser
-        ? {
-            where: {
-              userId: authUser.id,
-            },
-          }
-        : undefined,
-    },
-  });
-
-  const prismaEntryMap = new Map(prismaEntries.map(entry => [entry.id, entry]));
-
-  const orderedEntries = searchEntries.hits.map(hit => ({
-    ...prismaEntryMap.get(hit.id)!,
-    _rankingScore: hit._rankingScore ?? null,
-  }));
-
-  return orderedEntries;
+  return hits.map(hit => hit.id);
 };
 
-export const addMeilisearchEntryByEntryId = async (entryId: number) => {
-  const entry = await prisma.entry.findFirst({
-    where: {
-      id: entryId,
-    },
-    include: {
-      genres: {
-        include: {
-          genre: true,
-        },
+/**
+ * Puts titles in the index, or their new names. A title without its place in the index can still be found by its address
+ * and in Discover, so a search engine that is down is logged, and doesn't undo an import. `cli search:index` catches up.
+ */
+export const indexEntries = async (ids: number[]) => {
+  if (ids.length === 0) return;
+  try {
+    const entries = await prisma.entry.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true, category: true, releaseDate: true, originalTitle: true,
+        translations: { select: { name: true } },
+        alternativeTitles: { select: { title: true } },
+        genres: { select: { genre: { select: { name: true } } } },
+        productionCompanies: { select: { company: { select: { name: true } } } },
+        cast: { select: { person: { select: { name: true } } } },
+        crew: { select: { person: { select: { name: true } } } },
       },
-      productionCompanies: {
-        include: {
-          company: true,
-        },
-      },
-      translations: {
-        include: {
-          language: true,
-        },
-      },
-      alternativeTitles: {
-        include: {
-          language: true,
-        },
-      },
-      cast: {
-        include: {
-          person: true,
-        },
-      },
-      crew: {
-        include: {
-          person: true,
-        },
-      },
-    },
-  });
-
-  if (!entry) {
-    return;
+    });
+    const unique = (names: string[]) => [...new Set(names)];
+    await index().addDocuments(
+      entries.map(entry => ({
+        id: entry.id,
+        category: entry.category,
+        releaseYear: entry.releaseDate.getTime() === 0 ? '' : String(entry.releaseDate.getUTCFullYear()),
+        titles: unique([entry.originalTitle, ...entry.translations.map(t => t.name), ...entry.alternativeTitles.map(t => t.title)]),
+        people: unique([...entry.cast, ...entry.crew].map(c => c.person.name)),
+        genres: unique(entry.genres.map(g => g.genre.name)),
+        companies: unique(entry.productionCompanies.map(c => c.company.name)),
+      }))
+    );
+  } catch (error) {
+    logger.error(error, `Titles ${ids.join(', ')} are not in the search index`);
   }
+};
 
-  const document: MeilisearchEntry = {
-    id: entry.id,
-    category: entry.category,
-    releaseYear: entry.releaseDate.getUTCFullYear().toString(),
-    titles: Array.from(
-      new Set([
-        entry.originalTitle,
-        ...entry.translations.map(e => e.name),
-        ...entry.alternativeTitles.map(e => e.title),
-      ])
-    ),
-    people: Array.from(
-      new Set([
-        ...entry.cast.map(e => e.person.name),
-        ...entry.crew.map(e => e.person.name),
-      ])
-    ),
-    genres: Array.from(new Set([...entry.genres.map(e => e.genre.name)])),
-    companies: Array.from(
-      new Set([...entry.productionCompanies.map(e => e.company.name)])
-    ),
-  };
-
-  await addMeilisearchEntries([document]);
+/** Makes the index if there is none, and fills it with everything. */
+export const rebuildIndex = async (progress: (done: number, all: number) => void) => {
+  await index().updateSettings({
+    searchableAttributes: ['titles', 'releaseYear', 'people', 'companies', 'genres'],
+    filterableAttributes: ['category'],
+  }).waitTask();
+  const ids = (await prisma.entry.findMany({ select: { id: true } })).map(e => e.id);
+  for (let i = 0; i < ids.length; i += 100) {
+    await indexEntries(ids.slice(i, i + 100));
+    progress(Math.min(i + 100, ids.length), ids.length);
+  }
 };

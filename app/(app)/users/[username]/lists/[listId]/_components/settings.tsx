@@ -1,5 +1,6 @@
 'use client';
 
+import SubmitButton from '@/components/submitButton';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,18 +17,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { capitalizeFirst } from '@/lib/capitalizeFirst';
-import { UserList, UserListType } from '@/prisma/generated/browser';
+import type { UserListType } from '@/prisma/generated/enums';
 import { api } from '@/trpc/react';
 import { List, ListOrdered, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
-const SettingsView = ({ list }: { list: UserList }) => {
+const SettingsView = ({ list, username }: { list: { id: number; name: string; type: UserListType }; username: string }) => {
   const [selectedType, setSelectedType] = useState<UserListType>(list.type);
   const router = useRouter();
   const id = useId();
-  const setType = api.list.setType.useMutation({
+  const setType = api.list.update.useMutation({
     onSuccess: () => {
       toast.success(`The list is now ${selectedType}`);
       router.refresh();
@@ -38,8 +39,18 @@ const SettingsView = ({ list }: { list: UserList }) => {
     },
   });
 
+  const [confirming, setConfirming] = useState(false);
+  const remove = api.list.delete.useMutation({
+    onSuccess: () => {
+      toast.success(`${list.name} deleted`);
+      router.push(`/@${username}`);
+      router.refresh();
+    },
+    onError: error => toast.error(`The list wasn’t deleted: ${error.message}`),
+  });
+
   return (
-    <Dialog>
+    <Dialog onOpenChange={() => setConfirming(false)}>
       <DialogTrigger asChild>
         <Button size="icon" variant="outline" aria-label="List settings">
           <Settings />
@@ -62,7 +73,7 @@ const SettingsView = ({ list }: { list: UserList }) => {
             value={selectedType}
             onValueChange={type => {
               setSelectedType(type as UserListType);
-              setType.mutate({ type, listId: list.id });
+              setType.mutate({ type: type as UserListType, listId: list.id });
             }}
             disabled={setType.isPending}
           >
@@ -86,6 +97,19 @@ const SettingsView = ({ list }: { list: UserList }) => {
               })}
             </SelectContent>
           </Select>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-line-faint pt-4">
+          <p className="text-small text-pretty text-fg-secondary">
+            {confirming ? 'The list and its challenges are deleted. What you logged stays.' : 'Delete the list. What you logged stays.'}
+          </p>
+          <SubmitButton
+            variant="destructive"
+            className="w-auto"
+            isPending={remove.isPending || remove.isSuccess}
+            onClick={() => (confirming ? remove.mutate({ listId: list.id }) : setConfirming(true))}
+          >
+            {confirming ? 'Delete it' : 'Delete list'}
+          </SubmitButton>
         </div>
       </DialogContent>
     </Dialog>

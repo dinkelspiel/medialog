@@ -34,6 +34,7 @@ for (const [i, [username, userId]] of people.entries()) {
   add(`page /@… ${n}`, await text(`/@${username}`));
   add(`page /@…/watchlist ${n}`, await text(`/@${username}/watchlist`));
   add(`trpc dashboard.getUserByUsername ${n}`, await trpc('dashboard.getUserByUsername', { username }));
+  add(`trpc social.follows ${n}`, await trpc('social.follows', { userId, kind: 'followers' }));
   add(`trpc dashboard.getEntriesByUsername ${n}`, await trpc('dashboard.getEntriesByUsername', { username, ...page }));
   add(`trpc dashboard.getByUsername ${n}`, await trpc('dashboard.getByUsername', { username }));
   add(`trpc community.getUserActivity ${n}`, await trpc('community.getUserActivity', { userId, categories, cursor: null }));

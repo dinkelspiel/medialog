@@ -1,153 +1,48 @@
-import prisma from '@/server/db';
-import { createTRPCRouter, publicProcedure } from '../trpc';
-import { getDefaultWhereForTranslations } from './dashboard_';
+import { Prisma } from '@/prisma/generated/client';
+import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc';
 import { validateSessionTokenFromHeaders } from '@/server/auth/validateSession';
-import { visibleActivityIds } from '@/server/auth/visibility';
-import { subMonths } from 'date-fns';
+import { visibleSql } from '@/server/auth/visibility';
+import prisma from '@/server/db';
+import { sqlRows } from '@/server/sql';
+import { posters } from '@/server/discover';
+import { activityPage } from '@/server/social';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
-import { Category } from '@/prisma/generated/browser';
 
-const categoriesSchema = z.array(
-  z.string().refine(e => ['Book', 'Movie', 'Series'].includes(e))
-);
-
-/** A page of what people did, as far as the viewer may see it. The cursor is the last row of the page before. */
-const activityPage = async ({
-  viewer,
-  limit,
-  ...filter
-}: {
-  viewer: Awaited<ReturnType<typeof validateSessionTokenFromHeaders>>;
-  userId?: number;
-  categories: string[];
-  cursor?: number | null;
-  limit: number;
-}) => {
-  const ids = await visibleActivityIds({ viewer, ...filter, take: limit + 1 });
-  const activity = await prisma.userActivity.findMany({
-    where: { id: { in: ids.slice(0, limit) } },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    include: {
-      user: { select: { id: true, username: true } },
-      entry: { include: { translations: getDefaultWhereForTranslations(viewer) } },
-    },
-  });
-
-  return {
-    activity,
-    nextCursor: ids.length > limit ? ids[limit - 1] : undefined,
-  };
-};
+const categories = z.array(z.enum(['Book', 'Movie', 'Series']));
+const cursor = z.number().int().nullish();
 
 export const communityRouter = createTRPCRouter({
   getUserActivity: publicProcedure
-    .input(
-      z.object({
-        userId: z.number(),
-        categories: categoriesSchema,
-        cursor: z.number().nullish(),
-      })
-    )
-    .query(async ({ input, ctx }) => {
-      const authUser = await validateSessionTokenFromHeaders(ctx.headers);
-
-      return activityPage({
-        viewer: authUser,
-        userId: input.userId,
-        categories: input.categories,
-        cursor: input.cursor,
-        limit: 10,
-      });
-    }),
+    .input(z.object({ userId: z.number().int(), categories, cursor }))
+    .query(async ({ input, ctx }) =>
+      activityPage({ viewer: await validateSessionTokenFromHeaders(ctx.headers), ...input, limit: 20 })
+    ),
   getFeed: publicProcedure
-    .input(
-      z.object({
-        categories: categoriesSchema,
-        cursor: z.number().nullish(),
-      })
-    )
-    .query(async ({ input, ctx }) => {
-      const authUser = await validateSessionTokenFromHeaders(ctx.headers);
-
-      return activityPage({
-        viewer: authUser,
-        categories: input.categories,
-        cursor: input.cursor,
-        limit: 50,
-      });
-    }),
+    .input(z.object({ categories, cursor, following: z.boolean().default(false) }))
+    .query(async ({ input, ctx }) =>
+      activityPage({ viewer: await validateSessionTokenFromHeaders(ctx.headers), ...input, limit: 50 })
+    ),
+  /** The titles most was done with in the last thirty days. */
   getTrending: publicProcedure
-    .input(
-      z.object({
-        categories: categoriesSchema,
-      })
-    )
-    .query(async ({ctx, input}) => {
-    const authUser = await validateSessionTokenFromHeaders(ctx.headers);
-    const oneMonthAgo = subMonths(new Date(), 1);
-
-    const counts = await prisma.userActivity.groupBy({
-      by: ['entryId'],
-      where: {
-        createdAt: { gte: oneMonthAgo },
-        entry: {
-          category: {
-            in: input.categories as Category[],
-          },
-        },
-      },
-      _count: { entryId: true },
-      orderBy: { _count: { entryId: 'desc' } },
-      take: 4,
-    });
-
-    if (counts.length === 0) return [];
-
-    const entryIds = counts.map(c => c.entryId);
-
-    const entries = await prisma.entry.findMany({
-      where: { id: { in: entryIds } },
-      select: {
-        id: true,
-        originalTitle: true,
-        posterPath: true,
-        releaseDate: true,
-        category: true,
-        slug: true,
-        _count: { select: { userEntries: true } },
-        userEntries: authUser
-          ? {
-              where: { userId: authUser.id },
-              take: 1,
-              select: { id: true },
-            }
-          : false,
-        translations: getDefaultWhereForTranslations(authUser),
-      },
-    });
-
-    const averages = await prisma.userEntry.groupBy({
-      by: ['entryId'],
-      where: { entryId: { in: entryIds }, rating: { not: null } },
-      _avg: { rating: true },
-    });
-
-    const avgMap = new Map(averages.map(a => [a.entryId, a._avg.rating]));
-    const entryMap = new Map(entries.map(e => [e.id, e]));
-
-    return counts
-      .map(c => {
-        const entry = entryMap.get(c.entryId)!;
-        return {
-          entry,
-          userEntriesPastMonth: c._count.entryId,
-          hasUserEntry:
-            'userEntries' in entry &&
-            Array.isArray(entry.userEntries) &&
-            entry.userEntries.length > 0,
-          averageRating: avgMap.get(c.entryId) ?? null,
-        };
-      })
-      .filter(e => e.userEntriesPastMonth > 0);
-  }),
+    .input(z.object({ categories }))
+    .query(async ({ ctx, input }) => {
+      if (input.categories.length === 0) return [];
+      const viewer = await validateSessionTokenFromHeaders(ctx.headers);
+      const rows = await sqlRows<{ id: number; average: number | null }>`
+        SELECT a.entryId AS id, (SELECT AVG(ue.rating) FROM UserEntry ue WHERE ue.entryId = a.entryId AND ${visibleSql('ue', viewer)}) AS average
+        FROM UserActivity a JOIN Entry e ON e.id = a.entryId JOIN UserEntry l ON l.id = a.userEntryId
+        WHERE a.createdAt > NOW() - INTERVAL 30 DAY AND e.category IN (${Prisma.join(input.categories)}) AND ${visibleSql('l', viewer)}
+        GROUP BY a.entryId ORDER BY COUNT(DISTINCT a.userId) DESC, COUNT(*) DESC, MAX(a.createdAt) DESC LIMIT 4`;
+      const average = new Map(rows.map(row => [row.id, row.average]));
+      return (await posters(rows.map(row => row.id), viewer)).map(entry => ({ ...entry, averageRating: average.get(entry.id) ?? null }));
+    }),
+  /** Takes rows out of your own activity. What you logged stays. */
+  removeActivity: protectedProcedure
+    .input(z.object({ ids: z.array(z.number().int()).min(1).max(200) }))
+    .mutation(async ({ input, ctx }) => {
+      const { count } = await prisma.userActivity.deleteMany({ where: { id: { in: input.ids }, userId: ctx.user.id } });
+      if (count === 0) throw new TRPCError({ code: 'NOT_FOUND', message: 'It is gone already' });
+      return { count };
+    }),
 });

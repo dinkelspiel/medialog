@@ -253,6 +253,7 @@ export type UserListEntryOrderByWithRelationInput = {
 
 export type UserListEntryWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  listId_entryId?: Prisma.UserListEntryListIdEntryIdCompoundUniqueInput
   AND?: Prisma.UserListEntryWhereInput | Prisma.UserListEntryWhereInput[]
   OR?: Prisma.UserListEntryWhereInput[]
   NOT?: Prisma.UserListEntryWhereInput | Prisma.UserListEntryWhereInput[]
@@ -263,7 +264,7 @@ export type UserListEntryWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"UserListEntry"> | Date | string
   entry?: Prisma.XOR<Prisma.EntryScalarRelationFilter, Prisma.EntryWhereInput>
   list?: Prisma.XOR<Prisma.UserListScalarRelationFilter, Prisma.UserListWhereInput>
-}, "id">
+}, "id" | "listId_entryId">
 
 export type UserListEntryOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -357,6 +358,11 @@ export type UserListEntryListRelationFilter = {
 
 export type UserListEntryOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type UserListEntryListIdEntryIdCompoundUniqueInput = {
+  listId: number
+  entryId: number
 }
 
 export type UserListEntryCountOrderByAggregateInput = {

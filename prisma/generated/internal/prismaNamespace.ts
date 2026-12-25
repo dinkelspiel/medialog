@@ -402,6 +402,10 @@ export const ModelName = {
   UserActivity: 'UserActivity',
   UserFollow: 'UserFollow',
   UserEntry: 'UserEntry',
+  UserEntryLike: 'UserEntryLike',
+  UserEntryComment: 'UserEntryComment',
+  UserAvatar: 'UserAvatar',
+  Import: 'Import',
   UserList: 'UserList',
   UserListEntry: 'UserListEntry',
   UserListChallengeTimed: 'UserListChallengeTimed',
@@ -447,7 +451,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSetting" | "userActivity" | "userFollow" | "userEntry" | "userList" | "userListEntry" | "userListChallengeTimed" | "userListPoll" | "userListPollVote" | "session" | "company" | "country" | "language" | "person" | "genre" | "watchProvider" | "department" | "job" | "entryProductionCompany" | "entryProductionCountry" | "entrySpokenLanguage" | "entryAlternativeTitle" | "entryTranslation" | "entryCast" | "entryCrew" | "entryGenre" | "entryWatchProvider" | "collection" | "entry" | "userForgotPassword" | "oAuthClient" | "oAuthAuthorizationCode" | "oAuthToken" | "oAuthEmbedTicket"
+    modelProps: "user" | "userSetting" | "userActivity" | "userFollow" | "userEntry" | "userEntryLike" | "userEntryComment" | "userAvatar" | "import" | "userList" | "userListEntry" | "userListChallengeTimed" | "userListPoll" | "userListPollVote" | "session" | "company" | "country" | "language" | "person" | "genre" | "watchProvider" | "department" | "job" | "entryProductionCompany" | "entryProductionCountry" | "entrySpokenLanguage" | "entryAlternativeTitle" | "entryTranslation" | "entryCast" | "entryCrew" | "entryGenre" | "entryWatchProvider" | "collection" | "entry" | "userForgotPassword" | "oAuthClient" | "oAuthAuthorizationCode" | "oAuthToken" | "oAuthEmbedTicket"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -778,6 +782,270 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserEntryCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserEntryLike: {
+      payload: Prisma.$UserEntryLikePayload<ExtArgs>
+      fields: Prisma.UserEntryLikeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserEntryLikeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserEntryLikeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        findFirst: {
+          args: Prisma.UserEntryLikeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserEntryLikeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        findMany: {
+          args: Prisma.UserEntryLikeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>[]
+        }
+        create: {
+          args: Prisma.UserEntryLikeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        createMany: {
+          args: Prisma.UserEntryLikeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.UserEntryLikeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        update: {
+          args: Prisma.UserEntryLikeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        deleteMany: {
+          args: Prisma.UserEntryLikeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserEntryLikeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.UserEntryLikeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryLikePayload>
+        }
+        aggregate: {
+          args: Prisma.UserEntryLikeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserEntryLike>
+        }
+        groupBy: {
+          args: Prisma.UserEntryLikeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserEntryLikeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserEntryLikeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserEntryLikeCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserEntryComment: {
+      payload: Prisma.$UserEntryCommentPayload<ExtArgs>
+      fields: Prisma.UserEntryCommentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserEntryCommentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserEntryCommentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        findFirst: {
+          args: Prisma.UserEntryCommentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserEntryCommentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        findMany: {
+          args: Prisma.UserEntryCommentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>[]
+        }
+        create: {
+          args: Prisma.UserEntryCommentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        createMany: {
+          args: Prisma.UserEntryCommentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.UserEntryCommentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        update: {
+          args: Prisma.UserEntryCommentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserEntryCommentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserEntryCommentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.UserEntryCommentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserEntryCommentPayload>
+        }
+        aggregate: {
+          args: Prisma.UserEntryCommentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserEntryComment>
+        }
+        groupBy: {
+          args: Prisma.UserEntryCommentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserEntryCommentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserEntryCommentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserEntryCommentCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserAvatar: {
+      payload: Prisma.$UserAvatarPayload<ExtArgs>
+      fields: Prisma.UserAvatarFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserAvatarFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserAvatarFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        findFirst: {
+          args: Prisma.UserAvatarFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserAvatarFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        findMany: {
+          args: Prisma.UserAvatarFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>[]
+        }
+        create: {
+          args: Prisma.UserAvatarCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        createMany: {
+          args: Prisma.UserAvatarCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.UserAvatarDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        update: {
+          args: Prisma.UserAvatarUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserAvatarDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserAvatarUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.UserAvatarUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserAvatarPayload>
+        }
+        aggregate: {
+          args: Prisma.UserAvatarAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserAvatar>
+        }
+        groupBy: {
+          args: Prisma.UserAvatarGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserAvatarGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserAvatarCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserAvatarCountAggregateOutputType> | number
+        }
+      }
+    }
+    Import: {
+      payload: Prisma.$ImportPayload<ExtArgs>
+      fields: Prisma.ImportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ImportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ImportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        findFirst: {
+          args: Prisma.ImportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ImportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        findMany: {
+          args: Prisma.ImportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>[]
+        }
+        create: {
+          args: Prisma.ImportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        createMany: {
+          args: Prisma.ImportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.ImportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        update: {
+          args: Prisma.ImportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        deleteMany: {
+          args: Prisma.ImportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ImportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.ImportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportPayload>
+        }
+        aggregate: {
+          args: Prisma.ImportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImport>
+        }
+        groupBy: {
+          args: Prisma.ImportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ImportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImportCountAggregateOutputType> | number
         }
       }
     }
@@ -2813,6 +3081,9 @@ export const UserScalarFieldEnum = {
   dailyStreakUpdated: 'dailyStreakUpdated',
   dailyStreakLength: 'dailyStreakLength',
   dailyStreakLongest: 'dailyStreakLongest',
+  bio: 'bio',
+  timeZone: 'timeZone',
+  notificationsSeenAt: 'notificationsSeenAt',
   invitedById: 'invitedById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2839,6 +3110,9 @@ export const UserActivityScalarFieldEnum = {
   entryId: 'entryId',
   type: 'type',
   additionalData: 'additionalData',
+  userEntryId: 'userEntryId',
+  progressFrom: 'progressFrom',
+  progressTo: 'progressTo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2868,11 +3142,54 @@ export const UserEntryScalarFieldEnum = {
   status: 'status',
   visibility: 'visibility',
   progress: 'progress',
+  startedAt: 'startedAt',
+  importId: 'importId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserEntryScalarFieldEnum = (typeof UserEntryScalarFieldEnum)[keyof typeof UserEntryScalarFieldEnum]
+
+
+export const UserEntryLikeScalarFieldEnum = {
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  createdAt: 'createdAt'
+} as const
+
+export type UserEntryLikeScalarFieldEnum = (typeof UserEntryLikeScalarFieldEnum)[keyof typeof UserEntryLikeScalarFieldEnum]
+
+
+export const UserEntryCommentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  body: 'body',
+  createdAt: 'createdAt'
+} as const
+
+export type UserEntryCommentScalarFieldEnum = (typeof UserEntryCommentScalarFieldEnum)[keyof typeof UserEntryCommentScalarFieldEnum]
+
+
+export const UserAvatarScalarFieldEnum = {
+  userId: 'userId',
+  image: 'image',
+  hash: 'hash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserAvatarScalarFieldEnum = (typeof UserAvatarScalarFieldEnum)[keyof typeof UserAvatarScalarFieldEnum]
+
+
+export const ImportScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  createdAt: 'createdAt'
+} as const
+
+export type ImportScalarFieldEnum = (typeof ImportScalarFieldEnum)[keyof typeof ImportScalarFieldEnum]
 
 
 export const UserListScalarFieldEnum = {
@@ -3281,7 +3598,9 @@ export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 export const UserOrderByRelevanceFieldEnum = {
   username: 'username',
   email: 'email',
-  password: 'password'
+  password: 'password',
+  bio: 'bio',
+  timeZone: 'timeZone'
 } as const
 
 export type UserOrderByRelevanceFieldEnum = (typeof UserOrderByRelevanceFieldEnum)[keyof typeof UserOrderByRelevanceFieldEnum]
@@ -3307,6 +3626,27 @@ export const UserEntryOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserEntryOrderByRelevanceFieldEnum = (typeof UserEntryOrderByRelevanceFieldEnum)[keyof typeof UserEntryOrderByRelevanceFieldEnum]
+
+
+export const UserEntryCommentOrderByRelevanceFieldEnum = {
+  body: 'body'
+} as const
+
+export type UserEntryCommentOrderByRelevanceFieldEnum = (typeof UserEntryCommentOrderByRelevanceFieldEnum)[keyof typeof UserEntryCommentOrderByRelevanceFieldEnum]
+
+
+export const UserAvatarOrderByRelevanceFieldEnum = {
+  hash: 'hash'
+} as const
+
+export type UserAvatarOrderByRelevanceFieldEnum = (typeof UserAvatarOrderByRelevanceFieldEnum)[keyof typeof UserAvatarOrderByRelevanceFieldEnum]
+
+
+export const ImportOrderByRelevanceFieldEnum = {
+  source: 'source'
+} as const
+
+export type ImportOrderByRelevanceFieldEnum = (typeof ImportOrderByRelevanceFieldEnum)[keyof typeof ImportOrderByRelevanceFieldEnum]
 
 
 export const UserListOrderByRelevanceFieldEnum = {
@@ -3574,6 +3914,13 @@ export type EnumUserEntryVisibilityFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'Bytes'
+ */
+export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
  * Reference to a field of type 'UserListType'
  */
 export type EnumUserListTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserListType'>
@@ -3756,6 +4103,10 @@ export type GlobalOmitConfig = {
   userActivity?: Prisma.UserActivityOmit
   userFollow?: Prisma.UserFollowOmit
   userEntry?: Prisma.UserEntryOmit
+  userEntryLike?: Prisma.UserEntryLikeOmit
+  userEntryComment?: Prisma.UserEntryCommentOmit
+  userAvatar?: Prisma.UserAvatarOmit
+  import?: Prisma.ImportOmit
   userList?: Prisma.UserListOmit
   userListEntry?: Prisma.UserListEntryOmit
   userListChallengeTimed?: Prisma.UserListChallengeTimedOmit

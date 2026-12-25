@@ -25,14 +25,32 @@ export const createEmbedSession = (opts: {
     },
   });
 
-/** Every procedure the editor uses. `userEntry` ones are held to the entry of the ticket. */
-export const EMBED_PROCEDURES = [
-  'userEntry.get',
-  'userEntry.update',
-  'userEntry.remove',
-  'userList.getListsByUser',
-  'userList.getListsWithEntryByUser',
-];
+type Target = { userEntryId?: unknown; entryId?: unknown };
+type Input = { userEntryId?: unknown; entryId?: unknown; id?: { userEntryId?: unknown } } | undefined;
+
+/**
+ * Every procedure the editor uses, with where in its input the entry or the title is that it works on. Both are held to
+ * the ticket's. What isn't in here, the editor can't call.
+ */
+const PROCEDURES: Record<string, (input: Input) => Target> = {
+  'userEntry.get': input => ({ userEntryId: input?.id?.userEntryId }),
+  'userEntry.update': input => ({ userEntryId: input?.userEntryId }),
+  'userEntry.restore': input => ({ userEntryId: input?.userEntryId }),
+  'userEntry.remove': input => ({ userEntryId: input?.userEntryId }),
+  'list.mine': input => ({ entryId: input?.entryId }),
+  'list.create': input => ({ entryId: input?.entryId }),
+  'list.addEntry': input => ({ entryId: input?.entryId }),
+  'list.removeEntry': input => ({ entryId: input?.entryId }),
+};
+
+/** Whether an embed session may make this call. */
+export const embedMayCall = (session: { userEntryId: number; entryId: number }, path: string, input: unknown) => {
+  if (!Object.hasOwn(PROCEDURES, path)) return false;
+  const target = PROCEDURES[path]!(input as Input);
+  return 'userEntryId' in target
+    ? target.userEntryId === session.userEntryId
+    : target.entryId === session.entryId;
+};
 
 export const embedSessionFrom = async (headers?: Headers | null) => {
   const token = bearerOf(headers);
@@ -60,5 +78,12 @@ export const embedSessionFrom = async (headers?: Headers | null) => {
     },
     select: { id: true },
   });
-  return connected ? { user: session.user, userEntryId: ticket.userEntryId } : null;
+  if (!connected) return null;
+
+  const entry = await prisma.userEntry.findFirst({
+    where: { id: ticket.userEntryId, userId: ticket.userId },
+    select: { entryId: true },
+  });
+  // Removed in the editor itself: the session has nothing left to work on.
+  return { user: session.user, userEntryId: ticket.userEntryId, entryId: entry?.entryId ?? 0 };
 };

@@ -1,11 +1,18 @@
 import { createTRPCRouter } from '@/server/api/trpc';
 import z from 'zod';
 import { protectedProcedure } from '../trpc';
+import { RateLimit } from '@/server/auth/rateLimit';
 import { Octokit } from 'octokit';
 import { createAppAuth } from '@octokit/auth-app';
 
+const feedbackLimit = new RateLimit(10, 60 * 60 * 1000);
+const limited = protectedProcedure.use(({ ctx, next }) => {
+  feedbackLimit.use(String(ctx.user.id), 'Thank you, that is a lot of feedback. Try again in an hour.');
+  return next();
+});
+
 export const githubRouter = createTRPCRouter({
-  createIssue: protectedProcedure
+  createIssue: limited
     .input(
       z.object({
         title: z.string(),

@@ -1,88 +1,27 @@
-import { PublicUser } from '@/server/auth/validateSession';
-import {
-  Category,
-  Entry,
-  EntryAlternativeTitle,
-  EntryTranslation,
-  User,
-  UserEntry,
-  UserEntryStatus,
-} from '@/prisma/generated/browser';
+import type { UserEntryStatus } from '@/prisma/generated/enums';
 import { create } from 'zustand';
-import { EntryWithTranslation } from '@/lib/types';
 
-export type FilterStyle =
-  | 'rating-asc'
-  | 'rating-desc'
-  | 'az'
-  | 'completed'
-  | 'updated';
-export type ExtendedUserEntry = UserEntry & {
-  entry: EntryWithTranslation;
-} & { user: PublicUser };
+export type FilterStyle = 'updated' | 'rating-desc' | 'rating-asc' | 'az' | 'completed';
 
-type DashboardStore = {
-  filterStatus: UserEntryStatus | 'all';
-  setFilterStatus: (status: UserEntryStatus | undefined) => void;
-  filterCategories: Category[];
-  setFilterCategories: (categories: Category[]) => void;
-  toggleFilterCategory: (category: Category) => void;
-  filterTitle: string;
-  setFilterTitle: (title: string) => void;
-  filterStyle: FilterStyle;
-  setFilterStyle: (style: FilterStyle) => void;
-  filterRatingRange: [number, number];
-  setFilterRatingRange: (value: [number, number]) => void;
-
-  userEntries: ExtendedUserEntry[];
-  setUserEntries: (userEntries: ExtendedUserEntry[]) => void;
-  setUserEntry: (userEntry: ExtendedUserEntry) => void;
-  removeUserEntry: (userEntry: ExtendedUserEntry) => void;
-
-  selectedUserEntry: number | undefined;
-  setSelectedUserEntry: (userEntryId: number | undefined) => void;
+export const NO_FILTERS = {
+  filterStatus: 'all' as UserEntryStatus | 'all',
+  filterTitle: '',
+  filterStyle: 'rating-desc' as FilterStyle,
+  filterRatingRange: [0, 100] as [number, number],
 };
 
-export const useDashboardStore = create<DashboardStore>(set => ({
-  filterStatus: 'all',
-  setFilterStatus: (status: UserEntryStatus | undefined) =>
-    set(() => ({ filterStatus: status })),
-  filterCategories: Object.keys(Category) as Category[],
-  setFilterCategories: (categories: Category[]) =>
-    set(() => ({ filterCategories: categories })),
-  toggleFilterCategory: (category: Category) =>
-    set(state => ({
-      filterCategories: state.filterCategories.includes(category)
-        ? state.filterCategories.filter(c => c !== category)
-        : [...state.filterCategories, category],
-    })),
-  filterTitle: '',
-  setFilterTitle: (title: string) => set(() => ({ filterTitle: title })),
-  filterStyle: 'rating-desc',
-  setFilterStyle: (style: FilterStyle) => set(() => ({ filterStyle: style })),
+type LibraryFilters = typeof NO_FILTERS & {
+  setFilterStatus: (status: UserEntryStatus | 'all') => void;
+  setFilterTitle: (title: string) => void;
+  setFilterStyle: (style: FilterStyle) => void;
+  setFilterRatingRange: (value: [number, number]) => void;
+};
 
-  userEntries: [],
-  setUserEntries: (userEntries: ExtendedUserEntry[]) =>
-    set(() => ({ userEntries })),
-  setUserEntry: (userEntry: ExtendedUserEntry) =>
-    set(state => ({
-      userEntries: [
-        ...state.userEntries.filter(e => e.id !== userEntry.id),
-        userEntry,
-      ],
-    })),
-  removeUserEntry: (userEntry: ExtendedUserEntry) =>
-    set(state => ({
-      userEntries: [...state.userEntries.filter(e => e.id !== userEntry.id)],
-    })),
-
-  selectedUserEntry: undefined,
-  setSelectedUserEntry: (userEntryId: number | undefined) =>
-    set(state => ({
-      selectedUserEntry:
-        userEntryId === state.selectedUserEntry ? undefined : userEntryId,
-    })),
-
-  filterRatingRange: [0, 100],
+/** What a library is searched, sorted and filtered by. It stays while you go from page to page. */
+export const useDashboardStore = create<LibraryFilters>(set => ({
+  ...NO_FILTERS,
+  setFilterStatus: filterStatus => set({ filterStatus }),
+  setFilterTitle: filterTitle => set({ filterTitle }),
+  setFilterStyle: filterStyle => set({ filterStyle }),
   setFilterRatingRange: filterRatingRange => set({ filterRatingRange }),
 }));

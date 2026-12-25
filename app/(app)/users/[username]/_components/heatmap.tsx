@@ -16,8 +16,12 @@ const shade = (count: number) => {
   return 'bg-success-solid';
 };
 
+/** "2026-12-25" as "Dec 25, 2026", in no zone at all. */
+const dayLabel = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+
 /** A square for each day, the newest first. One tab stop; the arrow keys move between the days. */
-const Heatmap = ({ days }: { days: { date: string; count: number }[] }) => {
+const Heatmap = ({ days }: { days: { day: string; count: number }[] }) => {
   const [current, setCurrent] = useState(0);
 
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -46,9 +50,9 @@ const Heatmap = ({ days }: { days: { date: string; count: number }[] }) => {
       className="grid grid-cols-[repeat(auto-fill,12px)] justify-between gap-1 rounded-card border bg-surface-2 p-4"
     >
       {days.map((day, idx) => {
-        const label = `${day.date}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`;
+        const label = `${dayLabel(day.day)}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`;
         return (
-          <Tooltip key={day.date}>
+          <Tooltip key={day.day}>
             <TooltipTrigger asChild>
               <button
                 type="button"

@@ -27,7 +27,7 @@ export const makeEntry = async (data: Partial<Prisma.EntryUncheckedCreateInput> 
   return prisma.entry.create({
     data: {
       category: 'Movie', foreignId: String(100_000 + ++n), posterPath: '', tagline: '', originalTitle: title,
-      slug: `slug-${n}`, overview: '', backdropPath: '', releaseDate: new Date('2020-05-05'), length: 100,
+      overview: '', backdropPath: '', releaseDate: new Date('2020-05-05'), length: 100,
       originalLanguageId: 1, ...data,
     },
   });
@@ -45,7 +45,20 @@ export const logEntry = (
   });
 
 export const follow = (from: { id: number }, to: { id: number }, isFollowing = true) =>
-  prisma.userFollow.create({ data: { userId: from.id, followId: to.id, isFollowing } });
+  prisma.userFollow.upsert({
+    where: { userId_followId: { userId: from.id, followId: to.id } },
+    create: { userId: from.id, followId: to.id, isFollowing },
+    update: { isFollowing },
+  });
+
+/** Activity as the app writes it: tied to the entry it was done with. */
+export const didSomething = (
+  entry: { id: number; userId: number; entryId: number },
+  data: Partial<Prisma.UserActivityUncheckedCreateInput> = {}
+) =>
+  prisma.userActivity.create({
+    data: { userId: entry.userId, entryId: entry.entryId, userEntryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0', ...data },
+  });
 
 const tokens = new Map<number, string>();
 export const tokenOf = async (user: { id: number }) => {

@@ -4,6 +4,8 @@ import 'dotenv/config';
 import { Command } from 'commander';
 const program = new Command();
 
+import { makeResetLink } from './actions/account';
+import { indexCatalog, refreshCatalog } from './actions/catalog';
 import { populateCountries, populateLanguages } from './actions/populate';
 
 import {
@@ -11,6 +13,7 @@ import {
   deleteOAuthClient,
   listOAuthClients,
 } from './actions/oauth';
+import { upgrade, upgradeBefore } from './actions/upgrade';
 
 program
   .command('populate:languages')
@@ -41,5 +44,33 @@ program
   .description('Delete an OAuth app and every token it was given')
   .argument('<clientId>')
   .action(deleteOAuthClient);
+
+program
+  .command('reset-link')
+  .description('Make a link with which somebody can choose a new password')
+  .argument('<username>')
+  .option('-u, --url <url>', 'Address of the site')
+  .action(makeResetLink);
+
+program
+  .command('catalog:refresh')
+  .description('Fetch titles without translations from TMDB again')
+  .option('-a, --all', 'Every film and series')
+  .action(refreshCatalog);
+
+program
+  .command('search:index')
+  .description('Fill the search index with every title')
+  .action(indexCatalog);
+
+program
+  .command('upgrade:before')
+  .description('December 2026, step 1: before `prisma db push`')
+  .action(upgradeBefore);
+
+program
+  .command('upgrade')
+  .description('December 2026, step 2: after `prisma db push`, and once more when the new version runs')
+  .action(upgrade);
 
 program.parse(process.argv);

@@ -30,12 +30,18 @@ export type UserActivityAvgAggregateOutputType = {
   id: number | null
   userId: number | null
   entryId: number | null
+  userEntryId: number | null
+  progressFrom: number | null
+  progressTo: number | null
 }
 
 export type UserActivitySumAggregateOutputType = {
   id: number | null
   userId: number | null
   entryId: number | null
+  userEntryId: number | null
+  progressFrom: number | null
+  progressTo: number | null
 }
 
 export type UserActivityMinAggregateOutputType = {
@@ -44,6 +50,9 @@ export type UserActivityMinAggregateOutputType = {
   entryId: number | null
   type: $Enums.Activity | null
   additionalData: string | null
+  userEntryId: number | null
+  progressFrom: number | null
+  progressTo: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -54,6 +63,9 @@ export type UserActivityMaxAggregateOutputType = {
   entryId: number | null
   type: $Enums.Activity | null
   additionalData: string | null
+  userEntryId: number | null
+  progressFrom: number | null
+  progressTo: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +76,9 @@ export type UserActivityCountAggregateOutputType = {
   entryId: number
   type: number
   additionalData: number
+  userEntryId: number
+  progressFrom: number
+  progressTo: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -74,12 +89,18 @@ export type UserActivityAvgAggregateInputType = {
   id?: true
   userId?: true
   entryId?: true
+  userEntryId?: true
+  progressFrom?: true
+  progressTo?: true
 }
 
 export type UserActivitySumAggregateInputType = {
   id?: true
   userId?: true
   entryId?: true
+  userEntryId?: true
+  progressFrom?: true
+  progressTo?: true
 }
 
 export type UserActivityMinAggregateInputType = {
@@ -88,6 +109,9 @@ export type UserActivityMinAggregateInputType = {
   entryId?: true
   type?: true
   additionalData?: true
+  userEntryId?: true
+  progressFrom?: true
+  progressTo?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -98,6 +122,9 @@ export type UserActivityMaxAggregateInputType = {
   entryId?: true
   type?: true
   additionalData?: true
+  userEntryId?: true
+  progressFrom?: true
+  progressTo?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -108,6 +135,9 @@ export type UserActivityCountAggregateInputType = {
   entryId?: true
   type?: true
   additionalData?: true
+  userEntryId?: true
+  progressFrom?: true
+  progressTo?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -205,6 +235,9 @@ export type UserActivityGroupByOutputType = {
   entryId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId: number | null
+  progressFrom: number | null
+  progressTo: number | null
   createdAt: Date
   updatedAt: Date
   _count: UserActivityCountAggregateOutputType | null
@@ -238,10 +271,14 @@ export type UserActivityWhereInput = {
   entryId?: Prisma.IntFilter<"UserActivity"> | number
   type?: Prisma.EnumActivityFilter<"UserActivity"> | $Enums.Activity
   additionalData?: Prisma.StringFilter<"UserActivity"> | string
+  userEntryId?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressFrom?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressTo?: Prisma.IntNullableFilter<"UserActivity"> | number | null
   createdAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   entry?: Prisma.XOR<Prisma.EntryScalarRelationFilter, Prisma.EntryWhereInput>
+  userEntry?: Prisma.XOR<Prisma.UserEntryNullableScalarRelationFilter, Prisma.UserEntryWhereInput> | null
 }
 
 export type UserActivityOrderByWithRelationInput = {
@@ -250,10 +287,14 @@ export type UserActivityOrderByWithRelationInput = {
   entryId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   additionalData?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressTo?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   entry?: Prisma.EntryOrderByWithRelationInput
+  userEntry?: Prisma.UserEntryOrderByWithRelationInput
   _relevance?: Prisma.UserActivityOrderByRelevanceInput
 }
 
@@ -266,10 +307,14 @@ export type UserActivityWhereUniqueInput = Prisma.AtLeast<{
   entryId?: Prisma.IntFilter<"UserActivity"> | number
   type?: Prisma.EnumActivityFilter<"UserActivity"> | $Enums.Activity
   additionalData?: Prisma.StringFilter<"UserActivity"> | string
+  userEntryId?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressFrom?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressTo?: Prisma.IntNullableFilter<"UserActivity"> | number | null
   createdAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   entry?: Prisma.XOR<Prisma.EntryScalarRelationFilter, Prisma.EntryWhereInput>
+  userEntry?: Prisma.XOR<Prisma.UserEntryNullableScalarRelationFilter, Prisma.UserEntryWhereInput> | null
 }, "id">
 
 export type UserActivityOrderByWithAggregationInput = {
@@ -278,6 +323,9 @@ export type UserActivityOrderByWithAggregationInput = {
   entryId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   additionalData?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressTo?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserActivityCountOrderByAggregateInput
@@ -296,6 +344,9 @@ export type UserActivityScalarWhereWithAggregatesInput = {
   entryId?: Prisma.IntWithAggregatesFilter<"UserActivity"> | number
   type?: Prisma.EnumActivityWithAggregatesFilter<"UserActivity"> | $Enums.Activity
   additionalData?: Prisma.StringWithAggregatesFilter<"UserActivity"> | string
+  userEntryId?: Prisma.IntNullableWithAggregatesFilter<"UserActivity"> | number | null
+  progressFrom?: Prisma.IntNullableWithAggregatesFilter<"UserActivity"> | number | null
+  progressTo?: Prisma.IntNullableWithAggregatesFilter<"UserActivity"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"UserActivity"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserActivity"> | Date | string
 }
@@ -303,10 +354,13 @@ export type UserActivityScalarWhereWithAggregatesInput = {
 export type UserActivityCreateInput = {
   type: $Enums.Activity
   additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutActivityInput
   entry: Prisma.EntryCreateNestedOneWithoutUserActivityInput
+  userEntry?: Prisma.UserEntryCreateNestedOneWithoutActivityInput
 }
 
 export type UserActivityUncheckedCreateInput = {
@@ -315,6 +369,9 @@ export type UserActivityUncheckedCreateInput = {
   entryId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -322,10 +379,13 @@ export type UserActivityUncheckedCreateInput = {
 export type UserActivityUpdateInput = {
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutActivityNestedInput
   entry?: Prisma.EntryUpdateOneRequiredWithoutUserActivityNestedInput
+  userEntry?: Prisma.UserEntryUpdateOneWithoutActivityNestedInput
 }
 
 export type UserActivityUncheckedUpdateInput = {
@@ -334,6 +394,9 @@ export type UserActivityUncheckedUpdateInput = {
   entryId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -344,6 +407,9 @@ export type UserActivityCreateManyInput = {
   entryId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -351,6 +417,8 @@ export type UserActivityCreateManyInput = {
 export type UserActivityUpdateManyMutationInput = {
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -361,6 +429,9 @@ export type UserActivityUncheckedUpdateManyInput = {
   entryId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -387,6 +458,9 @@ export type UserActivityCountOrderByAggregateInput = {
   entryId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   additionalData?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrder
+  progressFrom?: Prisma.SortOrder
+  progressTo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -395,6 +469,9 @@ export type UserActivityAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   entryId?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrder
+  progressFrom?: Prisma.SortOrder
+  progressTo?: Prisma.SortOrder
 }
 
 export type UserActivityMaxOrderByAggregateInput = {
@@ -403,6 +480,9 @@ export type UserActivityMaxOrderByAggregateInput = {
   entryId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   additionalData?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrder
+  progressFrom?: Prisma.SortOrder
+  progressTo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -413,6 +493,9 @@ export type UserActivityMinOrderByAggregateInput = {
   entryId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   additionalData?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrder
+  progressFrom?: Prisma.SortOrder
+  progressTo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -421,6 +504,9 @@ export type UserActivitySumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   entryId?: Prisma.SortOrder
+  userEntryId?: Prisma.SortOrder
+  progressFrom?: Prisma.SortOrder
+  progressTo?: Prisma.SortOrder
 }
 
 export type UserActivityCreateNestedManyWithoutUserInput = {
@@ -469,6 +555,48 @@ export type EnumActivityFieldUpdateOperationsInput = {
   set?: $Enums.Activity
 }
 
+export type UserActivityCreateNestedManyWithoutUserEntryInput = {
+  create?: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput> | Prisma.UserActivityCreateWithoutUserEntryInput[] | Prisma.UserActivityUncheckedCreateWithoutUserEntryInput[]
+  connectOrCreate?: Prisma.UserActivityCreateOrConnectWithoutUserEntryInput | Prisma.UserActivityCreateOrConnectWithoutUserEntryInput[]
+  createMany?: Prisma.UserActivityCreateManyUserEntryInputEnvelope
+  connect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+}
+
+export type UserActivityUncheckedCreateNestedManyWithoutUserEntryInput = {
+  create?: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput> | Prisma.UserActivityCreateWithoutUserEntryInput[] | Prisma.UserActivityUncheckedCreateWithoutUserEntryInput[]
+  connectOrCreate?: Prisma.UserActivityCreateOrConnectWithoutUserEntryInput | Prisma.UserActivityCreateOrConnectWithoutUserEntryInput[]
+  createMany?: Prisma.UserActivityCreateManyUserEntryInputEnvelope
+  connect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+}
+
+export type UserActivityUpdateManyWithoutUserEntryNestedInput = {
+  create?: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput> | Prisma.UserActivityCreateWithoutUserEntryInput[] | Prisma.UserActivityUncheckedCreateWithoutUserEntryInput[]
+  connectOrCreate?: Prisma.UserActivityCreateOrConnectWithoutUserEntryInput | Prisma.UserActivityCreateOrConnectWithoutUserEntryInput[]
+  upsert?: Prisma.UserActivityUpsertWithWhereUniqueWithoutUserEntryInput | Prisma.UserActivityUpsertWithWhereUniqueWithoutUserEntryInput[]
+  createMany?: Prisma.UserActivityCreateManyUserEntryInputEnvelope
+  set?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  disconnect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  delete?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  connect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  update?: Prisma.UserActivityUpdateWithWhereUniqueWithoutUserEntryInput | Prisma.UserActivityUpdateWithWhereUniqueWithoutUserEntryInput[]
+  updateMany?: Prisma.UserActivityUpdateManyWithWhereWithoutUserEntryInput | Prisma.UserActivityUpdateManyWithWhereWithoutUserEntryInput[]
+  deleteMany?: Prisma.UserActivityScalarWhereInput | Prisma.UserActivityScalarWhereInput[]
+}
+
+export type UserActivityUncheckedUpdateManyWithoutUserEntryNestedInput = {
+  create?: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput> | Prisma.UserActivityCreateWithoutUserEntryInput[] | Prisma.UserActivityUncheckedCreateWithoutUserEntryInput[]
+  connectOrCreate?: Prisma.UserActivityCreateOrConnectWithoutUserEntryInput | Prisma.UserActivityCreateOrConnectWithoutUserEntryInput[]
+  upsert?: Prisma.UserActivityUpsertWithWhereUniqueWithoutUserEntryInput | Prisma.UserActivityUpsertWithWhereUniqueWithoutUserEntryInput[]
+  createMany?: Prisma.UserActivityCreateManyUserEntryInputEnvelope
+  set?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  disconnect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  delete?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  connect?: Prisma.UserActivityWhereUniqueInput | Prisma.UserActivityWhereUniqueInput[]
+  update?: Prisma.UserActivityUpdateWithWhereUniqueWithoutUserEntryInput | Prisma.UserActivityUpdateWithWhereUniqueWithoutUserEntryInput[]
+  updateMany?: Prisma.UserActivityUpdateManyWithWhereWithoutUserEntryInput | Prisma.UserActivityUpdateManyWithWhereWithoutUserEntryInput[]
+  deleteMany?: Prisma.UserActivityScalarWhereInput | Prisma.UserActivityScalarWhereInput[]
+}
+
 export type UserActivityCreateNestedManyWithoutEntryInput = {
   create?: Prisma.XOR<Prisma.UserActivityCreateWithoutEntryInput, Prisma.UserActivityUncheckedCreateWithoutEntryInput> | Prisma.UserActivityCreateWithoutEntryInput[] | Prisma.UserActivityUncheckedCreateWithoutEntryInput[]
   connectOrCreate?: Prisma.UserActivityCreateOrConnectWithoutEntryInput | Prisma.UserActivityCreateOrConnectWithoutEntryInput[]
@@ -514,9 +642,12 @@ export type UserActivityUncheckedUpdateManyWithoutEntryNestedInput = {
 export type UserActivityCreateWithoutUserInput = {
   type: $Enums.Activity
   additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entry: Prisma.EntryCreateNestedOneWithoutUserActivityInput
+  userEntry?: Prisma.UserEntryCreateNestedOneWithoutActivityInput
 }
 
 export type UserActivityUncheckedCreateWithoutUserInput = {
@@ -524,6 +655,9 @@ export type UserActivityUncheckedCreateWithoutUserInput = {
   entryId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -563,16 +697,71 @@ export type UserActivityScalarWhereInput = {
   entryId?: Prisma.IntFilter<"UserActivity"> | number
   type?: Prisma.EnumActivityFilter<"UserActivity"> | $Enums.Activity
   additionalData?: Prisma.StringFilter<"UserActivity"> | string
+  userEntryId?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressFrom?: Prisma.IntNullableFilter<"UserActivity"> | number | null
+  progressTo?: Prisma.IntNullableFilter<"UserActivity"> | number | null
   createdAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserActivity"> | Date | string
+}
+
+export type UserActivityCreateWithoutUserEntryInput = {
+  type: $Enums.Activity
+  additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutActivityInput
+  entry: Prisma.EntryCreateNestedOneWithoutUserActivityInput
+}
+
+export type UserActivityUncheckedCreateWithoutUserEntryInput = {
+  id?: number
+  userId: number
+  entryId: number
+  type: $Enums.Activity
+  additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type UserActivityCreateOrConnectWithoutUserEntryInput = {
+  where: Prisma.UserActivityWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput>
+}
+
+export type UserActivityCreateManyUserEntryInputEnvelope = {
+  data: Prisma.UserActivityCreateManyUserEntryInput | Prisma.UserActivityCreateManyUserEntryInput[]
+  skipDuplicates?: boolean
+}
+
+export type UserActivityUpsertWithWhereUniqueWithoutUserEntryInput = {
+  where: Prisma.UserActivityWhereUniqueInput
+  update: Prisma.XOR<Prisma.UserActivityUpdateWithoutUserEntryInput, Prisma.UserActivityUncheckedUpdateWithoutUserEntryInput>
+  create: Prisma.XOR<Prisma.UserActivityCreateWithoutUserEntryInput, Prisma.UserActivityUncheckedCreateWithoutUserEntryInput>
+}
+
+export type UserActivityUpdateWithWhereUniqueWithoutUserEntryInput = {
+  where: Prisma.UserActivityWhereUniqueInput
+  data: Prisma.XOR<Prisma.UserActivityUpdateWithoutUserEntryInput, Prisma.UserActivityUncheckedUpdateWithoutUserEntryInput>
+}
+
+export type UserActivityUpdateManyWithWhereWithoutUserEntryInput = {
+  where: Prisma.UserActivityScalarWhereInput
+  data: Prisma.XOR<Prisma.UserActivityUpdateManyMutationInput, Prisma.UserActivityUncheckedUpdateManyWithoutUserEntryInput>
 }
 
 export type UserActivityCreateWithoutEntryInput = {
   type: $Enums.Activity
   additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutActivityInput
+  userEntry?: Prisma.UserEntryCreateNestedOneWithoutActivityInput
 }
 
 export type UserActivityUncheckedCreateWithoutEntryInput = {
@@ -580,6 +769,9 @@ export type UserActivityUncheckedCreateWithoutEntryInput = {
   userId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -615,6 +807,9 @@ export type UserActivityCreateManyUserInput = {
   entryId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -622,9 +817,12 @@ export type UserActivityCreateManyUserInput = {
 export type UserActivityUpdateWithoutUserInput = {
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entry?: Prisma.EntryUpdateOneRequiredWithoutUserActivityNestedInput
+  userEntry?: Prisma.UserEntryUpdateOneWithoutActivityNestedInput
 }
 
 export type UserActivityUncheckedUpdateWithoutUserInput = {
@@ -632,6 +830,9 @@ export type UserActivityUncheckedUpdateWithoutUserInput = {
   entryId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -641,6 +842,56 @@ export type UserActivityUncheckedUpdateManyWithoutUserInput = {
   entryId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type UserActivityCreateManyUserEntryInput = {
+  id?: number
+  userId: number
+  entryId: number
+  type: $Enums.Activity
+  additionalData: string
+  progressFrom?: number | null
+  progressTo?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type UserActivityUpdateWithoutUserEntryInput = {
+  type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
+  additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutActivityNestedInput
+  entry?: Prisma.EntryUpdateOneRequiredWithoutUserActivityNestedInput
+}
+
+export type UserActivityUncheckedUpdateWithoutUserEntryInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  entryId?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
+  additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type UserActivityUncheckedUpdateManyWithoutUserEntryInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  entryId?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
+  additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -650,6 +901,9 @@ export type UserActivityCreateManyEntryInput = {
   userId: number
   type: $Enums.Activity
   additionalData: string
+  userEntryId?: number | null
+  progressFrom?: number | null
+  progressTo?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -657,9 +911,12 @@ export type UserActivityCreateManyEntryInput = {
 export type UserActivityUpdateWithoutEntryInput = {
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutActivityNestedInput
+  userEntry?: Prisma.UserEntryUpdateOneWithoutActivityNestedInput
 }
 
 export type UserActivityUncheckedUpdateWithoutEntryInput = {
@@ -667,6 +924,9 @@ export type UserActivityUncheckedUpdateWithoutEntryInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -676,6 +936,9 @@ export type UserActivityUncheckedUpdateManyWithoutEntryInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   type?: Prisma.EnumActivityFieldUpdateOperationsInput | $Enums.Activity
   additionalData?: Prisma.StringFieldUpdateOperationsInput | string
+  userEntryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressFrom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  progressTo?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -688,10 +951,14 @@ export type UserActivitySelect<ExtArgs extends runtime.Types.Extensions.Internal
   entryId?: boolean
   type?: boolean
   additionalData?: boolean
+  userEntryId?: boolean
+  progressFrom?: boolean
+  progressTo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   entry?: boolean | Prisma.EntryDefaultArgs<ExtArgs>
+  userEntry?: boolean | Prisma.UserActivity$userEntryArgs<ExtArgs>
 }, ExtArgs["result"]["userActivity"]>
 
 
@@ -702,14 +969,18 @@ export type UserActivitySelectScalar = {
   entryId?: boolean
   type?: boolean
   additionalData?: boolean
+  userEntryId?: boolean
+  progressFrom?: boolean
+  progressTo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserActivityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "entryId" | "type" | "additionalData" | "createdAt" | "updatedAt", ExtArgs["result"]["userActivity"]>
+export type UserActivityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "entryId" | "type" | "additionalData" | "userEntryId" | "progressFrom" | "progressTo" | "createdAt" | "updatedAt", ExtArgs["result"]["userActivity"]>
 export type UserActivityInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   entry?: boolean | Prisma.EntryDefaultArgs<ExtArgs>
+  userEntry?: boolean | Prisma.UserActivity$userEntryArgs<ExtArgs>
 }
 
 export type $UserActivityPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -717,6 +988,7 @@ export type $UserActivityPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     entry: Prisma.$EntryPayload<ExtArgs>
+    userEntry: Prisma.$UserEntryPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -724,6 +996,9 @@ export type $UserActivityPayload<ExtArgs extends runtime.Types.Extensions.Intern
     entryId: number
     type: $Enums.Activity
     additionalData: string
+    userEntryId: number | null
+    progressFrom: number | null
+    progressTo: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["userActivity"]>
@@ -1068,6 +1343,7 @@ export interface Prisma__UserActivityClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   entry<T extends Prisma.EntryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EntryDefaultArgs<ExtArgs>>): Prisma.Prisma__EntryClient<runtime.Types.Result.GetResult<Prisma.$EntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  userEntry<T extends Prisma.UserActivity$userEntryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserActivity$userEntryArgs<ExtArgs>>): Prisma.Prisma__UserEntryClient<runtime.Types.Result.GetResult<Prisma.$UserEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1102,6 +1378,9 @@ export interface UserActivityFieldRefs {
   readonly entryId: Prisma.FieldRef<"UserActivity", 'Int'>
   readonly type: Prisma.FieldRef<"UserActivity", 'Activity'>
   readonly additionalData: Prisma.FieldRef<"UserActivity", 'String'>
+  readonly userEntryId: Prisma.FieldRef<"UserActivity", 'Int'>
+  readonly progressFrom: Prisma.FieldRef<"UserActivity", 'Int'>
+  readonly progressTo: Prisma.FieldRef<"UserActivity", 'Int'>
   readonly createdAt: Prisma.FieldRef<"UserActivity", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"UserActivity", 'DateTime'>
 }
@@ -1449,6 +1728,25 @@ export type UserActivityDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many UserActivities to delete.
    */
   limit?: number
+}
+
+/**
+ * UserActivity.userEntry
+ */
+export type UserActivity$userEntryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserEntry
+   */
+  select?: Prisma.UserEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserEntry
+   */
+  omit?: Prisma.UserEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserEntryInclude<ExtArgs> | null
+  where?: Prisma.UserEntryWhereInput
 }
 
 /**

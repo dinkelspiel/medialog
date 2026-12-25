@@ -1,12 +1,14 @@
-import Profile from '@/app/(app)/users/[username]/page';
-import ActivityHistory from '@/app/(app)/users/[username]/_components/activityHistory';
-import GenreOverview from '@/app/(app)/users/[username]/_components/genreOverview';
-import { getUserDiary } from '@/app/(app)/users/[username]/_components/diary';
-import { DELETE as unfollow, POST as followRoute } from '@/app/api/user/follows/[followId]/route';
+import { getProfile } from '@/server/profile';
+import { validateSessionToken } from '@/server/auth/validateSession';
+import { getLog } from '@/server/social';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { as, asRequest, everythingIn, logEntry, makeEntry, makeUser, PASSWORD_HASH, prisma, TestUser, wipe } from './helpers';
+import { as, asRequest, didSomething, everythingIn, logEntry, makeEntry, makeUser, PASSWORD_HASH, prisma, TestUser, wipe } from './helpers';
 
-const categories = ['Movie', 'Book', 'Series'];
+const categories = ['Movie', 'Book', 'Series'] as ('Movie' | 'Book' | 'Series')[];
+const profile = async (viewer: { id: number } | null) => {
+  await asRequest(viewer);
+  return getProfile('author', await validateSessionToken(), categories);
+};
 const library = {
   username: 'author', filterStatus: 'all', filterCategories: categories, filterStyle: 'updated',
   filterRatingRange: [0, 100] as [number, number],
@@ -14,6 +16,7 @@ const library = {
 
 let author: TestUser, friend: TestUser, former: TestUser, fan: TestUser, stranger: TestUser;
 const entries = {} as Record<'public' | 'friends' | 'private', { id: number }>;
+const logs = {} as typeof entries;
 
 // Who sees what. A friend is someone the author follows now; a fan follows the author, which gives them nothing.
 const cases = () =>
@@ -41,19 +44,18 @@ beforeAll(async () => {
     const entry = await makeEntry({ originalTitle: `${visibility} title` });
     entries[visibility] = entry;
     await prisma.entryGenre.create({ data: { entryId: entry.id, genreId: genre.id } });
-    await logEntry(author, entry, { visibility, rating: 80, notes: `${visibility} title note` });
-    await prisma.userActivity.create({
-      data: { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0' },
-    });
+    const log = await logEntry(author, entry, { visibility, rating: 80, notes: `${visibility} title note` });
+    logs[visibility] = log;
+    await didSomething(log);
   }
   // Through the app's own buttons: unfollowing keeps the row and sets isFollowing to false.
-  await asRequest(author);
-  const params = (user: TestUser) => ({ params: Promise.resolve({ followId: String(user.id) }) });
-  await followRoute(null as never, params(friend));
-  await followRoute(null as never, params(former));
-  await unfollow(null as never, params(former));
-  await asRequest(fan);
-  await followRoute(null as never, params(author));
+  const { social } = await as(author);
+  await social.follow({ userId: friend.id, following: true });
+  await social.follow({ userId: former.id, following: true });
+  await social.follow({ userId: former.id, following: false });
+  await (await as(fan)).social.follow({ userId: author.id, following: true });
+  // They follow the author too, so that the author's entries can come up in their Discover.
+  for (const person of [friend, former]) await (await as(person)).social.follow({ userId: author.id, following: true });
 });
 
 describe('who sees an entry', () => {
@@ -85,71 +87,123 @@ describe('who sees an entry', () => {
     }
   });
 
-  it('on the profile page, with its numbers, diary, genres and heatmap', async () => {
+  it('on a profile, with its numbers, diary, genres, years and heatmap', async () => {
     for (const [name, viewer, allowed] of cases()) {
-      await asRequest(viewer);
-      const page = await Profile({ params: Promise.resolve({ username: 'author' }) });
-      const all = everythingIn(page);
+      const page = (await profile(viewer))!;
       expect(seen(page), name).toEqual(allowed);
-      expect(all, name).toContain(`"totalRatings":${allowed.length}`);
-      expect(Object.values(await getUserDiary(author.id, categories as never)).flat().length, name).toBe(allowed.length);
-      expect(everythingIn(await GenreOverview({ profileUser: author })), name).toContain(`"count":${allowed.length}`);
-      const heat = everythingIn(await ActivityHistory({ profileUser: author, categories: categories as never }));
-      expect(heat, name).toContain(`"count":${allowed.length}`);
+      expect(page.counts.completed, name).toBe(allowed.length);
+      expect(page.ratings.count, name).toBe(allowed.length);
+      expect(page.diary.length, name).toBe(allowed.length);
+      expect(page.genres, name).toEqual([{ name: 'g', count: allowed.length }]);
+      expect(page.heat[0]!.count, name).toBe(allowed.length);
     }
   });
 
-  it('a private rewatch hides what was done with the title, and so does removing it', async () => {
+  it('on the page of a title: friends, bars, averages and counts', async () => {
+    for (const [name, viewer, allowed] of cases()) {
+      const caller = await as(viewer);
+      for (const v of ['public', 'friends', 'private'] as const) {
+        const page = await caller.entries.getEntryPage({ entryId: entries[v].id });
+        const sees = (allowed as readonly string[]).includes(v);
+        expect([page.ratings.count, page.people], `${name}, ${v}`).toEqual(sees ? [1, 1] : [0, 0]);
+        expect(page.ratings.average, `${name}, ${v}`).toBe(sees ? 80 : null);
+        // Only of people one follows, and only what one may see of them.
+        const follows = viewer !== null && [friend, former, fan].includes(viewer);
+        expect(page.friends.length, `${name}, ${v}`).toBe(sees && follows ? 1 : 0);
+      }
+    }
+  });
+
+  it('in Discover, by rating and through friends', async () => {
+    for (const [name, viewer, allowed] of cases()) {
+      if (!viewer) continue;
+      const caller = await as(viewer);
+      const rated = await caller.entries.discover({ categories, sort: 'rating' });
+      expect(seen(rated.items), name).toEqual(allowed);
+      const { loved } = await caller.entries.throughFriends({ categories });
+      const follows = [friend, former, fan].includes(viewer);
+      expect(seen(loved), name).toEqual(follows ? allowed : []);
+    }
+  });
+
+  it('at its own address, and in likes and comments on it', async () => {
+    for (const [name, viewer, allowed] of cases()) {
+      await asRequest(viewer);
+      const caller = await as(viewer);
+      for (const v of ['public', 'friends', 'private'] as const) {
+        const sees = (allowed as readonly string[]).includes(v);
+        const log = await getLog(logs[v].id, await validateSessionToken());
+        expect(!!log, `${name}, ${v}`).toBe(sees);
+        if (!viewer) continue;
+        const asked = await Promise.allSettled([
+          caller.social.comments({ userEntryId: logs[v].id }),
+          caller.social.like({ userEntryId: logs[v].id, liked: true }),
+          caller.social.comment({ userEntryId: logs[v].id, body: 'hello' }),
+        ]);
+        expect(asked.map(a => a.status), `${name}, ${v}`).toEqual(Array(3).fill(sees ? 'fulfilled' : 'rejected'));
+      }
+    }
+    await prisma.userEntryComment.deleteMany();
+    await prisma.userEntryLike.deleteMany();
+  });
+
+  it('of a title watched twice, only the time that is hidden is hidden', async () => {
     const entry = await makeEntry({ originalTitle: 'secret title' });
-    const activity = { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0' } as const;
-    await logEntry(author, entry);
-    await prisma.userActivity.create({ data: activity });
+    const first = await logEntry(author, entry, { watchedAt: new Date('2024-01-01') });
+    await didSomething(first, { additionalData: 'completed|0' });
+    const again = await logEntry(author, entry, { visibility: 'private', watchedAt: new Date('2025-01-01'), rating: 10 });
+    await didSomething(again, { additionalData: 'completed|1' });
     const feed = async (viewer: TestUser | null) =>
-      everythingIn(await (await as(viewer)).community.getFeed({ categories })).includes('secret title');
-    expect(await feed(null)).toBe(true);
-    const rewatch = await logEntry(author, entry, { visibility: 'private' });
-    expect(await feed(null)).toBe(false);
-    expect(await feed(friend)).toBe(false);
-    expect(await feed(author)).toBe(true);
-    await prisma.userEntry.deleteMany({ where: { entryId: entry.id } });
-    expect(rewatch.id).toBeGreaterThan(0);
-    expect(await feed(null)).toBe(false);
-    await prisma.userActivity.deleteMany({ where: { entryId: entry.id } });
+      (await (await as(viewer)).community.getFeed({ categories })).activity.filter(a => a.entry.id === entry.id).map(a => a.additionalData);
+    expect(await feed(null)).toEqual(['completed|0']);
+    expect(await feed(author)).toEqual(['completed|1', 'completed|0']);
+    const inLibrary = async (viewer: TestUser | null) => (await (await as(viewer)).dashboard.getEntriesByUsername({ ...library, filterTitle: 'secret' }))!.userEntries;
+    expect(await inLibrary(null)).toMatchObject([{ id: first.id, rating: null, times: 1 }]);
+    expect(await inLibrary(author)).toMatchObject([{ id: again.id, rating: 10, times: 2 }]);
+    await prisma.entry.delete({ where: { id: entry.id } });
+  });
+
+  it('activity that belongs to no entry is for its owner alone', async () => {
+    const entry = await makeEntry({ originalTitle: 'orphan title' });
+    await prisma.userActivity.create({ data: { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0' } });
+    const sees = async (viewer: TestUser | null) => everythingIn(await (await as(viewer)).community.getFeed({ categories })).includes('orphan title');
+    expect([await sees(author), await sees(friend), await sees(null)]).toEqual([true, false, false]);
+    await prisma.entry.delete({ where: { id: entry.id } });
   });
 });
 
 describe('following and unfollowing', () => {
-  it('twice each leaves nothing behind that still counts', async () => {
+  it('is one row however often it is pressed, and unfollowing shows nowhere', async () => {
     const other = await makeUser();
-    const params = { params: Promise.resolve({ followId: String(other.id) }) };
-    await asRequest(author);
-    await followRoute(null as never, params);
-    await followRoute(null as never, params);
-    // As an earlier version could leave it.
-    await prisma.userFollow.create({ data: { userId: author.id, followId: other.id, isFollowing: true } });
-    await unfollow(null as never, params);
-    expect(await prisma.userFollow.count({ where: { followId: other.id, isFollowing: true } })).toBe(0);
-    await asRequest(null);
-    expect(everythingIn(await Profile({ params: Promise.resolve({ username: 'author' }) }))).not.toContain(other.username);
+    const { social } = await as(author);
+    await Promise.all([1, 2, 3].map(() => social.follow({ userId: other.id, following: true }).catch(() => {})));
+    expect(await prisma.userFollow.count({ where: { followId: other.id } })).toBe(1);
+    await social.follow({ userId: other.id, following: false });
+    const visitor = await as(null);
+    expect((await visitor.social.follows({ userId: author.id, kind: 'following' })).map(p => p.username)).toEqual(['friend']);
+    expect(everythingIn(await profile(null))).not.toContain(other.username);
   });
 });
 
 describe('removing an entry', () => {
-  it('takes its activity along, and leaves that of the other times', async () => {
+  it('takes its activity, likes and comments along, and leaves those of the other times', async () => {
     const entry = await makeEntry();
-    const at = (day: number) => new Date(Date.UTC(2024, 0, day));
-    const first = await logEntry(author, entry, { createdAt: at(1) });
-    const second = await logEntry(author, entry, { createdAt: at(10), visibility: 'private' });
-    for (const day of [2, 11]) {
-      await prisma.userActivity.create({ data: { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'completed|0', createdAt: at(day) } });
-    }
-    const caller = await as(author);
-    const left = async () => (await prisma.userActivity.findMany({ where: { entryId: entry.id } })).map(a => a.createdAt.getUTCDate());
-    await caller.userEntry.remove({ userEntryId: second.id });
-    expect(await left()).toEqual([2]);
+    const first = await logEntry(author, entry, { watchedAt: new Date('2024-01-01') });
+    const second = await logEntry(author, entry, { watchedAt: new Date('2024-02-01') });
+    for (const log of [first, second]) await didSomething(log);
+    await prisma.userActivity.create({ data: { userId: author.id, entryId: entry.id, type: 'statusUpdate', additionalData: 'old|0' } });
+    const { social } = await as(friend);
+    await social.like({ userEntryId: second.id, liked: true });
+    await social.comment({ userEntryId: second.id, body: 'x' });
+    const { userEntry } = await as(author);
+    const left = () => prisma.userActivity.count({ where: { entryId: entry.id } });
     await expect((await as(friend)).userEntry.remove({ userEntryId: first.id })).rejects.toThrow('isn’t in your library');
-    await caller.userEntry.remove({ userEntryId: first.id });
-    expect(await left()).toEqual([]);
+    expect((await userEntry.remove({ userEntryId: second.id })).current?.id).toBe(first.id);
+    expect(await left()).toBe(2);
+    expect(await prisma.userEntryLike.count()).toBe(0);
+    expect(await prisma.userEntryComment.count()).toBe(0);
+    expect((await userEntry.remove({ userEntryId: first.id })).current).toBeNull();
+    expect(await left()).toBe(0);
   });
 });
 
@@ -159,14 +213,15 @@ describe('what an answer never has', () => {
     await prisma.user.update({ where: { id: friend.id }, data: { invitedById: stranger.id } });
     for (const viewer of [null, friend]) {
       const caller = await as(viewer);
-      await asRequest(viewer);
       const answers = [
         await caller.community.getFeed({ categories }),
         await caller.community.getUserActivity({ userId: author.id, categories }),
-        await caller.dashboard.getUserByUsername({ username: 'author' }),
         await caller.dashboard.getEntriesByUsername(library),
         await caller.entries.getEntryPage({ entryId: entries.public.id }),
-        await Profile({ params: Promise.resolve({ username: 'author' }) }),
+        await profile(viewer),
+        await caller.social.follows({ userId: author.id, kind: 'followers' }),
+        await getLog(logs.public.id, null),
+        ...(viewer ? [await caller.social.people({}), await caller.social.notifications()] : []),
       ];
       for (const answer of answers) {
         expect(everythingIn(answer)).not.toContain('@secret.example');
@@ -180,11 +235,11 @@ describe('pages of activity', () => {
   it('neither skip nor repeat a row, also when many have the same time', async () => {
     const entry = await makeEntry();
     const writer = await makeUser('writer');
-    await logEntry(writer, entry);
+    const log = await logEntry(writer, entry);
     const createdAt = new Date('2024-01-01');
     await prisma.userActivity.createMany({
       data: Array.from({ length: 27 }, (_, i) => ({
-        userId: writer.id, entryId: entry.id, type: 'statusUpdate' as const, additionalData: `watching|${i}`, createdAt,
+        userId: writer.id, entryId: entry.id, userEntryId: log.id, type: 'statusUpdate' as const, additionalData: `watching|${i}`, createdAt,
       })),
     });
     const caller = await as(null);

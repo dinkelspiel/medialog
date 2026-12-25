@@ -7,16 +7,38 @@ import {
   Version,
 } from '@/app/(app)/_components/sidebar';
 import { useAppStore } from '@/app/(app)/state';
-import SettingsView from '@/components/islands/settings';
+import { api } from '@/trpc/react';
 import { cn } from '@/lib/utils';
-import { LogIn, Menu, PanelLeft, Settings } from 'lucide-react';
+import { ChevronDown, LogIn, LogOut, Menu, PanelLeft, Settings, UserRound } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ReactNode, useState } from 'react';
+import { toast } from 'sonner';
 import { IslandDialog } from './islands/islands';
 import { sidebarRow } from './sidebar';
 import { Button } from './ui/button';
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from './ui/drawer';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import { NotificationBell } from './social/notifications';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
+import UserAvatar from './userAvatar';
+
+const SettingsView = dynamic(() => import('@/components/islands/settings'));
+
+/** A whole new page after it, so that nothing of the last person stays in this browser's memory. */
+const useLogOut = () => {
+  const logOut = api.account.logOut.useMutation({
+    onSuccess: () => window.location.assign('/'),
+    onError: error => toast.error(error.message),
+  });
+  return () => logOut.mutate();
+};
 
 /**
  * The bar above a page. `children` (search, sort, filters) stand in its middle. On phones they take a line of their own,
@@ -34,6 +56,7 @@ export const Header = ({
   const user = useAuthUser();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { setSidebarOpen, sidebarOpen } = useAppStore();
+  const logOut = useLogOut();
 
   return (
     <header
@@ -78,39 +101,36 @@ export const Header = ({
         {!user && (
           <Button asChild size="sm">
             <Link href="/auth/login">
-              <LogIn /> Sign in
+              <LogIn /> Log in
             </Link>
           </Button>
         )}
         {user && (
           <>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="hidden lg:flex"
-                  onClick={() => setSettingsOpen(true)}
-                >
-                  <Settings />
-                  <span className="sr-only">Settings</span>
+            <NotificationBell />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost" className="hidden pl-1.5 text-fg lg:flex">
+                  <UserAvatar user={user} className="size-5.5 text-caption" />
+                  {user.username}
+                  <ChevronDown className="size-3.5 text-fg-tertiary" />
                 </Button>
-              </TooltipTrigger>
-              <TooltipContent>Settings</TooltipContent>
-            </Tooltip>
-            <Button
-              asChild
-              size="sm"
-              variant="ghost"
-              className="hidden pl-1.5 text-fg lg:flex"
-            >
-              <Link href={`/@${user.username}`}>
-                <span className="flex size-5.5 items-center justify-center rounded-full bg-accent-tint text-caption font-semibold uppercase text-accent-fg">
-                  {user.username[0]}
-                </span>
-                {user.username}
-              </Link>
-            </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild>
+                  <Link href={`/@${user.username}`}>
+                    <UserRound /> Your profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                  <Settings /> Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={logOut}>
+                  <LogOut /> Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Drawer>
               <DrawerTrigger asChild>
@@ -136,6 +156,9 @@ export const Header = ({
                       <Settings /> Settings
                     </button>
                     <Feedback />
+                    <button type="button" className={sidebarRow} onClick={logOut}>
+                      <LogOut /> Log out
+                    </button>
                   </div>
                   <Version />
                 </div>

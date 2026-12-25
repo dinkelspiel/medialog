@@ -1,11 +1,13 @@
-import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
+import { releaseYear } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { Category } from '@/prisma/generated/browser';
+import type { Category } from '@/prisma/generated/enums';
+import type { PosterEntry } from '@/server/library/select';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import { Repeat2 } from 'lucide-react';
 import Image from 'next/image';
 import { memo, ReactNode } from 'react';
 import { CategoryIcon, categoryNames } from './categoryIcon';
-import { hasPicture } from './picture';
+import { hasPicture, pictureOf } from './picture';
 import SmallRating from './smallRating';
 import { Badge } from './ui/badge';
 
@@ -55,7 +57,7 @@ const UserEntryCard = ({
   /** A label that is always in the top right corner. */
   topRight?: ReactNode;
 }) => {
-  const year = releaseDate.getFullYear();
+  const year = releaseYear(releaseDate);
 
   return (
     <div
@@ -75,7 +77,7 @@ const UserEntryCard = ({
         </div>
         {hasPicture(backgroundImage) && (
           <Image
-            src={backgroundImage}
+            src={pictureOf(backgroundImage)}
             alt=""
             fill
             sizes="(max-width: 640px) 33vw, 200px"
@@ -96,7 +98,7 @@ const UserEntryCard = ({
             {entryTitle}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-2 text-caption text-on-poster-secondary">
-            {!isNaN(year) && year}
+            {year}
             {customStars ?? <SmallRating rating={rating} />}
           </div>
         </div>
@@ -143,10 +145,13 @@ const UserEntryCard = ({
   );
 };
 
+/** A title of someone's library. `times` stands in the corner when they saw it more than once. */
 export const UserEntryCardObject = memo(function UserEntryCardObject({
   userEntry,
   ...props
-}: CardProps & { userEntry: ExtendedUserEntry }) {
+}: CardProps & {
+  userEntry: { rating: number | null; times?: number; entry: PosterEntry };
+}) {
   return (
     <UserEntryCard
       entryTitle={getUserTitleFromEntry(userEntry.entry)}
@@ -154,6 +159,15 @@ export const UserEntryCardObject = memo(function UserEntryCardObject({
       releaseDate={userEntry.entry.releaseDate}
       category={userEntry.entry.category}
       rating={userEntry.rating}
+      topRight={
+        (userEntry.times ?? 1) > 1 && (
+          <Badge variant="poster" className="px-1 tabular-nums" title={`Logged ${userEntry.times} times`}>
+            <Repeat2 />
+            {userEntry.times}
+            <span className="sr-only"> times</span>
+          </Badge>
+        )
+      }
       {...props}
     />
   );

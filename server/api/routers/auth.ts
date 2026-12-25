@@ -1,5 +1,7 @@
 import { createTRPCRouter, publicProcedure } from '@/server/api/trpc';
 import prisma from '@/server/db';
+import { isTimeZone } from '@/lib/days';
+import { newPassword, passwordMatches } from '@/server/auth/password';
 import { addressKey, RateLimit } from '@/server/auth/rateLimit';
 import { findResetLink } from '@/server/auth/resetLink';
 import { clearedSessionCookie, startSession } from '@/server/auth/session';
@@ -22,24 +24,15 @@ export const loginLimits = {
 export const signUpLimit = new RateLimit(10, 60 * MINUTE);
 export const resetLimit = new RateLimit(20, 15 * MINUTE);
 
-/** bcrypt reads 72 bytes and ignores the rest. */
-export const newPassword = z
-  .string()
-  .min(8, { message: 'Password must be at least 8 characters long' })
-  .refine(password => Buffer.byteLength(password) <= 72, {
-    message: 'Password must be at most 72 characters long',
-  });
-
-export const passwordMatches = (password: string, hash: string) =>
-  // Accounts from before the move to Node have PHP's prefix for the same algorithm.
-  bcrypt.compare(password, hash.replace(/^\$2y/, '$2a'));
-
 /** Compared with when there is no such account, so that takes as long as a wrong password. */
 const nobody = bcrypt.hashSync('nobody has this password', 10);
 
+/** The browser's, for where a day begins. */
+const timeZone = z.string().refine(isTimeZone).optional().catch(undefined);
+
 export const authRouter = createTRPCRouter({
   login: publicProcedure
-    .input(z.object({ email: z.string().max(191), password: z.string().max(1000) }))
+    .input(z.object({ email: z.string().max(191), password: z.string().max(1000), timeZone }))
     .mutation(async ({ input, ctx }) => {
       const address = addressKey(ctx.headers);
       const account = `${address}|${input.email.trim().toLowerCase()}`;
@@ -57,6 +50,7 @@ export const authRouter = createTRPCRouter({
 
       loginLimits.account.clear(account);
       loginLimits.address.giveBack(address);
+      if (input.timeZone) await prisma.user.update({ where: { id: user.id }, data: { timeZone: input.timeZone } });
       ctx.res.setHeader('Set-Cookie', await startSession(user.id, ctx.headers));
 
       return { message: 'Login successful' };
@@ -74,6 +68,7 @@ export const authRouter = createTRPCRouter({
           }),
         email: z.string().max(191).email(),
         password: newPassword,
+        timeZone,
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -97,6 +92,7 @@ export const authRouter = createTRPCRouter({
           email: input.email,
           password: await bcrypt.hash(input.password, 10),
           appearance: 'system',
+          timeZone: input.timeZone,
         },
         select: { id: true },
       });

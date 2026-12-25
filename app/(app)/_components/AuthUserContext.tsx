@@ -17,6 +17,9 @@ export function AuthUserProvider({
   );
 }
 
+/** Where the reader's days begin. The same on the server and in the browser; visitors get UTC. */
+export const useZone = () => useContext(AuthUserContext)?.timeZone ?? null;
+
 export function useAuthUser() {
   const context = useContext(AuthUserContext);
   if (!context) {

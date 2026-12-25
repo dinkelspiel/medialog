@@ -27,52 +27,31 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { FilterStyle, useDashboardStore } from '../state';
-import { Entry, UserEntry, UserEntryStatus } from '@/prisma/generated/browser';
+import type { UserEntryStatus } from '@/prisma/generated/enums';
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { DualRangeSlider } from '@/components/ui/dual-range-slider';
 
-export const shouldBeFiltered = (
-  userEntry: UserEntry & { entry: Entry },
-  filterState?: {
-    filterStatus: string;
-    filterRatingRange: [number, number];
-  }
-) => {
-  const state = filterState ?? useDashboardStore.getState();
-
-  if (state.filterStatus !== 'all' && userEntry.status !== state.filterStatus) {
-    return true;
-  }
-
-  if (
-    ((userEntry.rating === null &&
-      (state.filterRatingRange[0] !== 0 || state.filterRatingRange[1] !== 100)) ||
-      (userEntry.rating !== null &&
-        (userEntry.rating > state.filterRatingRange[1] ||
-          userEntry.rating < state.filterRatingRange[0]))) &&
-    state.filterStatus !== 'planning'
-  ) {
-    return true;
-  }
-
-  return false;
-};
-
 const sortings: Record<FilterStyle, string> = {
+  updated: 'Last updated',
   'rating-desc': 'Highest rated',
   'rating-asc': 'Lowest rated',
   az: 'Title',
   completed: 'Last completed',
-  updated: 'Last updated',
 };
 
 const isMac = () => navigator.platform.toLowerCase().includes('mac');
 const never = () => () => {};
 
 /** Search, sort and filters for a library: the dashboard's and a watchlist's. */
-export const FilterView = ({ className }: { className?: string }) => {
+export const FilterView = ({
+  className,
+  onRandom,
+}: {
+  className?: string;
+  /** Opens one of the posters that are shown. Without posters there is nothing to pick. */
+  onRandom?: () => void;
+}) => {
   const {
-    userEntries,
     filterStatus,
     setFilterStatus,
     filterTitle,
@@ -81,7 +60,6 @@ export const FilterView = ({ className }: { className?: string }) => {
     setFilterStyle,
     filterRatingRange,
     setFilterRatingRange,
-    setSelectedUserEntry,
   } = useDashboardStore();
   const id = useId();
   const mac = useSyncExternalStore(never, isMac, () => false);
@@ -109,9 +87,6 @@ export const FilterView = ({ className }: { className?: string }) => {
 
   const [lowest, highest] = filterRatingRange;
   const isFiltered = filterStatus !== 'all' || lowest !== 0 || highest !== 100;
-  const availableEntries = userEntries.filter(
-    userEntry => !shouldBeFiltered(userEntry)
-  );
 
   return (
     <div className={cn('flex w-full items-center gap-2', className)}>
@@ -180,7 +155,7 @@ export const FilterView = ({ className }: { className?: string }) => {
               className="-mx-2 gap-0.5"
               value={filterStatus}
               onValueChange={e =>
-                setFilterStatus(e as UserEntryStatus | undefined)
+                setFilterStatus(e as UserEntryStatus | 'all')
               }
             >
               {(['all', ...Object.keys(statuses)] as const).map(value => {
@@ -224,11 +199,8 @@ export const FilterView = ({ className }: { className?: string }) => {
           <Button
             className="mt-auto w-full"
             variant="outline"
-            disabled={availableEntries.length === 0}
-            onClick={() => {
-              const index = Math.floor(Math.random() * availableEntries.length);
-              setSelectedUserEntry(availableEntries[index]!.id);
-            }}
+            disabled={!onRandom}
+            onClick={onRandom}
           >
             <Dices />
             Pick one at random

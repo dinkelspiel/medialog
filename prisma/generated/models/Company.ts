@@ -427,10 +427,6 @@ export type CompanyScalarRelationFilter = {
   isNot?: Prisma.CompanyWhereInput
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type CompanyCreateNestedManyWithoutCountryInput = {
   create?: Prisma.XOR<Prisma.CompanyCreateWithoutCountryInput, Prisma.CompanyUncheckedCreateWithoutCountryInput> | Prisma.CompanyCreateWithoutCountryInput[] | Prisma.CompanyUncheckedCreateWithoutCountryInput[]
   connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutCountryInput | Prisma.CompanyCreateOrConnectWithoutCountryInput[]

@@ -133,8 +133,8 @@ describe('without an account', () => {
   // The list is short on purpose: whoever adds to it decides that a visitor may use it.
   const open = [
     'auth.login', 'auth.signUp', 'auth.forgotPassword',
-    'dashboard.getUserByUsername', 'dashboard.getEntriesByUsername',
-    'entries.getEntryPage', 'community.getFeed', 'community.getTrending', 'community.getUserActivity',
+    'dashboard.getEntriesByUsername', 'entries.getEntryPage', 'social.follows',
+    'community.getFeed', 'community.getTrending', 'community.getUserActivity',
   ];
   let server: Server, base: string;
   beforeAll(async () => {

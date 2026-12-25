@@ -1,4 +1,4 @@
-import { Appearance, Theme } from '@/prisma/generated/browser';
+import { Appearance, Theme } from '@/prisma/generated/enums';
 import { safeUserSelect } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
 import { createEmbedSession } from '@/server/auth/embedSession';

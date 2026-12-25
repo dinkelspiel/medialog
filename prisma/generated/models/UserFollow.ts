@@ -249,6 +249,7 @@ export type UserFollowOrderByWithRelationInput = {
 
 export type UserFollowWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  userId_followId?: Prisma.UserFollowUserIdFollowIdCompoundUniqueInput
   AND?: Prisma.UserFollowWhereInput | Prisma.UserFollowWhereInput[]
   OR?: Prisma.UserFollowWhereInput[]
   NOT?: Prisma.UserFollowWhereInput | Prisma.UserFollowWhereInput[]
@@ -259,7 +260,7 @@ export type UserFollowWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"UserFollow"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   follow?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+}, "id" | "userId_followId">
 
 export type UserFollowOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -353,6 +354,11 @@ export type UserFollowListRelationFilter = {
 
 export type UserFollowOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type UserFollowUserIdFollowIdCompoundUniqueInput = {
+  userId: number
+  followId: number
 }
 
 export type UserFollowCountOrderByAggregateInput = {

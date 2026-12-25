@@ -11,7 +11,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 
 import { SafeUser, validateSessionTokenFromHeaders } from "../auth/validateSession";
-import { EMBED_PROCEDURES, embedSessionFrom } from "../auth/embedSession";
+import { embedMayCall, embedSessionFrom } from "../auth/embedSession";
 import { NextApiRequest, NextApiResponse } from "next";
 
 /**
@@ -108,15 +108,11 @@ export const publicProcedure = t.procedure.use(timingMiddleware);
 export const protectedProcedure = t.procedure.use(timingMiddleware).use(async function (opts) {
   let user = opts.ctx.user ?? (await validateSessionTokenFromHeaders(opts.ctx.headers));
 
-  if (!user && EMBED_PROCEDURES.includes(opts.path)) {
-    const embed = await embedSessionFrom(opts.ctx.headers);
-    if (embed && opts.path.startsWith("userEntry.")) {
-      const input = (await opts.getRawInput()) as { userEntryId?: unknown; id?: { userEntryId?: unknown } } | undefined;
-      if ((input?.userEntryId ?? input?.id?.userEntryId) !== embed.userEntryId) {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
-    }
-    user = embed?.user ?? null;
+  // The editor in another app's window: for its own entry, and only what the editor does.
+  const embed = user ? null : await embedSessionFrom(opts.ctx.headers);
+  if (embed) {
+    if (!embedMayCall(embed, opts.path, await opts.getRawInput())) throw new TRPCError({ code: 'FORBIDDEN' });
+    user = embed.user;
   }
 
   if (!user) {

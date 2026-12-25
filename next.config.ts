@@ -3,11 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
-  /**
-   * If you are using `appDir` then you must comment the below `i18n` config out.
-   *
-   * @see https://github.com/vercel/next.js/issues/41980
-   */
   images: {
     // Cache images for 1 year (browser will use cached version)
     minimumCacheTTL: 31536000,
@@ -26,6 +21,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // The editor for other apps (see "Embedded editor" in the README) is made to be framed; its one-time ticket says for
+  // whom. The proxy in front adds X-Frame-Options to everything, and frame-ancestors is what browsers follow when there
+  // are both. Everything else stays out of frames.
+  headers: async () => [
+    { source: '/embed/:path*', headers: [{ key: 'Content-Security-Policy', value: 'frame-ancestors *' }] },
+    { source: '/((?!embed/).*)', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" }] },
+  ],
+  poweredByHeader: false,
   rewrites: async () => {
     return [
       {
@@ -39,6 +42,14 @@ const nextConfig: NextConfig = {
       {
         source: '/@:username/watchlist',
         destination: '/users/:username/watchlist',
+      },
+      {
+        source: '/@:username/log/:logId',
+        destination: '/users/:username/log/:logId',
+      },
+      {
+        source: '/@:username/year/:year',
+        destination: '/users/:username/year/:year',
       },
     ];
   },

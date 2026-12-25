@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { LucideIcon } from 'lucide-react';
 import { ReactNode } from 'react';
 
-/** The card around a poll or a challenge. */
+/** The card around a challenge. */
 const Widget = ({
   icon: Icon,
   name,

@@ -6,25 +6,26 @@ import { Toaster } from '@/components/ui/sonner';
 import { AuthUserProvider } from './_components/AuthUserContext';
 import { LoggedIn } from './_components/loggedIn';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import {
-  EntryIsland,
-  EntryIslandProvider,
-} from './_components/EntryIslandContext';
+import { api, HydrateClient } from '@/trpc/server';
+import { EntryIslandProvider } from './_components/EntryIslandContext';
 
 const Layout = async ({ children }: { children: ReactNode }) => {
   const user = await validateSessionToken();
 
   if (user) {
+    // The switches of the sidebar and the bell come with the page.
+    await Promise.all([api.settings.getMediaTypeFilters.prefetch(), api.social.unread.prefetch()]);
     return (
       <AuthUserProvider user={user}>
-        <EntryIslandProvider>
-          <TooltipProvider>
-            <SidebarLayout>
-              <EntryIsland />
-              <LoggedIn>{children}</LoggedIn>
-            </SidebarLayout>
-          </TooltipProvider>
-        </EntryIslandProvider>
+        <TooltipProvider>
+          <SidebarLayout>
+            <EntryIslandProvider>
+              <HydrateClient>
+                <LoggedIn>{children}</LoggedIn>
+              </HydrateClient>
+            </EntryIslandProvider>
+          </SidebarLayout>
+        </TooltipProvider>
       </AuthUserProvider>
     );
   } else {

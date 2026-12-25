@@ -40,6 +40,7 @@ const LoginForm = ({ redirectTo }: { redirectTo: string | null }) => {
         onSubmit={e => {
           e.preventDefault();
           login.mutate({
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             email,
             password,
           });

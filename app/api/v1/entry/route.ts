@@ -1,5 +1,4 @@
 import {
-  callerFor,
   ensureUserEntry,
   entryUpdate,
   findEntry,
@@ -9,6 +8,7 @@ import {
   toLibraryEntry,
   withApi,
 } from '@/server/apiV1';
+import { changeEntry } from '@/server/library';
 import z from 'zod';
 
 // GET /api/v1/entry?type=movie|tv&tmdbId=N[&season=S]: the user's entry for a film or season, or null.
@@ -43,7 +43,7 @@ export const POST = (request: Request) =>
     if (update.notes !== undefined && update.notes !== userEntry.notes) changes.notes = update.notes;
 
     if (Object.keys(changes).length) {
-      await callerFor(user).userEntry.update({ userEntryId: userEntry.id, ...changes });
+      await changeEntry(user.id, userEntry.id, changes);
       userEntry = (await latestUserEntry(user, userEntry.entryId))!;
     }
     return json({ entry: toLibraryEntry(userEntry) });

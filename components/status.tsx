@@ -1,4 +1,4 @@
-import { Category, UserEntryStatus } from '@/prisma/generated/browser';
+import { Category, UserEntryStatus } from '@/prisma/generated/enums';
 import { Bookmark, Check, LucideIcon, Pause, Play, X } from 'lucide-react';
 
 /** The five statuses in the order they are offered, each with its icon and its colour. */

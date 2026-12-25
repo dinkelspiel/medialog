@@ -1,4 +1,4 @@
-import { Category } from '@/prisma/generated/browser';
+import { Category } from '@/prisma/generated/enums';
 import { Book, Film, LucideProps, Tv } from 'lucide-react';
 
 export const categoryNames: Record<Category, string> = {

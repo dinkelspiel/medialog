@@ -1,16 +1,13 @@
 'use client';
 
-import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
-import { Category } from '@/prisma/generated/browser';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import { api } from '@/trpc/react';
 import { CircleAlert, LoaderCircle, Search } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts';
 import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
-import ContainedModifyUserEntry from './containedModifyUserEntry';
+import EditorWindow from './editor/window';
 import EmptyState from './emptyState';
 import Error from './error';
 import InLibrary from './inLibrary';
@@ -24,69 +21,47 @@ import {
   DrawerTrigger,
 } from './ui/drawer';
 import { Input } from './ui/input';
+import { useLibraryChanged } from './useLibraryChanged';
 import { useMediaTypeFilters } from './useMediaTypeFilters';
 import UserEntryCard from './userEntryCard';
-import ExternalUserEntry from './userEntryExternal';
 
 const AddLog = ({
   children,
-  controlled,
   override,
 }: {
   /** The button that opens the window. */
   children?: ReactNode;
-  /** Instead of `children`, for a button that disappears once something is logged. */
-  controlled?: [open: boolean, setOpen: (open: boolean) => void];
+  /** Instead of logging what is picked. */
   override?: {
-    addAction?: (entryId: number) => Promise<void>;
-    title?: string;
+    title: string;
+    onPick: (entryId: number) => void;
   };
 }) => {
-  const [activeUserEntry, setActiveUserEntry] = useState<
-    ExtendedUserEntry | undefined
-  >(undefined);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const own = useState(false);
-  const [open, setOpen] = controlled ?? own;
-  const [userEntryOpen, setUserEntryOpen] = useState(false);
-
-  const router = useRouter();
-  const utils = api.useUtils();
+  const [open, setOpen] = useState(false);
+  /** The entry in the editor. It keeps it while the window closes. */
+  const [editing, setEditing] = useState<{ entryId: number; open: boolean }>();
+  const changed = useLibraryChanged();
 
   const addUserEntry = api.userEntry.create.useMutation({
-    onSuccess: async data => {
-      if (!('message' in data)) {
-        return;
-      } else if (data.message) {
-        toast.success(data.message);
-        data.userEntry.entry.releaseDate = new Date(
-          data.userEntry.entry.releaseDate
-        );
-
-        setUserEntryOpen(true);
-        setActiveUserEntry(data.userEntry);
-        utils.entries.search.invalidate();
-        utils.dashboard.invalidate();
-
-        router.refresh();
-      }
+    onSuccess: ({ message, userEntry }) => {
+      toast.success(message);
+      setEditing({ entryId: userEntry.entryId, open: true });
+      changed();
     },
-    onError: error => {
-      toast.error(`It wasn’t added: ${error.message}`);
-    },
+    onError: error => toast.error(`It wasn’t added: ${error.message}`),
   });
-
-  const addAction = override?.addAction
-    ? (entryId: number) => {
-        setOpen(false);
-        override.addAction!(entryId);
-      }
-    : (entryId: number) => addUserEntry.mutate({ entryId });
 
   const title = override?.title ?? 'Log media';
   const content = (
     <AddLogContent
-      addAction={addAction}
+      picking={!!override}
+      onPick={entryId => {
+        if (!override) return addUserEntry.mutate({ entryId });
+        setOpen(false);
+        override.onPick(entryId);
+      }}
+      onEdit={entryId => setEditing({ entryId, open: true })}
       addingEntryId={
         addUserEntry.isPending ? addUserEntry.variables.entryId : undefined
       }
@@ -120,10 +95,12 @@ const AddLog = ({
         </Drawer>
       )}
 
-      {activeUserEntry !== undefined && (
-        <ExternalUserEntry
-          openOverride={[userEntryOpen, setUserEntryOpen]}
-          userEntry={activeUserEntry}
+      {editing && (
+        <EditorWindow
+          key={editing.entryId}
+          id={{ entryId: editing.entryId }}
+          open={editing.open}
+          setOpen={open => setEditing({ ...editing, open })}
         />
       )}
     </>
@@ -142,23 +119,26 @@ const Working = () => (
 );
 
 const AddLogContent = ({
-  addAction,
+  picking,
+  onPick,
+  onEdit,
   addingEntryId,
 }: {
-  addAction: (entryId: number) => void;
+  /** Picking a title for something else: what is in the library can be picked too. */
+  picking: boolean;
+  onPick: (entryId: number) => void;
+  onEdit: (entryId: number) => void;
   addingEntryId: number | undefined;
 }) => {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const { filters: queryCategories } = useMediaTypeFilters();
   const [queryTitle, setQueryTitle] = useState('');
   /** The posters from TMDB and Open Library that are being imported, by `externalKey`. */
   const [importing, setImporting] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState('');
-  /** The editor of a poster you already have. It stays mounted once closed, so that it can leave. */
-  const [editing, setEditing] = useState<{ entryId: number; open: boolean }>();
-
-  const categories: string[] = mediaTypeFiltersToCategories(queryCategories);
-  const [debouncedQueryTitle] = useDebounceValue(queryTitle, 500);
+  const { filters } = useMediaTypeFilters();
+  const categories = mediaTypeFiltersToCategories(filters);
+  const [debounced] = useDebounceValue(queryTitle, 300);
+  const debouncedQueryTitle = debounced.trim();
 
   const local = api.entries.search.useQuery({
     query: debouncedQueryTitle,
@@ -166,12 +146,20 @@ const AddLogContent = ({
     categories,
   });
 
-  const external = api.import.search.useQuery({
-    query: debouncedQueryTitle,
-    categories,
-    take: 12,
-    excludeExisting: true,
+  const searchesExternally = debouncedQueryTitle !== '';
+  // Two questions, because one of the two is often slow and sometimes down.
+  const ask = (source: 'tmdb' | 'books') => ({ source, query: debouncedQueryTitle || ' ', categories, take: 12 });
+  const tmdb = api.import.search.useQuery(ask('tmdb'), {
+    enabled: searchesExternally && categories.some(category => category !== 'Book'),
+    retry: false,
   });
+  const books = api.import.search.useQuery(ask('books'), {
+    enabled: searchesExternally && categories.includes('Book'),
+    retry: false,
+  });
+  const sources = [tmdb, books].filter(source => source.isEnabled);
+  const isAsking = sources.some(source => source.isFetching && !source.data);
+  const isUnavailable = sources.filter(source => source.isError);
 
   const startImport = (key: string) =>
     setImporting(keys => [...keys, key]);
@@ -182,9 +170,9 @@ const AddLogContent = ({
     onMutate: (input: Input) => startImport(keyOf(input)),
     onSettled: (_: unknown, __: unknown, input: Input) =>
       stopImport(keyOf(input)),
-    onSuccess: (data: { entry: { id?: number } }) => {
+    onSuccess: (data: { entry: { id: number } }) => {
       setAnnouncement('Imported.');
-      addAction(data.entry.id!);
+      onPick(data.entry.id);
     },
     onError: (error: { message: string }) => {
       setAnnouncement('The import failed.');
@@ -207,13 +195,10 @@ const AddLogContent = ({
   );
 
   const localResults = local.data?.slice(0, isDesktop ? 8 : 6) ?? [];
-  const externalResults = external.data ?? [];
-  const searchesExternally = debouncedQueryTitle !== '';
+  // Three films or series, then a book, so that neither hides the other.
+  const externalResults = searchesExternally ? mix(tmdb.data ?? [], books.data ?? []) : [];
   const nothingFound =
-    local.isSuccess &&
-    external.isSuccess &&
-    localResults.length === 0 &&
-    externalResults.length === 0;
+    local.isSuccess && !isAsking && isUnavailable.length === 0 && localResults.length === 0 && externalResults.length === 0;
 
   return (
     <>
@@ -256,25 +241,23 @@ const AddLogContent = ({
                 <PosterSkeletons count={isDesktop ? 8 : 6} />
               )}
               {localResults.map(entry => {
-                const inLibrary = entry.userEntries.length > 0;
+                const { inLibrary } = entry;
                 const adding = addingEntryId === entry.id;
+                const edits = inLibrary && !picking;
                 // One button for both, so that it keeps the focus when a poster turns into one you have.
                 return (
                   <div key={entry.id} className="relative">
                     <UserEntryCard
                       entryTitle={getUserTitleFromEntry(entry)}
                       backgroundImage={entry.posterPath}
-                      releaseDate={new Date(entry.releaseDate)}
+                      releaseDate={entry.releaseDate}
                       category={entry.category}
                       rating={null}
                       aria-busy={adding}
-                      aria-haspopup={inLibrary ? 'dialog' : undefined}
+                      aria-haspopup={edits ? 'dialog' : undefined}
                       onClick={() => {
-                        if (inLibrary) {
-                          setEditing({ entryId: entry.id, open: true });
-                        } else if (!adding) {
-                          addAction(entry.id);
-                        }
+                        if (edits) onEdit(entry.id);
+                        else if (!adding) onPick(entry.id);
                       }}
                       topRight={inLibrary && <InLibrary />}
                     />
@@ -286,38 +269,27 @@ const AddLogContent = ({
           )
         )}
 
-        {local.isSuccess && external.isError && localResults.length === 0 && (
-          <p className="text-small text-fg-secondary">
-            Nothing in Medialog matches.
-          </p>
-        )}
-
         {searchesExternally && !nothingFound && (
           <section className="flex flex-col gap-2">
             <h3>
               <SectionLabel>From TMDB and Open Library</SectionLabel>
             </h3>
-            {external.isLoading && (
-              <PosterGrid>
-                <PosterSkeletons count={isDesktop ? 8 : 6} />
-              </PosterGrid>
-            )}
-            {external.isError && (
+            {isUnavailable.map(source => (
               <p
+                key={source.error?.message}
                 role="status"
                 className="flex items-start gap-2 rounded-card bg-overlay p-3 text-small text-fg-secondary"
               >
                 <CircleAlert className="size-4 shrink-0" />
-                TMDB and Open Library couldn’t be searched. Try again in a
-                moment.
+                {source.error?.message}
               </p>
-            )}
-            {external.isSuccess && externalResults.length === 0 && (
+            ))}
+            {!isAsking && isUnavailable.length === 0 && externalResults.length === 0 && (
               <p className="text-small text-fg-secondary">
                 Nothing more to import.
               </p>
             )}
-            {externalResults.length > 0 && (
+            {(externalResults.length > 0 || isAsking) && (
               <PosterGrid>
                 {externalResults.map(result => {
                   const key = externalKey(result.category, result.foreignId);
@@ -325,10 +297,10 @@ const AddLogContent = ({
                   return (
                     <div key={key} className="relative">
                       <UserEntryCard
-                        entryTitle={result.title}
+                        entryTitle={result.author ? `${result.title}, ${result.author}` : result.title}
                         backgroundImage={result.posterPath}
-                        releaseDate={new Date(result.releaseDate)}
-                        category={result.category as Category}
+                        releaseDate={result.year ? new Date(Date.UTC(result.year, 6, 1)) : new Date(0)}
+                        category={result.category}
                         rating={null}
                         aria-busy={busy}
                         onClick={() => {
@@ -337,17 +309,17 @@ const AddLogContent = ({
                           switch (result.category) {
                             case 'Series':
                               importSeries.mutate({
-                                tmdbId: result.foreignId as number,
+                                tmdbId: Number(result.foreignId),
                               });
                               break;
                             case 'Movie':
                               importMovie.mutate({
-                                tmdbId: result.foreignId as number,
+                                tmdbId: Number(result.foreignId),
                               });
                               break;
                             case 'Book':
                               importBook.mutate({
-                                olId: result.foreignId as string,
+                                olId: result.foreignId,
                               });
                               break;
                           }
@@ -357,20 +329,13 @@ const AddLogContent = ({
                     </div>
                   );
                 })}
+                {isAsking && <PosterSkeletons count={isDesktop ? 4 : 3} />}
               </PosterGrid>
             )}
           </section>
         )}
       </div>
 
-      {editing && (
-        <ContainedModifyUserEntry
-          key={editing.entryId}
-          id={{ entryId: editing.entryId }}
-          open={editing.open}
-          setOpen={open => setEditing({ ...editing, open })}
-        />
-      )}
     </>
   );
 };
@@ -378,5 +343,11 @@ const AddLogContent = ({
 /** TMDB numbers its films and its series separately, so the number alone is not unique. */
 const externalKey = (category: string, foreignId: string | number) =>
   `${category}-${foreignId}`;
+
+const mix = <T,>(first: T[], second: T[]): T[] => {
+  const [a, b, mixed] = [[...first], [...second], [] as T[]];
+  while (a.length || b.length) mixed.push(...a.splice(0, 3), ...b.splice(0, 1));
+  return mixed;
+};
 
 export default AddLog;

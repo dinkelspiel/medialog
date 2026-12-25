@@ -3,7 +3,6 @@ import prisma from '../db';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { bearerOf } from '../oauth';
-import { embedSessionFrom } from './embedSession';
 
 export type SafeUser = Awaited<ReturnType<typeof validateSessionToken>>;
 
@@ -39,23 +38,20 @@ export const validateSessionToken = cache(async () => {
   return session.user;
 });
 
-/** The signed-in user or, in an app's window with the editor, the person whose entry it is. */
-export const validateSessionOrEmbed = async () =>
-  (await embedSessionFrom(await headers()))?.user ?? (await validateSessionToken());
-
-/** The same from raw request headers, for tRPC, which has no request scope for cookies() in pages/api. */
-export async function validateSessionTokenFromHeaders(headers?: Headers | null) {
-  if (!headers || bearerOf(headers)) return null;
-
-  // Only our own cookie is read: another one on the domain may hold anything.
-  const token = headers
+/** The token in the session cookie. Only our own cookie is read: another one on the domain may hold anything. */
+export const sessionTokenOf = (headers: Headers) =>
+  headers
     .get('cookie')
     ?.split(';')
     .map(cookie => cookie.trim())
     .find(cookie => cookie.startsWith('mlSessionToken='))
     ?.slice('mlSessionToken='.length);
 
-  const session = await sessionOf(token);
+/** The same from raw request headers, for tRPC, which has no request scope for cookies() in pages/api. */
+export async function validateSessionTokenFromHeaders(headers?: Headers | null) {
+  if (!headers || bearerOf(headers)) return null;
+
+  const session = await sessionOf(sessionTokenOf(headers));
   if (!session || (session.expiry && session.expiry < new Date())) return null;
 
   return session.user;
@@ -70,34 +66,6 @@ export const safeUserSelect = () => ({
   theme: true,
   appearance: true,
   showMediaMetaIn: true,
-  showMediaMetaInId: true,
-
-  dailyStreakLength: true,
-  dailyStreakLongest: true,
-  dailyStreakStarted: true,
-  dailyStreakUpdated: true,
-
-  createdAt: true,
+  timeZone: true,
+  avatar: { select: { hash: true } },
 });
-
-/** What anyone may know about anyone. For every query whose answer reaches somebody else than the user it is about. */
-export const publicUserSelect = () => ({
-  id: true,
-  username: true,
-
-  dailyStreakLength: true,
-  dailyStreakLongest: true,
-  dailyStreakStarted: true,
-  dailyStreakUpdated: true,
-
-  createdAt: true,
-});
-export type PublicUser = {
-  id: number;
-  username: string;
-  dailyStreakLength: number;
-  dailyStreakLongest: number;
-  dailyStreakStarted: Date;
-  dailyStreakUpdated: Date;
-  createdAt: Date;
-};

@@ -5,9 +5,11 @@ import mariadb from 'mariadb';
  * Tests run against a real MySQL, in a database of their own that is emptied and brought to the schema first. Only its
  * server comes from the environment: DATABASE_HOST, DATABASE_USER and DATABASE_PASS, or root:prisma on this machine.
  */
-export const TEST_DATABASE = 'medialog_test';
+export const TEST_DATABASE = process.env.TEST_DATABASE ?? 'medialog_test';
 
 export default async function setup() {
+  // It is dropped below, so it can't be a real one.
+  if (!/^medialog_test\w*$/.test(TEST_DATABASE)) throw new Error('TEST_DATABASE has to begin with medialog_test');
   const host = (process.env.DATABASE_HOST ||= '127.0.0.1');
   const user = (process.env.DATABASE_USER ||= 'root');
   const password = (process.env.DATABASE_PASS ||= 'prisma');

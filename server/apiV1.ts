@@ -1,10 +1,12 @@
-import { createCaller } from '@/server/api/root';
 import { getDefaultWhereForTranslations, getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import { SourceError } from '@/server/catalog/fetch';
+import { importMovie, importSeries } from '@/server/catalog/tmdb';
 import prisma from '@/server/db';
+import { addToLibrary, currentEntryOf } from '@/server/library';
+import { TRPCError } from '@trpc/server';
 import { bearerOf, userFromAccessToken } from '@/server/oauth';
 import { Prisma } from '@/prisma/generated/client';
 import { UserEntryStatus } from '@/prisma/generated/browser';
-import { NextApiRequest, NextApiResponse } from 'next';
 import z from 'zod';
 
 // The v1 API for apps connected over OAuth (Bearer access token). Films and series only: books are left out.
@@ -41,6 +43,9 @@ export async function withApi(
     if (e instanceof ApiError) return json({ error: e.message }, e.status);
     if (e instanceof z.ZodError) {
       return json({ error: e.issues.map(i => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ') }, 400);
+    }
+    if (e instanceof TRPCError && e.code !== 'INTERNAL_SERVER_ERROR') {
+      return json({ error: e.message }, e.code === 'NOT_FOUND' ? 404 : e.code === 'TOO_MANY_REQUESTS' ? 429 : 400);
     }
     console.error('[api/v1]', e);
     return json({ error: 'Something went wrong' }, 500);
@@ -97,7 +102,8 @@ export type TitleRef = z.infer<typeof titleRef>;
 export const entryUpdate = z.object({
   status: z.enum(Object.values(UserEntryStatus) as [UserEntryStatus, ...UserEntryStatus[]]).optional(),
   progress: z.number().int().min(0).max(65535).optional(),
-  rating: z.number().int().min(0).max(100).optional(),
+  // 0 was how a client said "none" before there was null, and still is.
+  rating: z.number().int().min(0).max(100).nullable().transform(rating => rating || null).optional(),
   notes: z.string().max(10000).optional(),
 });
 
@@ -112,52 +118,49 @@ export const findEntry = (ref: TitleRef) =>
         },
       });
 
-// tRPC procedures called for the holder of a token that withApi has checked.
-export const callerFor = (user: User) =>
-  createCaller({
-    headers: new Headers(),
-    user,
-    req: undefined as unknown as NextApiRequest,
-    res: undefined as unknown as NextApiResponse,
-  });
+const staleSince = new Map<number, number>();
+const SIX_HOURS = 6 * 3600 * 1000;
+/** An app that counts further than TMDB does would ask for the same series on every episode. */
+const mayAskAgain = (tmdbId: number) => {
+  if (Date.now() - (staleSince.get(tmdbId) ?? 0) < SIX_HOURS) return false;
+  if (staleSince.size > 5000) staleSince.clear();
+  staleSince.set(tmdbId, Date.now());
+  return true;
+};
 
 // The Medialog entry for a TMDB film or season, imported from TMDB when it isn't there yet. wantProgress: for a
 // season, an episode count past what Medialog knows means new episodes aired, so the series is imported again.
-export async function ensureEntry(user: User, ref: TitleRef, wantProgress?: number) {
-  let entry = await findEntry(ref);
-  const stale = entry && ref.type === 'tv' && wantProgress !== undefined && wantProgress > entry.length;
-  if (!entry || stale) {
-    const caller = callerFor(user);
-    try {
-      if (ref.type === 'movie') await caller.import.movie({ tmdbId: ref.tmdbId });
-      else await caller.import.series({ tmdbId: ref.tmdbId });
-    } catch (e) {
-      if (!entry) {
-        console.error('[api/v1] import failed', ref, e);
-        throw new ApiError(502, `Couldn't import that ${ref.type === 'movie' ? 'film' : 'series'} from TMDB`);
-      }
+export async function ensureEntry(ref: TitleRef, wantProgress?: number) {
+  const known = await findEntry(ref);
+  const stale = known && ref.type === 'tv' && wantProgress !== undefined && wantProgress > known.length && mayAskAgain(ref.tmdbId);
+  if (known && !stale) return known;
+  try {
+    if (ref.type === 'movie') await importMovie(ref.tmdbId);
+    else await importSeries(ref.tmdbId);
+  } catch (e) {
+    const gone = e instanceof SourceError && e.status === 404;
+    if (!known && !gone) {
+      console.error('[api/v1] import failed', ref, e);
+      throw new ApiError(502, `Couldn't import that ${ref.type === 'movie' ? 'film' : 'series'} from TMDB`);
     }
-    entry = await findEntry(ref);
   }
+  const entry = known ? ((await findEntry(ref)) ?? known) : await findEntry(ref);
   if (!entry) {
     throw new ApiError(404, ref.type === 'movie' ? 'No such film on TMDB' : 'No such season on TMDB');
   }
   return entry;
 }
 
-export const latestUserEntry = (user: User, entryId: number) =>
-  prisma.userEntry.findFirst({
-    where: { userId: user.id, entryId },
-    orderBy: { id: 'desc' },
-    include: entryInclude(user),
-  });
+/** The user entry that counts for a title: the newest time they watched it (see currentEntry in lib/library). */
+export const latestUserEntry = async (user: User, entryId: number) => {
+  const current = await currentEntryOf(user.id, entryId);
+  return current && prisma.userEntry.findUnique({ where: { id: current.id }, include: entryInclude(user) });
+};
 
-// The token holder's latest user entry for the title, created (as "planning", like Medialog's own Add) if missing.
+// The token holder's user entry for the title, created (as "planning", like Medialog's own Add) if missing.
 export async function ensureUserEntry(user: User, ref: TitleRef, wantProgress?: number) {
-  const entry = await ensureEntry(user, ref, wantProgress);
-  const existing = await latestUserEntry(user, entry.id);
-  if (existing) return existing;
-  await callerFor(user).userEntry.create({ entryId: entry.id });
+  const entry = await ensureEntry(ref, wantProgress);
+  await addToLibrary(user.id, entry.id);
   return (await latestUserEntry(user, entry.id))!;
 }
 

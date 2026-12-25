@@ -1,171 +1,66 @@
 'use client';
 
-import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
 import EmptyState from '@/components/emptyState';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import Error from '@/components/error';
+import PersonRow from '@/components/social/personRow';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { User, UserEntry, UserFollow } from '@/prisma/generated/browser';
-import Link from 'next/link';
+import type { Profile } from '@/server/profile';
+import { api } from '@/trpc/react';
 import { useState } from 'react';
-import FollowButton from './followButton';
 
-type Person = User & { following: UserFollow[]; followers: UserFollow[] };
+const kinds = [
+  { kind: 'following', label: 'Following', empty: 'Not following anyone yet' },
+  { kind: 'followers', label: 'Followers', empty: 'No followers yet' },
+] as const;
+type Kind = (typeof kinds)[number]['kind'];
 
-const UserRow = ({ user }: { user: Person }) => {
-  const authUser = useAuthUser();
-  const followers = user.followers.filter(e => e.isFollowing).length;
-  return (
-    <li className="flex min-h-14 items-center gap-3 border-b border-line-faint py-2 last:border-b-0">
-      <Link
-        href={`/@${user.username}`}
-        className="group flex min-w-0 flex-1 items-center gap-3 rounded-row"
-      >
-        <span
-          aria-hidden
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-small font-semibold uppercase text-accent-fg"
-        >
-          {user.username[0]}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium group-hover:underline">
-            {user.username}
-          </span>
-          <span className="truncate text-small text-fg-secondary">
-            {followers} {followers === 1 ? 'follower' : 'followers'}, following{' '}
-            {user.following.filter(e => e.isFollowing).length}
-          </span>
-        </span>
-      </Link>
-      {authUser && authUser.username !== user.username && (
-        <FollowButton user={user} />
-      )}
-    </li>
-  );
-};
-
-const UserList = ({
-  users,
-  empty,
-}: {
-  users: (UserFollow & { follow?: Person; user?: Person })[];
-  empty: string;
-}) => {
-  const people = users
-    .filter(e => e.isFollowing)
-    .map(e => e.follow ?? e.user)
-    .filter(e => e !== undefined);
-
-  if (people.length === 0) return <EmptyState ghost="rows" title={empty} />;
-
-  return (
-    <ul>
-      {people.map(person => (
-        <UserRow key={person.id} user={person} />
-      ))}
-    </ul>
-  );
-};
-
-const stat =
-  'flex min-w-0 flex-col items-center justify-center rounded-row px-3 py-0.5';
-
+const stat = 'flex min-w-0 flex-col items-center justify-center rounded-row px-3 py-0.5';
 const Stat = ({ value, label }: { value: number; label: string }) => (
   <>
     <span className="text-h4 font-semibold leading-6 tabular-nums">{value}</span>
-    <span className="whitespace-nowrap text-small leading-4 text-fg-secondary">
-      {label}
-    </span>
+    <span className="whitespace-nowrap text-small leading-4 text-fg-secondary">{label}</span>
   </>
 );
 
-export const Stats = ({
-  profileUser,
-  className,
-}: {
-  profileUser: User & {
-    userEntries: UserEntry[];
-    followers: (UserFollow & { user: Person })[];
-    following: (UserFollow & { follow: Person })[];
-  };
-  className?: string;
-}) => {
-  const [page, setPage] = useState<'Following' | 'Followers'>('Followers');
+/** The four numbers of a profile. Two of them open the people behind them. */
+const Stats = ({ user, counts, className }: { user: Profile['user']; counts: Profile['counts']; className?: string }) => {
+  const [kind, setKind] = useState<Kind>('followers');
   const [open, setOpen] = useState(false);
 
-  const completed = profileUser.userEntries.filter(
-    e => e.status === 'completed'
-  );
-  const startOfYear = new Date(new Date().getFullYear().toString()).getTime();
-  const thisYear = completed.filter(
-    e => !!e.watchedAt && e.watchedAt.getTime() > startOfYear
-  );
-
-  const connections = [
-    { name: 'Following', users: profileUser.following },
-    { name: 'Followers', users: profileUser.followers },
-  ] as const;
-
   return (
-    <div
-      className={cn('grid w-full grid-cols-4 gap-1 lg:flex lg:w-auto', className)}
-    >
-      <div className={stat}>
-        <Stat value={completed.length} label="Watched" />
-      </div>
-      <div className={stat}>
-        <Stat value={thisYear.length} label="This year" />
-      </div>
-      {connections.map(({ name, users }) => (
+    <div className={cn('grid w-full grid-cols-4 gap-1 lg:flex lg:w-auto', className)}>
+      <div className={stat}><Stat value={counts.completed} label="Completed" /></div>
+      <div className={stat}><Stat value={counts.thisYear} label="This year" /></div>
+      {kinds.map(({ kind, label }) => (
         <button
-          key={name}
+          key={kind}
           type="button"
           aria-haspopup="dialog"
           className={cn(stat, '-outline-offset-2 hover:bg-overlay')}
           onClick={() => {
-            setPage(name);
+            setKind(kind);
             setOpen(true);
           }}
         >
-          <Stat value={users.filter(e => e.isFollowing).length} label={name} />
+          <Stat value={counts[kind]} label={label} />
         </button>
       ))}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>{profileUser.username}</SheetTitle>
-            <SheetDescription className="sr-only">
-              Who they follow and who follows them.
-            </SheetDescription>
+            <SheetTitle>{user.username}</SheetTitle>
+            <SheetDescription className="sr-only">Who they follow and who follows them.</SheetDescription>
           </SheetHeader>
-          <Tabs
-            value={page}
-            onValueChange={value => setPage(value as typeof page)}
-            className="flex flex-col gap-2"
-          >
+          <Tabs value={kind} onValueChange={value => setKind(value as Kind)} className="flex flex-col gap-2">
             <TabsList>
-              {connections.map(({ name }) => (
-                <TabsTrigger key={name} value={name}>
-                  {name}
-                </TabsTrigger>
-              ))}
+              {kinds.map(({ kind, label }) => <TabsTrigger key={kind} value={kind}>{label}</TabsTrigger>)}
             </TabsList>
-            {connections.map(({ name, users }) => (
-              <TabsContent key={name} value={name}>
-                <UserList
-                  users={users}
-                  empty={
-                    name === 'Following'
-                      ? 'Not following anyone yet'
-                      : 'No followers yet'
-                  }
-                />
+            {kinds.map(({ kind, empty }) => (
+              <TabsContent key={kind} value={kind}>
+                <People userId={user.id} kind={kind} empty={empty} />
               </TabsContent>
             ))}
           </Tabs>
@@ -174,3 +69,13 @@ export const Stats = ({
     </div>
   );
 };
+
+const People = ({ userId, kind, empty }: { userId: number; kind: Kind; empty: string }) => {
+  const people = api.social.follows.useQuery({ userId, kind });
+  if (people.isPending) return <Skeleton className="mt-2 h-10" />;
+  if (people.isError) return <Error title="This couldn’t be loaded">{people.error.message}</Error>;
+  if (people.data.length === 0) return <EmptyState ghost="rows" title={empty} />;
+  return <ul>{people.data.map(person => <PersonRow key={person.id} person={person} />)}</ul>;
+};
+
+export default Stats;

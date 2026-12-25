@@ -1,81 +1,40 @@
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
-import EmptyState from '@/components/emptyState';
+import { EntryLink } from '@/app/(app)/_components/EntryIslandContext';
 import StyleHeader from '@/components/styleHeader';
-import { Button } from '@/components/ui/button';
 import UserEntryCard from '@/components/userEntryCard';
-import { Entry, EntryTranslation } from '@/prisma/generated/browser';
-import { validateSessionToken } from '@/server/auth/validateSession';
-import Link from 'next/link';
-import { ServerEntryTitleForUser } from './serverUserEntryTitle';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import type { Profile } from '@/server/profile';
 
-const Showcase = async ({
-  title,
-  emptyTitle,
-  emptyHint,
-  offerLibrary,
-  profileUser,
-  userEntries,
-}: {
-  title: string;
-  emptyTitle: string;
-  /** How to begin, for the owner of the profile. */
-  emptyHint: string;
-  /** Give the owner a button to their media. */
-  offerLibrary: boolean;
-  profileUser: { id: number };
-  userEntries: {
-    rating: number | null;
-    entry: Entry & {
-      translations: EntryTranslation[];
-    };
-  }[];
-}) => {
-  const authUser = await validateSessionToken();
-  const own = authUser !== null && profileUser.id === authUser?.id;
-
-  return (
-    <section className="flex flex-col gap-3">
-      <StyleHeader>{title}</StyleHeader>
-      {userEntries.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
-          {userEntries.slice(0, 4).map(userEntry => (
-            <EntryRedirect
-              key={userEntry.entry.id}
+/** Four posters under a title. */
+const Showcase = ({ title, entries, empty }: { title: string; entries: Profile['favorites']; empty: string }) => (
+  <section className="flex flex-col gap-3">
+    <StyleHeader>{title}</StyleHeader>
+    {entries.length === 0 ? (
+      <p className="text-small text-fg-secondary">{empty}</p>
+    ) : (
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+        {entries.map(({ id, entry, rating }) => {
+          const name = getUserTitleFromEntry(entry);
+          return (
+            <EntryLink
+              key={id}
+              entryId={entry.id}
+              title={name}
               // Three fit on a phone.
               className="block w-full rounded-poster max-sm:nth-4:hidden"
-              entryId={userEntry.entry.id}
-              entrySlug={userEntry.entry.slug}
             >
               <UserEntryCard
-                entryTitle={
-                  <ServerEntryTitleForUser entryId={userEntry.entry.id} />
-                }
-                backgroundImage={userEntry.entry.posterPath}
-                releaseDate={userEntry.entry.releaseDate}
-                rating={userEntry.rating}
-                category={userEntry.entry.category}
+                entryTitle={name}
+                backgroundImage={entry.posterPath}
+                releaseDate={entry.releaseDate}
+                rating={rating}
+                category={entry.category}
               />
-            </EntryRedirect>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          className="py-6"
-          title={emptyTitle}
-          action={
-            own &&
-            offerLibrary && (
-              <Button asChild variant="outline" size="sm">
-                <Link href="/dashboard">Go to your media</Link>
-              </Button>
-            )
-          }
-        >
-          {own ? emptyHint : null}
-        </EmptyState>
-      )}
-    </section>
-  );
-};
+            </EntryLink>
+          );
+        })}
+      </div>
+    )}
+  </section>
+);
 
 export default Showcase;

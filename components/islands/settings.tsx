@@ -5,7 +5,7 @@ import { useSettings } from '@/app/_components/SettingsContext';
 import { capitalizeFirst } from '@/lib/capitalizeFirst';
 import { colors } from '@/lib/colors';
 import { cn } from '@/lib/utils';
-import { Appearance, Theme } from '@/prisma/generated/browser';
+import { Appearance, Theme } from '@/prisma/generated/enums';
 import { api } from '@/trpc/react';
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import { Check, SunMoon } from 'lucide-react';
@@ -32,7 +32,7 @@ const Settings = () => {
   const [theme, setThemeState] = useState(settings.theme);
   const [appearance, setAppearanceState] = useState(settings.appearance);
   const [language, setLanguageState] = useState(
-    settings.showMediaMetaIn?.iso_639_2 ?? ''
+    settings.language.iso_639_2
   );
 
   const languages = api.settings.getLanguages.useQuery();
@@ -153,7 +153,7 @@ const Settings = () => {
               const previous = theme;
               showTheme(value as Theme, previous);
               setTheme.mutate(
-                { theme: value },
+                { theme: value as Theme },
                 {
                   onError: error => {
                     showTheme(previous, value as Theme);
@@ -208,14 +208,14 @@ const Settings = () => {
             >
               <SelectValue placeholder="Choose a language">
                 {/* Until the list is here, only the saved one has a name. */}
-                {languages.data ? undefined : settings.showMediaMetaIn?.name}
+                {languages.data ? undefined : settings.language.name}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {[...(languages.data ?? [])]
                 .sort((a, b) => a.name.localeCompare(b.name))
-                .map(({ id, iso_639_2, name }) => (
-                  <SelectItem key={id} value={iso_639_2!}>
+                .map(({ iso_639_2, name }) => (
+                  <SelectItem key={iso_639_2} value={iso_639_2}>
                     {name}
                   </SelectItem>
                 ))}

@@ -1,361 +1,84 @@
-import { createTRPCRouter } from '@/server/api/trpc';
-import z from 'zod';
-import { protectedProcedure } from '../trpc';
-import { publicUserSelect } from '@/server/auth/validateSession';
+import { byTime } from '@/lib/library';
+import { UserEntryStatus, UserEntryVisibility } from '@/prisma/generated/enums';
+import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
+import type { SafeUser } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
-import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
-import { revalidatePath } from 'next/cache';
-import { getDefaultWhereForTranslations } from './dashboard_';
-import { UserEntryStatus, UserEntryVisibility } from '@/prisma/generated/browser';
-import { TRPCError } from '@trpc/server';
-import { pushDailyStreak } from '@/server/user/user';
+import { addToLibrary, changeEntry, currentEntryOf, MAX_NOTES, removeFromLibrary, restoreEntry } from '@/server/library';
+import { posterSelect } from '@/server/library/select';
+import z from 'zod';
+
+const status = z.enum(UserEntryStatus);
+const id = z.number().int();
+
+/** An entry as its owner edits it, with the other times they watched or read the title. */
+const ownEntry = async (user: NonNullable<SafeUser>, userEntryId: number) => {
+  const userEntry = await prisma.userEntry.findFirst({
+    where: { id: userEntryId, userId: user.id },
+    select: {
+      id: true, entryId: true, status: true, rating: true, notes: true, progress: true, visibility: true,
+      watchedAt: true, startedAt: true, createdAt: true, updatedAt: true,
+      entry: { select: { ...posterSelect(user), backdropPath: true, tagline: true, overview: true } },
+    },
+  });
+  if (!userEntry) return null;
+  const times = await prisma.userEntry.findMany({
+    where: { userId: user.id, entryId: userEntry.entryId },
+    select: { id: true, status: true, rating: true, watchedAt: true, createdAt: true },
+  });
+  return { ...userEntry, times: times.sort(byTime) };
+};
+export type OwnEntry = NonNullable<Awaited<ReturnType<typeof ownEntry>>>;
 
 export const userEntryRouter = createTRPCRouter({
+  /** Puts a title in the library, or says which entry it has there. `again` begins another time. */
   create: protectedProcedure
-    .input(
-      z.object({
-        entryId: z.number(),
-      })
-    )
+    .input(z.object({ entryId: id, again: z.boolean().default(false) }))
     .mutation(async ({ ctx, input }) => {
-      const userEntry = await prisma.userEntry.create({
-        data: {
-          entryId: input.entryId,
-          userId: ctx.user.id,
-          progress: 0,
-          notes: '',
-        },
-        include: {
-          entry: {
-            include: {
-              translations: getDefaultWhereForTranslations(ctx.user),
-            },
-          },
-          user: {
-            select: publicUserSelect(),
-          },
-        },
-      });
-
+      const { id, created } = await addToLibrary(ctx.user.id, input.entryId, { again: input.again });
       return {
-        message: 'Added user entry',
-        userEntry,
-      } satisfies {
-        message: string;
-        userEntry: ExtendedUserEntry;
+        message: created ? 'Added to your library' : 'It is in your library already',
+        created,
+        userEntry: (await ownEntry(ctx.user, id))!,
       };
     }),
+  /** Only what is sent changes. `before` takes it back with `restore`. */
   update: protectedProcedure
-    .input(
-      z.object({
-        userEntryId: z.number(),
-        status: z
-          .string()
-          .optional()
-          .refine(
-            e =>
-              Object.values(UserEntryStatus).includes(e as UserEntryStatus) ||
-              e === undefined,
-            {
-              message: 'Invalid status',
-            }
-          ),
-        rating: z.number().min(0).max(100).optional(),
-        notes: z.string().optional(),
-        progress: z.number().optional(),
-        visibility: z
-          .string()
-          .optional()
-          .refine(
-            e =>
-              Object.values(UserEntryVisibility).includes(e as any) ||
-              e === undefined,
-            {
-              message: 'Invalid visibility',
-            }
-          ),
-        watchedAt: z.date().optional(),
-      })
-    )
+    .input(z.object({
+      userEntryId: id,
+      status: status.optional(),
+      rating: z.number().int().min(0).max(100).nullish(),
+      notes: z.string().max(MAX_NOTES, { message: `Notes can have at most ${MAX_NOTES} characters` }).optional(),
+      progress: z.number().int().min(0).max(65535).optional(),
+      visibility: z.enum(UserEntryVisibility).optional(),
+      watchedAt: z.date().nullish(),
+    }))
+    .mutation(async ({ ctx, input: { userEntryId, ...changes } }) => {
+      const { before, changed } = await changeEntry(ctx.user.id, userEntryId, changes);
+      return { message: 'Saved', changed, before, userEntry: (await ownEntry(ctx.user, userEntryId))! };
+    }),
+  restore: protectedProcedure
+    .input(z.object({
+      userEntryId: id,
+      before: z.object({
+        status, progress: z.number().int().min(0).max(65535), watchedAt: z.date().nullable(), startedAt: z.date().nullable(),
+        activityIds: z.array(id).max(5),
+      }),
+    }))
     .mutation(async ({ ctx, input }) => {
-      let userEntry = await prisma.userEntry.findFirst({
-        where: {
-          id: input.userEntryId,
-          userId: ctx.user.id,
-        },
-        include: {
-          entry: true,
-        },
-      });
-
-      if (!userEntry) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'No user entry on user with id',
-        });
-      }
-
-      if (input.progress && input.progress >= userEntry.entry.length) {
-        const additionalData = `completed|${
-          (await prisma.userEntry.count({
-            where: {
-              userId: ctx.user.id,
-              entryId: userEntry.entryId,
-            },
-          })) - 1
-        }`;
-
-        if (
-          (await prisma.userActivity.count({
-            where: {
-              userId: ctx.user.id,
-              entryId: userEntry.entryId,
-              additionalData,
-            },
-          })) === 0
-        ) {
-          await prisma.userActivity.create({
-            data: {
-              userId: ctx.user.id,
-              entryId: userEntry.entryId,
-              type: 'statusUpdate',
-              additionalData,
-            },
-          });
-        }
-      } else if (input.progress) {
-        await prisma.userActivity.create({
-          data: {
-            userId: ctx.user.id,
-            entryId: userEntry.entryId,
-            type: 'progressUpdate',
-            additionalData: input.progress.toString(),
-          },
-        });
-      } else if (input.status) {
-        await prisma.userActivity.create({
-          data: {
-            userId: ctx.user.id,
-            entryId: userEntry.entryId,
-            type: 'statusUpdate',
-            additionalData: `${input.status}|${
-              (await prisma.userEntry.count({
-                where: {
-                  userId: ctx.user.id,
-                  entryId: userEntry.entryId,
-                },
-              })) - 1
-            }`,
-          },
-        });
-      } else if (input.notes && input.rating !== undefined) {
-        const lastActivity = await prisma.userActivity.findFirst({
-          where: {
-            userId: ctx.user.id,
-            type: {
-              not: 'reviewed',
-            },
-          },
-        });
-
-        if (
-          lastActivity &&
-          lastActivity.additionalData.includes('completed') &&
-          lastActivity.type === 'statusUpdate'
-        ) {
-          await prisma.userActivity.delete({
-            where: {
-              id: lastActivity.id,
-            },
-          });
-
-          await prisma.userActivity.create({
-            data: {
-              userId: ctx.user.id,
-              entryId: userEntry.entryId,
-              type: 'completeReview',
-              additionalData: `${
-                (await prisma.userEntry.count({
-                  where: {
-                    userId: ctx.user.id,
-                    entryId: userEntry.entryId,
-                  },
-                })) - 1
-              }`,
-            },
-          });
-        } else if (
-          (
-            await prisma.userEntry.findFirst({
-              where: {
-                id: userEntry.id,
-              },
-            })
-          )?.rating === null
-        ) {
-          await prisma.userActivity.create({
-            data: {
-              userId: ctx.user.id,
-              entryId: userEntry.entryId,
-              type: 'reviewed',
-              additionalData: `${
-                (await prisma.userEntry.count({
-                  where: {
-                    userId: ctx.user.id,
-                    entryId: userEntry.entryId,
-                  },
-                })) - 1
-              }`,
-            },
-          });
-        }
-      }
-
-      if (input.watchedAt) {
-        await prisma.userActivity.create({
-          data: {
-            type: 'progressUpdate',
-            userId: ctx.user.id,
-            entryId: userEntry.entryId,
-            additionalData: '',
-            createdAt: input.watchedAt,
-          },
-        });
-      }
-
-      const updateUserEntry = await prisma.userEntry.update({
-        where: {
-          id: input.userEntryId,
-          userId: ctx.user.id,
-        },
-        data: {
-          status: ((): UserEntryStatus | undefined => {
-            if (input.progress && input.progress >= userEntry.entry.length) {
-              return 'completed';
-            }
-
-            if (input.status) {
-              return input.status as UserEntryStatus;
-            } else {
-              return undefined;
-            }
-          })(),
-          notes: input.notes,
-          rating: input.rating,
-          progress: input.progress,
-          watchedAt: ((): Date | undefined => {
-            if (input.watchedAt) {
-              return input.watchedAt;
-            }
-
-            if (input.progress && input.progress >= userEntry.entry.length) {
-              return new Date();
-            }
-
-            if (input.status === 'completed') {
-              return new Date();
-            } else {
-              return undefined;
-            }
-          })(),
-          visibility: input.visibility as UserEntryVisibility,
-        },
-        include: {
-          user: {
-            select: publicUserSelect(),
-          },
-          entry: {
-            include: {
-              userEntries: {
-                where: {
-                  userId: ctx.user.id,
-                },
-              },
-              translations: getDefaultWhereForTranslations(ctx.user),
-            },
-          },
-        },
-      });
-
-      await pushDailyStreak(ctx.user);
-
-      return {
-        message: 'Updated user entry',
-        userEntry: updateUserEntry,
-      };
+      await restoreEntry(ctx.user.id, input.userEntryId, input.before);
+      return { userEntry: (await ownEntry(ctx.user, input.userEntryId))! };
     }),
   remove: protectedProcedure
-    .input(
-      z.object({
-        userEntryId: z.number(),
-      })
-    )
+    .input(z.object({ userEntryId: id }))
     .mutation(async ({ ctx, input }) => {
-      const entry = await prisma.userEntry.findFirst({
-        where: { id: input.userEntryId, userId: ctx.user.id },
-      });
-      if (!entry) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'It isn’t in your library any more' });
-      }
-
-      const others = await prisma.userEntry.findMany({
-        where: { userId: ctx.user.id, entryId: entry.entryId, id: { not: entry.id } },
-        select: { createdAt: true },
-        orderBy: { createdAt: 'asc' },
-      });
-      // What was done with it goes along, or a private entry would leave a trace that others can see. Of a title watched
-      // more than once, that is what happened until the next time.
-      const next = others.find(other => other.createdAt > entry.createdAt);
-      await prisma.$transaction([
-        prisma.userActivity.deleteMany({
-          where: {
-            userId: ctx.user.id,
-            entryId: entry.entryId,
-            createdAt: others.length ? { gte: entry.createdAt, lt: next?.createdAt } : undefined,
-          },
-        }),
-        prisma.userEntry.delete({ where: { id: entry.id } }),
-      ]);
-
-      return { message: 'Removed user entry' };
+      const { current } = await removeFromLibrary(ctx.user.id, input.userEntryId);
+      return { message: 'Removed from your library', current: current && { id: current.id, status: current.status, progress: current.progress, rating: current.rating, notes: current.notes } };
     }),
+  /** By its own number, or by its title: then the time that counts. */
   get: protectedProcedure
-    .input(
-      z.object({
-        id: z
-          .object({
-            entryId: z.number(),
-          })
-          .or(
-            z.object({
-              userEntryId: z.number(),
-            })
-          ),
-      })
-    )
+    .input(z.object({ id: z.object({ entryId: id }).or(z.object({ userEntryId: id })) }))
     .query(async ({ ctx, input }) => {
-      const userEntry = await prisma.userEntry.findFirst({
-        where:
-          'entryId' in input.id
-            ? {
-                userId: ctx.user.id,
-                entryId: input.id.entryId,
-              }
-            : {
-                id: input.id.userEntryId,
-                userId: ctx.user.id,
-              },
-        include: {
-          entry: {
-            include: {
-              translations: getDefaultWhereForTranslations(ctx.user),
-            },
-          },
-          user: {
-            select: publicUserSelect(),
-          },
-        },
-      });
-      return userEntry satisfies ExtendedUserEntry | null;
+      const userEntryId = 'entryId' in input.id ? (await currentEntryOf(ctx.user.id, input.id.entryId))?.id : input.id.userEntryId;
+      return userEntryId ? ownEntry(ctx.user, userEntryId) : null;
     }),
 });

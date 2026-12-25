@@ -7,7 +7,11 @@ type Pictures = { posterPath: string; backdropPath: string };
 export const hasPicture = (path: string) =>
   path !== '' && !path.endsWith('/null');
 
-/** The poster of an entry at a fixed width, next to its title. In a grid, use `UserEntryCard`. */
+/** TMDB's originals are up to 850 kB, which the server would fetch only to make them small. It has them smaller. */
+export const pictureOf = (path: string, width: 'w500' | 'w1280' = 'w500') =>
+  path.replace('/t/p/original/', `/t/p/${width}/`);
+
+/** The poster of a title at a fixed width, next to its name. In a grid, use `UserEntryCard`. */
 export const Poster = ({
   entry,
   sizes = '220px',
@@ -25,7 +29,7 @@ export const Poster = ({
   >
     {hasPicture(entry.posterPath) && (
       <Image
-        src={entry.posterPath}
+        src={pictureOf(entry.posterPath)}
         alt=""
         fill
         sizes={sizes}
@@ -46,7 +50,7 @@ export const Backdrop = ({
   if (hasPicture(entry.backdropPath)) {
     return (
       <Image
-        src={entry.backdropPath}
+        src={pictureOf(entry.backdropPath, 'w1280')}
         alt=""
         fill
         sizes={sizes}
@@ -57,7 +61,7 @@ export const Backdrop = ({
   if (!hasPicture(entry.posterPath)) return null;
   return (
     <Image
-      src={entry.posterPath}
+      src={pictureOf(entry.posterPath)}
       alt=""
       fill
       sizes="220px"

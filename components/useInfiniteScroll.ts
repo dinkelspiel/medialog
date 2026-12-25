@@ -1,30 +1,32 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+/** Put the ref on an empty element after a list: `onLoadMore` is called when it is about to come into view. */
 export const useInfiniteScroll = ({
   enabled,
   onLoadMore,
-  threshold = 600,
 }: {
   enabled: boolean;
-  onLoadMore: () => void;
-  threshold?: number;
+  onLoadMore: () => unknown;
 }) => {
+  const end = useRef<HTMLDivElement>(null);
+  const load = useRef(onLoadMore);
   useEffect(() => {
-    const handleScroll = () => {
-      if (
-        enabled &&
-        window.innerHeight + window.scrollY >=
-          document.body.offsetHeight - threshold
-      ) {
-        onLoadMore();
-      }
-    };
+    load.current = onLoadMore;
+  });
 
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
+  useEffect(() => {
+    if (!enabled || !end.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void load.current();
+      },
+      { rootMargin: '0px 0px 600px 0px' }
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [enabled]);
 
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [enabled, onLoadMore, threshold]);
+  return end;
 };

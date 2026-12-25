@@ -73,6 +73,7 @@ const SignUpForm = ({ redirectTo }: { redirectTo: string | null }) => {
         onSubmit={e => {
           e.preventDefault();
           signUp.mutate({
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             username,
             email,
             password,

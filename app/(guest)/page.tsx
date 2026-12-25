@@ -4,16 +4,16 @@ import SectionLabel from '@/components/sectionLabel';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription } from '@/components/ui/card';
 import { UserEntryCardObject } from '@/components/userEntryCard';
-import dashboardDark from '@/public/dashboard-dark.png';
-import dashboardLight from '@/public/dashboard.png';
+import dashboardDark from '@/public/dashboard-dark.webp';
+import dashboardLight from '@/public/dashboard.webp';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import prisma from '@/server/db';
-import { Entry } from '@/prisma/generated/browser';
+import { posterSelect } from '@/server/library/select';
+import { releaseYear } from '@/lib/dates';
 import { ChevronRight, Plus } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ExtendedUserEntry } from '../(app)/dashboard/state';
 import Header from './header';
 
 // Imported, not named by path, so a new picture gets a new address and no browser keeps showing the old one.
@@ -28,54 +28,22 @@ const footerLink =
 const Page = async () => {
   const authUser = await validateSessionToken();
 
-  const getEnglishTitles = async (entryId: number) => {
-    return await prisma.entryTranslation.findMany({
-      where: {
-        entryId: parseInt(entryId.toString()),
-        language: {
-          iso_639_1: 'en',
-        },
-      },
-    });
-  };
-
-  const randomMovie = (
-    (await prisma.$queryRawUnsafe(
-      `SELECT * FROM Entry WHERE category = "Movie" ORDER BY RAND() LIMIT 1;`
-    )) as Entry[]
-  )[0] as Entry | undefined;
-
-  const movieTitles = randomMovie ? await getEnglishTitles(randomMovie.id) : [];
-
-  const randomSeries = (
-    (await prisma.$queryRawUnsafe(
-      `SELECT * FROM Entry WHERE category = "Series" ORDER BY RAND() LIMIT 1;`
-    )) as Entry[]
-  )[0] as Entry | undefined;
-
-  const seriesTitles = randomSeries ? await getEnglishTitles(randomSeries.id) : [];
-
-  const randomBook = (
-    (await prisma.$queryRawUnsafe(
-      `SELECT * FROM Entry WHERE category = "Book" ORDER BY RAND() LIMIT 1;`
-    )) as Entry[]
-  )[0] as Entry | undefined;
-  const bookTitles = randomBook ? await getEnglishTitles(randomBook.id) : [];
-
-  // The same three, in the shape the posters and the rows below take.
-  const picks = [
-    { entry: randomMovie, translations: movieTitles },
-    { entry: randomBook, translations: bookTitles },
-    { entry: randomSeries, translations: seriesTitles },
-  ].flatMap(({ entry, translations }) =>
-    entry
-      ? [{ entry: { ...entry, translations } } as ExtendedUserEntry]
-      : []
-  );
+  // One of each kind, another at every visit, from those with a poster.
+  const picks = (
+    await Promise.all(
+      (['Movie', 'Book', 'Series'] as const).map(async category => {
+        const where = { category, posterPath: { not: '' }, NOT: { posterPath: { endsWith: '/null' } } };
+        const count = await prisma.entry.count({ where });
+        return prisma.entry.findMany({ where, select: posterSelect(null), skip: Math.floor(Math.random() * count), take: 1 });
+      })
+    )
+  )
+    .flat()
+    .map(entry => ({ entry, rating: null }));
 
   return (
     <div className="min-h-dvh bg-surface-0">
-      <Header />
+      <Header signedIn={!!authUser} />
       <main>
         {/* `action`, not `accent`: white small text needs the deeper coral. */}
         <section className="overflow-hidden rounded-b-[36px] bg-action pt-28 text-on-action md:pt-36">
@@ -89,7 +57,7 @@ const Page = async () => {
               </p>
               <div data-mode="light">
                 <Button asChild size="lg" variant="outline">
-                  <Link href={authUser ? '/dashboard' : '/auth/login'}>
+                  <Link href={authUser ? '/dashboard' : '/auth/sign-up'}>
                     {authUser ? 'Go to app' : 'Get started'} <ChevronRight />
                   </Link>
                 </Button>
@@ -105,7 +73,7 @@ const Page = async () => {
                   src={src}
                   alt="The Medialog dashboard: a library of posters for films, series and books"
                   fill
-                  sizes="(max-width: 639px) 800px, (max-width: 1440px) 100vw, 1344px"
+                  sizes="(max-width: 639px) 640px, (max-width: 1440px) 100vw, 1344px"
                   fetchPriority="high"
                   className={`object-cover object-[31%_0] sm:object-left-top ${className}`}
                 />
@@ -170,12 +138,9 @@ const Page = async () => {
                       <div className="truncate text-body font-medium">
                         {getUserTitleFromEntry(userEntry.entry)}
                       </div>
-                      {/* A date that was never set is stored as the first moment of 1970. */}
-                      {userEntry.entry.releaseDate.getTime() !== 0 && (
-                        <div className="font-mono text-caption text-fg-tertiary">
-                          {userEntry.entry.releaseDate.getFullYear()}
-                        </div>
-                      )}
+                      <div className="font-mono text-caption text-fg-tertiary">
+                        {releaseYear(userEntry.entry.releaseDate)}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -195,7 +160,7 @@ const Page = async () => {
               <Logo aria-hidden className="size-9 rounded-control-sm" /> Medialog
             </div>
             <p className="text-small text-fg-tertiary">
-              © 2024. All rights reserved.
+              © 2024–2026. All rights reserved.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 sm:gap-x-16">
