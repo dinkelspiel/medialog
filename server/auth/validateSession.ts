@@ -110,6 +110,7 @@ export const safeUserSelect = () => ({
   email: true,
   ratingStyle: true,
   theme: true,
+  appearance: true,
   showMediaMetaIn: true,
   showMediaMetaInId: true,
 

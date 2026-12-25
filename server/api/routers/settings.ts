@@ -1,6 +1,6 @@
 import { createTRPCRouter } from '@/server/api/trpc';
 import prisma from '@/server/db';
-import { Theme } from '@/prisma/generated/browser';
+import { Appearance, Theme } from '@/prisma/generated/browser';
 import z from 'zod';
 import { protectedProcedure } from '../trpc';
 import { TRPCError } from '@trpc/server';
@@ -62,6 +62,15 @@ export const settingsRouter = createTRPCRouter({
     .mutation(async ({ input, ctx }) => {
       await saveMediaTypeFilters(ctx.user.id, input);
       return input;
+    }),
+  setAppearance: protectedProcedure
+    .input(z.object({ appearance: z.enum(Appearance) }))
+    .mutation(async ({ input, ctx }) => {
+      await prisma.user.update({
+        data: { appearance: input.appearance },
+        where: { id: ctx.user.id },
+      });
+      return { appearance: input.appearance };
     }),
   setTheme: protectedProcedure
     .input(

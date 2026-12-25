@@ -17,6 +17,15 @@ export const RatingStyle = {
 export type RatingStyle = (typeof RatingStyle)[keyof typeof RatingStyle]
 
 
+export const Appearance = {
+  light: 'light',
+  dark: 'dark',
+  system: 'system'
+} as const
+
+export type Appearance = (typeof Appearance)[keyof typeof Appearance]
+
+
 export const Theme = {
   slate: 'slate',
   gray: 'gray',

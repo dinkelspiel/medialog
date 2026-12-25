@@ -9,6 +9,12 @@ export const getTheme = async () => {
   return user ? user.theme : 'neutral';
 };
 
+// Visitors follow their device.
+export const getAppearance = async () => {
+  const user = await validateSessionToken();
+  return user ? user.appearance : 'system';
+};
+
 export const getUserShowMediaIn = async () => {
   const user = await validateSessionToken();
   let language: Language;
@@ -32,6 +38,7 @@ export const getUserShowMediaIn = async () => {
 export const getSettings = async () => {
   return {
     theme: await getTheme(),
+    appearance: await getAppearance(),
     showMediaMetaIn: await getUserShowMediaIn(),
   } satisfies Settings;
 };

@@ -2794,6 +2794,7 @@ export const UserScalarFieldEnum = {
   password: 'password',
   ratingStyle: 'ratingStyle',
   theme: 'theme',
+  appearance: 'appearance',
   showMediaMetaInId: 'showMediaMetaInId',
   dailyStreakStarted: 'dailyStreakStarted',
   dailyStreakUpdated: 'dailyStreakUpdated',
@@ -3514,6 +3515,13 @@ export type EnumRatingStyleFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'Theme'
  */
 export type EnumThemeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Theme'>
+    
+
+
+/**
+ * Reference to a field of type 'Appearance'
+ */
+export type EnumAppearanceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Appearance'>
     
 
 

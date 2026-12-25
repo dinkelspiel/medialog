@@ -49,6 +49,7 @@ export type UserMinAggregateOutputType = {
   password: string | null
   ratingStyle: $Enums.RatingStyle | null
   theme: $Enums.Theme | null
+  appearance: $Enums.Appearance | null
   showMediaMetaInId: number | null
   dailyStreakStarted: Date | null
   dailyStreakUpdated: Date | null
@@ -66,6 +67,7 @@ export type UserMaxAggregateOutputType = {
   password: string | null
   ratingStyle: $Enums.RatingStyle | null
   theme: $Enums.Theme | null
+  appearance: $Enums.Appearance | null
   showMediaMetaInId: number | null
   dailyStreakStarted: Date | null
   dailyStreakUpdated: Date | null
@@ -83,6 +85,7 @@ export type UserCountAggregateOutputType = {
   password: number
   ratingStyle: number
   theme: number
+  appearance: number
   showMediaMetaInId: number
   dailyStreakStarted: number
   dailyStreakUpdated: number
@@ -118,6 +121,7 @@ export type UserMinAggregateInputType = {
   password?: true
   ratingStyle?: true
   theme?: true
+  appearance?: true
   showMediaMetaInId?: true
   dailyStreakStarted?: true
   dailyStreakUpdated?: true
@@ -135,6 +139,7 @@ export type UserMaxAggregateInputType = {
   password?: true
   ratingStyle?: true
   theme?: true
+  appearance?: true
   showMediaMetaInId?: true
   dailyStreakStarted?: true
   dailyStreakUpdated?: true
@@ -152,6 +157,7 @@ export type UserCountAggregateInputType = {
   password?: true
   ratingStyle?: true
   theme?: true
+  appearance?: true
   showMediaMetaInId?: true
   dailyStreakStarted?: true
   dailyStreakUpdated?: true
@@ -256,6 +262,7 @@ export type UserGroupByOutputType = {
   password: string
   ratingStyle: $Enums.RatingStyle
   theme: $Enums.Theme
+  appearance: $Enums.Appearance
   showMediaMetaInId: number | null
   dailyStreakStarted: Date
   dailyStreakUpdated: Date
@@ -296,6 +303,7 @@ export type UserWhereInput = {
   password?: Prisma.StringFilter<"User"> | string
   ratingStyle?: Prisma.EnumRatingStyleFilter<"User"> | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFilter<"User"> | $Enums.Appearance
   showMediaMetaInId?: Prisma.IntNullableFilter<"User"> | number | null
   dailyStreakStarted?: Prisma.DateTimeFilter<"User"> | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -328,6 +336,7 @@ export type UserOrderByWithRelationInput = {
   password?: Prisma.SortOrder
   ratingStyle?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  appearance?: Prisma.SortOrder
   showMediaMetaInId?: Prisma.SortOrderInput | Prisma.SortOrder
   dailyStreakStarted?: Prisma.SortOrder
   dailyStreakUpdated?: Prisma.SortOrder
@@ -364,6 +373,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   password?: Prisma.StringFilter<"User"> | string
   ratingStyle?: Prisma.EnumRatingStyleFilter<"User"> | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFilter<"User"> | $Enums.Appearance
   showMediaMetaInId?: Prisma.IntNullableFilter<"User"> | number | null
   dailyStreakStarted?: Prisma.DateTimeFilter<"User"> | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -396,6 +406,7 @@ export type UserOrderByWithAggregationInput = {
   password?: Prisma.SortOrder
   ratingStyle?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  appearance?: Prisma.SortOrder
   showMediaMetaInId?: Prisma.SortOrderInput | Prisma.SortOrder
   dailyStreakStarted?: Prisma.SortOrder
   dailyStreakUpdated?: Prisma.SortOrder
@@ -421,6 +432,7 @@ export type UserScalarWhereWithAggregatesInput = {
   password?: Prisma.StringWithAggregatesFilter<"User"> | string
   ratingStyle?: Prisma.EnumRatingStyleWithAggregatesFilter<"User"> | $Enums.RatingStyle
   theme?: Prisma.EnumThemeWithAggregatesFilter<"User"> | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceWithAggregatesFilter<"User"> | $Enums.Appearance
   showMediaMetaInId?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
   dailyStreakStarted?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   dailyStreakUpdated?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -437,6 +449,7 @@ export type UserCreateInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -467,6 +480,7 @@ export type UserUncheckedCreateInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -496,6 +510,7 @@ export type UserUpdateInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -526,6 +541,7 @@ export type UserUncheckedUpdateInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -556,6 +572,7 @@ export type UserCreateManyInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -572,6 +589,7 @@ export type UserUpdateManyMutationInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -587,6 +605,7 @@ export type UserUncheckedUpdateManyInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -625,6 +644,7 @@ export type UserCountOrderByAggregateInput = {
   password?: Prisma.SortOrder
   ratingStyle?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  appearance?: Prisma.SortOrder
   showMediaMetaInId?: Prisma.SortOrder
   dailyStreakStarted?: Prisma.SortOrder
   dailyStreakUpdated?: Prisma.SortOrder
@@ -650,6 +670,7 @@ export type UserMaxOrderByAggregateInput = {
   password?: Prisma.SortOrder
   ratingStyle?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  appearance?: Prisma.SortOrder
   showMediaMetaInId?: Prisma.SortOrder
   dailyStreakStarted?: Prisma.SortOrder
   dailyStreakUpdated?: Prisma.SortOrder
@@ -667,6 +688,7 @@ export type UserMinOrderByAggregateInput = {
   password?: Prisma.SortOrder
   ratingStyle?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  appearance?: Prisma.SortOrder
   showMediaMetaInId?: Prisma.SortOrder
   dailyStreakStarted?: Prisma.SortOrder
   dailyStreakUpdated?: Prisma.SortOrder
@@ -720,6 +742,10 @@ export type EnumRatingStyleFieldUpdateOperationsInput = {
 
 export type EnumThemeFieldUpdateOperationsInput = {
   set?: $Enums.Theme
+}
+
+export type EnumAppearanceFieldUpdateOperationsInput = {
+  set?: $Enums.Appearance
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -996,6 +1022,7 @@ export type UserCreateWithoutInviteesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1025,6 +1052,7 @@ export type UserUncheckedCreateWithoutInviteesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1058,6 +1086,7 @@ export type UserCreateWithoutInvitedByInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1087,6 +1116,7 @@ export type UserUncheckedCreateWithoutInvitedByInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1136,6 +1166,7 @@ export type UserUpdateWithoutInviteesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1165,6 +1196,7 @@ export type UserUncheckedUpdateWithoutInviteesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1213,6 +1245,7 @@ export type UserScalarWhereInput = {
   password?: Prisma.StringFilter<"User"> | string
   ratingStyle?: Prisma.EnumRatingStyleFilter<"User"> | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFilter<"User"> | $Enums.Appearance
   showMediaMetaInId?: Prisma.IntNullableFilter<"User"> | number | null
   dailyStreakStarted?: Prisma.DateTimeFilter<"User"> | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -1229,6 +1262,7 @@ export type UserCreateWithoutSettingsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1258,6 +1292,7 @@ export type UserUncheckedCreateWithoutSettingsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1302,6 +1337,7 @@ export type UserUpdateWithoutSettingsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1331,6 +1367,7 @@ export type UserUncheckedUpdateWithoutSettingsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1359,6 +1396,7 @@ export type UserCreateWithoutActivityInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1388,6 +1426,7 @@ export type UserUncheckedCreateWithoutActivityInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1432,6 +1471,7 @@ export type UserUpdateWithoutActivityInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1461,6 +1501,7 @@ export type UserUncheckedUpdateWithoutActivityInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1489,6 +1530,7 @@ export type UserCreateWithoutFollowingInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1518,6 +1560,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1551,6 +1594,7 @@ export type UserCreateWithoutFollowersInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1580,6 +1624,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1624,6 +1669,7 @@ export type UserUpdateWithoutFollowingInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1653,6 +1699,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1692,6 +1739,7 @@ export type UserUpdateWithoutFollowersInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1721,6 +1769,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1749,6 +1798,7 @@ export type UserCreateWithoutUserEntriesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1778,6 +1828,7 @@ export type UserUncheckedCreateWithoutUserEntriesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1822,6 +1873,7 @@ export type UserUpdateWithoutUserEntriesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1851,6 +1903,7 @@ export type UserUncheckedUpdateWithoutUserEntriesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1879,6 +1932,7 @@ export type UserCreateWithoutListsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -1908,6 +1962,7 @@ export type UserUncheckedCreateWithoutListsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -1952,6 +2007,7 @@ export type UserUpdateWithoutListsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1981,6 +2037,7 @@ export type UserUncheckedUpdateWithoutListsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2009,6 +2066,7 @@ export type UserCreateWithoutVotesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2038,6 +2096,7 @@ export type UserUncheckedCreateWithoutVotesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2082,6 +2141,7 @@ export type UserUpdateWithoutVotesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2111,6 +2171,7 @@ export type UserUncheckedUpdateWithoutVotesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2139,6 +2200,7 @@ export type UserCreateWithoutSessionsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2168,6 +2230,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2212,6 +2275,7 @@ export type UserUpdateWithoutSessionsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2241,6 +2305,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2269,6 +2334,7 @@ export type UserCreateWithoutShowMediaMetaInInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2298,6 +2364,7 @@ export type UserUncheckedCreateWithoutShowMediaMetaInInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2352,6 +2419,7 @@ export type UserCreateWithoutForgotPasswordsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2381,6 +2449,7 @@ export type UserUncheckedCreateWithoutForgotPasswordsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2425,6 +2494,7 @@ export type UserUpdateWithoutForgotPasswordsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2454,6 +2524,7 @@ export type UserUncheckedUpdateWithoutForgotPasswordsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2482,6 +2553,7 @@ export type UserCreateWithoutOauthCodesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2511,6 +2583,7 @@ export type UserUncheckedCreateWithoutOauthCodesInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2555,6 +2628,7 @@ export type UserUpdateWithoutOauthCodesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2584,6 +2658,7 @@ export type UserUncheckedUpdateWithoutOauthCodesInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2612,6 +2687,7 @@ export type UserCreateWithoutOauthTokensInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2641,6 +2717,7 @@ export type UserUncheckedCreateWithoutOauthTokensInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2685,6 +2762,7 @@ export type UserUpdateWithoutOauthTokensInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2714,6 +2792,7 @@ export type UserUncheckedUpdateWithoutOauthTokensInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2742,6 +2821,7 @@ export type UserCreateWithoutOauthEmbedTicketsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2771,6 +2851,7 @@ export type UserUncheckedCreateWithoutOauthEmbedTicketsInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2815,6 +2896,7 @@ export type UserUpdateWithoutOauthEmbedTicketsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2844,6 +2926,7 @@ export type UserUncheckedUpdateWithoutOauthEmbedTicketsInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2873,6 +2956,7 @@ export type UserCreateManyInvitedByInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   showMediaMetaInId?: number | null
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
@@ -2888,6 +2972,7 @@ export type UserUpdateWithoutInvitedByInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2917,6 +3002,7 @@ export type UserUncheckedUpdateWithoutInvitedByInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2946,6 +3032,7 @@ export type UserUncheckedUpdateManyWithoutInvitedByInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   showMediaMetaInId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2962,6 +3049,7 @@ export type UserCreateManyShowMediaMetaInInput = {
   password: string
   ratingStyle?: $Enums.RatingStyle
   theme?: $Enums.Theme
+  appearance?: $Enums.Appearance
   dailyStreakStarted?: Date | string
   dailyStreakUpdated?: Date | string
   dailyStreakLength?: number
@@ -2977,6 +3065,7 @@ export type UserUpdateWithoutShowMediaMetaInInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -3006,6 +3095,7 @@ export type UserUncheckedUpdateWithoutShowMediaMetaInInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -3035,6 +3125,7 @@ export type UserUncheckedUpdateManyWithoutShowMediaMetaInInput = {
   password?: Prisma.StringFieldUpdateOperationsInput | string
   ratingStyle?: Prisma.EnumRatingStyleFieldUpdateOperationsInput | $Enums.RatingStyle
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  appearance?: Prisma.EnumAppearanceFieldUpdateOperationsInput | $Enums.Appearance
   dailyStreakStarted?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakUpdated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dailyStreakLength?: Prisma.IntFieldUpdateOperationsInput | number
@@ -3190,6 +3281,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   password?: boolean
   ratingStyle?: boolean
   theme?: boolean
+  appearance?: boolean
   showMediaMetaInId?: boolean
   dailyStreakStarted?: boolean
   dailyStreakUpdated?: boolean
@@ -3225,6 +3317,7 @@ export type UserSelectScalar = {
   password?: boolean
   ratingStyle?: boolean
   theme?: boolean
+  appearance?: boolean
   showMediaMetaInId?: boolean
   dailyStreakStarted?: boolean
   dailyStreakUpdated?: boolean
@@ -3235,7 +3328,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "email" | "password" | "ratingStyle" | "theme" | "showMediaMetaInId" | "dailyStreakStarted" | "dailyStreakUpdated" | "dailyStreakLength" | "dailyStreakLongest" | "invitedById" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "email" | "password" | "ratingStyle" | "theme" | "appearance" | "showMediaMetaInId" | "dailyStreakStarted" | "dailyStreakUpdated" | "dailyStreakLength" | "dailyStreakLongest" | "invitedById" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   showMediaMetaIn?: boolean | Prisma.User$showMediaMetaInArgs<ExtArgs>
@@ -3281,6 +3374,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     password: string
     ratingStyle: $Enums.RatingStyle
     theme: $Enums.Theme
+    appearance: $Enums.Appearance
     showMediaMetaInId: number | null
     dailyStreakStarted: Date
     dailyStreakUpdated: Date
@@ -3679,6 +3773,7 @@ export interface UserFieldRefs {
   readonly password: Prisma.FieldRef<"User", 'String'>
   readonly ratingStyle: Prisma.FieldRef<"User", 'RatingStyle'>
   readonly theme: Prisma.FieldRef<"User", 'Theme'>
+  readonly appearance: Prisma.FieldRef<"User", 'Appearance'>
   readonly showMediaMetaInId: Prisma.FieldRef<"User", 'Int'>
   readonly dailyStreakStarted: Prisma.FieldRef<"User", 'DateTime'>
   readonly dailyStreakUpdated: Prisma.FieldRef<"User", 'DateTime'>

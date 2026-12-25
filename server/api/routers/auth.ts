@@ -112,6 +112,7 @@ export const authRouter = createTRPCRouter({
           username: input.username,
           email: input.email,
           password: bcrypt.hashSync(input.password, 10),
+          appearance: 'system',
         },
       });
 

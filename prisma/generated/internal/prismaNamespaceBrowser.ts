@@ -111,6 +111,7 @@ export const UserScalarFieldEnum = {
   password: 'password',
   ratingStyle: 'ratingStyle',
   theme: 'theme',
+  appearance: 'appearance',
   showMediaMetaInId: 'showMediaMetaInId',
   dailyStreakStarted: 'dailyStreakStarted',
   dailyStreakUpdated: 'dailyStreakUpdated',

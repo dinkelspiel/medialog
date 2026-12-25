@@ -54,6 +54,13 @@ export type EnumThemeFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumThemeFilter<$PrismaModel> | $Enums.Theme
 }
 
+export type EnumAppearanceFilter<$PrismaModel = never> = {
+  equals?: $Enums.Appearance | Prisma.EnumAppearanceFieldRefInput<$PrismaModel>
+  in?: $Enums.Appearance[]
+  notIn?: $Enums.Appearance[]
+  not?: Prisma.NestedEnumAppearanceFilter<$PrismaModel> | $Enums.Appearance
+}
+
 export type IntNullableFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
   in?: number[] | null
@@ -133,6 +140,16 @@ export type EnumThemeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumThemeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumThemeFilter<$PrismaModel>
+}
+
+export type EnumAppearanceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Appearance | Prisma.EnumAppearanceFieldRefInput<$PrismaModel>
+  in?: $Enums.Appearance[]
+  notIn?: $Enums.Appearance[]
+  not?: Prisma.NestedEnumAppearanceWithAggregatesFilter<$PrismaModel> | $Enums.Appearance
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAppearanceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAppearanceFilter<$PrismaModel>
 }
 
 export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -378,6 +395,13 @@ export type NestedEnumThemeFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumThemeFilter<$PrismaModel> | $Enums.Theme
 }
 
+export type NestedEnumAppearanceFilter<$PrismaModel = never> = {
+  equals?: $Enums.Appearance | Prisma.EnumAppearanceFieldRefInput<$PrismaModel>
+  in?: $Enums.Appearance[]
+  notIn?: $Enums.Appearance[]
+  not?: Prisma.NestedEnumAppearanceFilter<$PrismaModel> | $Enums.Appearance
+}
+
 export type NestedIntNullableFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
   in?: number[] | null
@@ -463,6 +487,16 @@ export type NestedEnumThemeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumThemeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumThemeFilter<$PrismaModel>
+}
+
+export type NestedEnumAppearanceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Appearance | Prisma.EnumAppearanceFieldRefInput<$PrismaModel>
+  in?: $Enums.Appearance[]
+  notIn?: $Enums.Appearance[]
+  not?: Prisma.NestedEnumAppearanceWithAggregatesFilter<$PrismaModel> | $Enums.Appearance
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAppearanceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAppearanceFilter<$PrismaModel>
 }
 
 export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {

@@ -13,6 +13,13 @@ enum RatingStyle {
   range
 }
 
+// Light or dark. Existing accounts stay on light; new ones start with system (see auth.signUp).
+enum Appearance {
+  light
+  dark
+  system
+}
+
 enum Theme {
   slate
   gray
@@ -46,6 +53,7 @@ model User {
   sessions          Session[]
   ratingStyle       RatingStyle @default(stars)
   theme             Theme       @default(neutral)
+  appearance        Appearance  @default(light)
   showMediaMetaInId Int?        @db.UnsignedInt
   showMediaMetaIn   Language?   @relation("showMediaMetaInIn", fields: [showMediaMetaInId], references: [id])
 

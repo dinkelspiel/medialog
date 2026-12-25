@@ -1,10 +1,11 @@
 'use client';
 
-import { Language, Theme } from '@/prisma/generated/browser';
+import { Appearance, Language, Theme } from '@/prisma/generated/browser';
 import { createContext, useContext } from 'react';
 
 export type Settings = {
   theme: Theme;
+  appearance: Appearance;
   showMediaMetaIn: Language;
 };
 const SettingsContext = createContext<Settings | null>(null);
