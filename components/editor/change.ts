@@ -27,9 +27,9 @@ export const useEntryChange = (onUpdated?: (entry: OwnEntry) => void) => {
   const restore = api.userEntry.restore.useMutation({
     onSuccess: ({ userEntry }) => {
       show(userEntry);
-      toast.success('Taken back', { id: 'entry-saved' });
+      toast.success('Taken back', { id: 'entry-saved', action: undefined });
     },
-    onError: error => toast.error(error.message),
+    onError: error => toast.error(error.message, { id: 'entry-saved', action: undefined }),
   });
   const update = api.userEntry.update.useMutation({
     onMutate: async ({ userEntryId, ...changes }) => {
@@ -52,9 +52,17 @@ export const useEntryChange = (onUpdated?: (entry: OwnEntry) => void) => {
       const finished = userEntry.status === 'completed' && before.status !== 'completed';
       toast.success(finished ? 'Completed' : 'Saved', {
         id: 'entry-saved',
-        ...(moved && {
-          action: { label: 'Undo', onClick: () => restore.mutate({ userEntryId: userEntry.id, before }) },
-        }),
+        // Said also when there is none: a message that takes the place of another keeps the button of that one.
+        action: moved
+          ? {
+              label: 'Undo',
+              onClick: event => {
+                // It would close, and take the answer that comes in its place with it.
+                event.preventDefault();
+                restore.mutate({ userEntryId: userEntry.id, before });
+              },
+            }
+          : undefined,
       });
     },
   });

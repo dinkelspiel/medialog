@@ -15,6 +15,7 @@ import { progressText, progressUnit } from '@/lib/library';
 import type { Category } from '@/prisma/generated/enums';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
 import { api, RouterOutputs } from '@/trpc/react';
+import { notifyManager } from '@tanstack/react-query';
 import { Check, Play, Plus } from 'lucide-react';
 import { ReactNode, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -140,7 +141,11 @@ const InProgress = ({ item, categories, onFinished }: { item: Continued['inProgr
       // The message says why; the number goes back to what is saved.
     } finally {
       sending.current = false;
-      setWanted(null);
+      // After the list has told what is in it now. Before that, the old number would be back for a moment, and a tap then
+      // would be the same episode again.
+      notifyManager.schedule(() => {
+        if (!sending.current) setWanted(null);
+      });
     }
   };
   const finish = () =>
