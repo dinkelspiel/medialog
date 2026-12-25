@@ -249,6 +249,45 @@ A reviewer read the diff and tried it. Everything it found is fixed; each has a 
 
 Found while looking at the pictures: the date picker was black on dark in dark mode, on the live site too. Fixed.
 
+## Speed, before and after
+
+`tools/checks/timing.mjs` against production builds of the live version (7e6a209d) and of this branch, one after the other
+on one machine and one database: the median of ten runs after three to warm up, and of three such rounds. *Content visible*
+is what somebody waits for: from opening the address until the posters or rows are on the screen, in Chrome. On the live site
+the old pages also waited for a second trip to the server.
+
+| | Baseline | New | | Reason |
+|---|---|---|---|---|
+| server: /, 58 → 53 kB | 25 ms | 19 ms | -24% |  |
+| server: dashboard, 36 → 279 kB | 16 ms | 47 ms | +194% | was an empty shell; now it brings its posters, which took a second request of 40 to 50 ms before |
+| server: discover, 36 → 318 kB | 15 ms | 42 ms | +179% | the same: its posters and what friends loved come with it |
+| server: community, 36 → 189 kB | 15 ms | 40 ms | +174% | the same: the feed comes with it |
+| server: profile, 376 → 277 kB | 146 ms | 71 ms | -52% |  |
+| server: library, 34 → 254 kB | 18 ms | 39 ms | +114% | the same: the posters come with it |
+| server: list, 94 → 86 kB | 32 ms | 26 ms | -20% |  |
+| server: profile, signed out, 361 → 232 kB | 130 ms | 58 ms | -55% |  |
+| query: library, 210 → 26 kB | 35 ms | 24 ms | -32% |  |
+| query: library, search, 184 → 25 kB | 50 ms | 45 ms | -10% |  |
+| query: discover A–Z, 77 → 18 kB | 21 ms | 23 ms | +11% | 2 ms: averages leave out what the reader may not see, and older viewings |
+| query: discover by rating, 120 → 20 kB | 28 ms | 26 ms | -5% |  |
+| query: search, 13 → 3 kB | 14 ms | 12 ms | -21% |  |
+| query: entry, 7 → 8 kB | 14 ms | 11 ms | -20% |  |
+| query: feed, 63 → 30 kB | 20 ms | 23 ms | +13% | 3 ms: ratings, notes, likes and comments of each row, and who may see it |
+| query: trending, 0 → 0 kB | 6 ms | 9 ms | +40% | 3 ms: the same, over an empty month in this copy |
+| query: activity, 14 → 12 kB | 13 ms | 14 ms | +11% | 1 ms: the same as the feed |
+| browser: dashboard, content visible | 242 ms | 141 ms | -42% |  |
+| weight: dashboard, first visit | 1641 kB | 1532 kB | -7% |  |
+| browser: discover, content visible | 195 ms | 144 ms | -26% |  |
+| weight: discover, first visit | 1536 kB | 1563 kB | +2% |  |
+| browser: community, content visible | 148 ms | 122 ms | -18% |  |
+| weight: community, first visit | 504 kB | 549 kB | +9% |  |
+| browser: profile, content visible | 208 ms | 156 ms | -25% |  |
+| weight: profile, first visit | 700 kB | 660 kB | -6% |  |
+| browser: library, content visible | 246 ms | 139 ms | -43% |  |
+| weight: library, first visit | 1675 kB | 1555 kB | -7% |  |
+| browser: list, content visible | 111 ms | 106 ms | -5% |  |
+| weight: list, first visit | 625 kB | 595 kB | -5% |  |
+
 ## Later
 
 - A9 and A16, with the reasons above. IMDb and StoryGraph files.
