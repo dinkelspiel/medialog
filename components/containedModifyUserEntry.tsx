@@ -1,9 +1,9 @@
-import React, { ReactNode, useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
-import { Button } from './ui/button';
+import { ReactNode, useEffect, useState } from 'react';
+import EditorWindow, { EditorSkeleton } from './editorWindow';
+import Error from './error';
+import { DialogTitle } from './ui/dialog';
 import ModifyUserEntry from './modifyUserEntry';
 import { api, RouterOutputs } from '@/trpc/react';
-import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const ContainedModifyUserEntry = ({
@@ -56,33 +56,36 @@ const ContainedModifyUserEntry = ({
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="h-full w-full max-w-[800px] min-[600px]:h-250 min-[800px]:w-200">
-        {(userEntryQuery.isPending ||
-          userLists.isPending ||
-          userListsWithEntry.isPending) && <Loader2 className="animate-spin" />}
-
-        {userEntry && userLists.data && userListsWithEntry.data && (
-          <ModifyUserEntry
-            userEntry={userEntry}
-            setOpen={setOpen}
-            setUserEntry={userEntry => setUserEntry(userEntry)}
-            removeUserEntry={async () => {
-              utils.entries.getEntryPage.invalidate();
-              utils.entries.search.invalidate();
-              utils.dashboard.invalidate();
-              router.refresh();
-            }}
-            userLists={userLists.data}
-            userListsWithEntry={userListsWithEntry.data}
-            refetchUserLists={async () => {
-              utils.userList.getListsByUser.invalidate();
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <EditorWindow open={open} setOpen={setOpen} trigger={children}>
+      {userEntryQuery.isError ? (
+        <div className="p-4 pt-14 sm:p-5 sm:pt-14">
+          <DialogTitle className="sr-only">Entry</DialogTitle>
+          <Error title="This entry couldn’t be loaded">
+            {userEntryQuery.error.message}
+          </Error>
+        </div>
+      ) : userEntry && userLists.data && userListsWithEntry.data ? (
+        <ModifyUserEntry
+          userEntry={userEntry}
+          setOpen={setOpen}
+          setUserEntry={userEntry => setUserEntry(userEntry)}
+          removeUserEntry={async () => {
+            utils.entries.getEntryPage.invalidate();
+            utils.entries.search.invalidate();
+            utils.dashboard.invalidate();
+            router.refresh();
+          }}
+          userLists={userLists.data}
+          userListsWithEntry={userListsWithEntry.data}
+          refetchUserLists={async () => {
+            utils.userList.getListsByUser.invalidate();
+            utils.userList.getListsWithEntryByUser.invalidate();
+          }}
+        />
+      ) : (
+        <EditorSkeleton />
+      )}
+    </EditorWindow>
   );
 };
 

@@ -1,8 +1,8 @@
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import BaseLayout from './base';
 
-const EmptyLayout = ({ children }: { children: ReactNode }) => {
-  return <BaseLayout>{children}</BaseLayout>;
-};
+const EmptyLayout = ({ children }: { children: ReactNode }) => (
+  <BaseLayout>{children}</BaseLayout>
+);
 
 export default EmptyLayout;

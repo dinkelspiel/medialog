@@ -1,16 +1,17 @@
 'use client';
 
 import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
+import EditorWindow from '@/components/editorWindow';
 import ModifyUserEntry from '@/components/modifyUserEntry';
+import { getStatusLabel, statuses } from '@/components/status';
+import SubmitButton from '@/components/submitButton';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { capitalizeFirst } from '@/lib/capitalizeFirst';
 import { AppRouter } from '@/server/api/root';
 import { api } from '@/trpc/react';
 import { UserEntry } from '@/prisma/generated/browser';
 import { inferRouterOutputs } from '@trpc/server';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 const EditUserEntry = ({
@@ -50,56 +51,54 @@ const EditUserEntry = ({
 
   if (!userEntry && showAddAction) {
     return (
-      <Button
-        size="sm"
-        className="w-full"
-        variant={'outline'}
+      <SubmitButton
+        className="flex-1"
+        isPending={addUserEntry.isPending}
         onClick={() => {
           addUserEntry.mutate({ entryId: entryPage.entry.id });
         }}
       >
-        Add to Watchlist
-      </Button>
+        Add to watchlist
+      </SubmitButton>
     );
   } else if (!userEntry) {
     return;
   }
 
+  const { icon: Icon, color } = statuses[userEntry.status];
+  const refresh = async () => {
+    if (host === 'server') {
+      router.refresh();
+      return;
+    }
+    utils.entries.getEntryPage.invalidate();
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" className="w-full" variant={'outline'}>
-          {capitalizeFirst(userEntry.status)}
+    <EditorWindow
+      open={open}
+      setOpen={setOpen}
+      trigger={
+        <Button className="flex-1" variant="outline">
+          <Icon className={`${color}!`} />
+          {getStatusLabel(userEntry.status, entryPage.entry.category)}
         </Button>
-      </DialogTrigger>
-      <DialogContent className="h-full w-full max-w-200 min-[600px]:h-250 min-[800px]:w-200">
-        <ModifyUserEntry
-          userEntry={{
-            ...userEntry,
-            entry: entryPage.entry,
-            user: authUser,
-          }}
-          setOpen={setOpen}
-          setUserEntry={setUserEntry}
-          removeUserEntry={async () => {
-            if (host === 'server') {
-              router.refresh();
-              return;
-            }
-            utils.entries.getEntryPage.invalidate();
-          }}
-          userLists={entryPage.userListsByUser}
-          userListsWithEntry={entryPage.userListsWithEntryByUser}
-          refetchUserLists={async () => {
-            if (host === 'server') {
-              router.refresh();
-              return;
-            }
-            utils.entries.getEntryPage.invalidate();
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      <ModifyUserEntry
+        userEntry={{
+          ...userEntry,
+          entry: entryPage.entry,
+          user: authUser,
+        }}
+        setOpen={setOpen}
+        setUserEntry={setUserEntry}
+        removeUserEntry={refresh}
+        userLists={entryPage.userListsByUser}
+        userListsWithEntry={entryPage.userListsWithEntryByUser}
+        refetchUserLists={refresh}
+      />
+    </EditorWindow>
   );
 };
 

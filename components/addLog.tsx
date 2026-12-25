@@ -76,7 +76,7 @@ const AddLog = ({
         if (isDesktop) {
           return (
             <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild className="hidden lg:block">
+              <DialogTrigger asChild>
                 {children}
               </DialogTrigger>
               <DialogContent className="top-12.5 max-h-[calc(100dvh-100px)] max-w-175 translate-y-0">
@@ -104,7 +104,7 @@ const AddLog = ({
         } else {
           return (
             <Drawer open={open} onOpenChange={setOpen}>
-              <DrawerTrigger asChild className="block lg:hidden">
+              <DrawerTrigger asChild>
                 {children}
               </DrawerTrigger>
               <DrawerContent className="top-12.5 mt-0 gap-4 p-4">
@@ -136,7 +136,6 @@ const AddLog = ({
         <ExternalUserEntry
           openOverride={[userEntryOpen, setUserEntryOpen]}
           userEntry={activeUserEntry}
-          setUserEntry={setActiveUserEntry}
         />
       )}
     </>

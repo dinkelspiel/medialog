@@ -2,13 +2,10 @@
 @import './themes.css';
 
 /* ── Scales ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-   Tailwind's own colours, text sizes, radii and shadows are removed, so only the ones DESIGN.md describes exist. Sizes,
+   Tailwind's own text sizes, radii and shadows are removed, as themes.css removes its colours, so only the ones DESIGN.md
+   describes exist. Sizes,
    radii, shadows and easing are adapted from skiff-ui (MIT, see THIRD_PARTY_NOTICES.md). */
 @theme {
-  --color-*: initial;
-  --color-transparent: transparent;
-  --color-current: currentColor;
-
   --text-*: initial;
   --text-display: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
   --text-display--line-height: 1;
@@ -248,4 +245,12 @@
       translate: -50% -50%;
     }
   }
+}
+
+/* An overlay above a background colour, for a control that has one of its own. */
+@utility layer-overlay {
+  background-image: linear-gradient(var(--overlay), var(--overlay));
+}
+@utility layer-overlay-strong {
+  background-image: linear-gradient(var(--overlay-strong), var(--overlay-strong));
 }

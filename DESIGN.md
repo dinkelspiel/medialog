@@ -31,7 +31,8 @@ Components never name a colour, only a role. Tailwind's own palette is removed, 
 | `surface-0` | `#f5f5f5` | `#141414` | Sidebar, sign-in and landing pages |
 | `surface-1` | `#fafafa` | `#1a1a1a` | Content |
 | `surface-2` | `#ffffff` | `#1f1f1f` | Cards, panels, settings and the entry window |
-| `surface-3` | `#ffffff` | `#242424` | Raised things: the main sidebar row, secondary buttons, the tab slider, dialogs, menus |
+| `surface-3` | `#ffffff` | `#242424` | Raised things: the main sidebar row, secondary buttons, dialogs, menus |
+| `surface-raised` | `#ffffff` | `#383838` | What stands out on `surface-3` or a track: the tab slider, the selected status |
 | `fg` | `#0a0a0a` | `#f5f5f5` | Titles, body, values |
 | `fg-secondary` | `#545454` | `#b6b6b6` | Labels, descriptions, unselected rows, icons at rest |
 | `fg-tertiary` | `#696969` | `#999999` | Details: years, dates, counts, placeholders, section labels |
@@ -128,7 +129,7 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 | **Input, Textarea, Select trigger** | `overlay` fill, no border, radius 10, placeholder tertiary | `overlay-strong` | focus: `overlay-strong` and the ring | `aria-invalid`: `danger-tint`, message below in `danger` |
 | **Checkbox, Radio** | 16px, `line-control` | `overlay` | `action` with a white mark | |
 | **Toggle** (chip) | 33px pill, `line`, secondary | `overlay` | `overlay-strong`, `fg`, coral icon | `aria-pressed` |
-| **Tabs** | track `overlay`, radius 10, inset 3, labels secondary | label `fg` | `surface-3` slider with `shadow-1` | Arrow keys move |
+| **Tabs** | track `overlay`, radius 10, inset 3, labels secondary | label `fg` | `surface-raised` slider with `shadow-1` | Arrow keys move |
 | **Slider** | 6px track `overlay-heavy`, coral range, 18px white thumb with an outline | halo | | Arrow, Page, Home and End |
 | **Progress** | 4px, `accent-track` and `accent` | | | |
 | **Dropdown, Select list** | dark, `surface-3`, `line`, radius 12, inset 4, `shadow-2`; rows 32, radius 6 | `overlay-strong` | check mark at the right | 44px rows on touch |

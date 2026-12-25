@@ -48,6 +48,8 @@ export const neutralRoles = (theme: string, mode: Mode): Roles => {
     'surface-1': toHex(surfaces[1]!),
     'surface-2': toHex(surfaces[2]!),
     'surface-3': toHex(surfaces[3]!),
+    // What stands out on surface-3 itself, or on a track: the tab slider, the selected status.
+    'surface-raised': toHex(mode === 'light' ? WHITE : oklchToRgb(0.34, chroma, hue)),
     fg: toHex(mode === 'light' ? ink : oklchToRgb(0.97, chroma * 0.4, hue)),
     'fg-secondary': text(5.8, [...surfaces, ...hovered, ...selected]),
     'fg-tertiary': text(4.55, [...surfaces, ...hovered]),

@@ -1,5 +1,4 @@
-import { SidebarButtons } from '@/app/(app)/_components/sidebar';
-import { Header, HeaderDescription } from '@/components/header';
+import { Header } from '@/components/header';
 import UserEntryCard from '@/components/userEntryCard';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
@@ -129,14 +128,13 @@ const Page = async ({ params: _params }: Props) => {
             {!(authUser && authUser?.id === targetUser.id) && list.name}
           </div>
         }
-        sidebarContent={<SidebarButtons />}
       >
-        <HeaderDescription>
+        <div>
           A list by{' '}
           <Link href={`/@${targetUser.username}`} className="text-sky-500">
             @{targetUser.username}
           </Link>
-        </HeaderDescription>
+        </div>
       </Header>
       <PopulateState list={list} />
       <div className="mx-auto flex w-full flex-col-reverse gap-16 pb-8 pt-4 md:w-fit min-[1330px]:grid min-[1330px]:grid-cols-[1fr_250px]">

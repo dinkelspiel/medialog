@@ -1,27 +1,31 @@
-"use client";
+'use client';
 import { Button } from '@/components/ui/button';
 import { Entry } from '@/prisma/generated/browser';
 import { api } from '@/trpc/react';
-import { Loader2, RotateCw } from 'lucide-react';
-import React from 'react'
+import { RotateCw } from 'lucide-react';
+import { toast } from 'sonner';
 
-const CheckForUpdates = ({entry}: {entry: Entry}) => {
-    const collection = api.entry.getCollection.useQuery({
-        entryId: entry.id
-    })
-    const reimport = api.import.series.useMutation()
+const CheckForUpdates = ({ entry }: { entry: Entry }) => {
+  const collection = api.entry.getCollection.useQuery({ entryId: entry.id });
+  const reimport = api.import.series.useMutation({
+    onSuccess: () => toast.success('The series is up to date'),
+    onError: error => toast.error(error.message),
+  });
+  const tmdbId = parseInt(collection.data?.foreignId ?? '');
+  const isPending = collection.isPending || reimport.isPending;
 
   return (
-    <Button size={"sm"} variant={"ghost"} disabled={collection.isPending || reimport.isPending} onClick={() => {
-        console.log(collection.data, collection.isPending)
-        if(!collection.data?.foreignId) { console.log("No collection foreign id "); return;}
-        if(isNaN(parseInt(collection.data?.foreignId))) {console.log("foreign id is not a number");  return;}
+    <Button
+      size="sm"
+      variant="ghost"
+      className="-ml-3 w-fit"
+      disabled={isPending || isNaN(tmdbId)}
+      onClick={() => reimport.mutate({ tmdbId })}
+    >
+      <RotateCw className={isPending ? 'animate-spin' : undefined} />
+      Check for updates
+    </Button>
+  );
+};
 
-        reimport.mutate({
-            tmdbId: parseInt(collection.data?.foreignId)
-        })
-    }}>{(collection.isPending || reimport.isPending) ? <Loader2 className='size-4 stroke-base-600 animate-spin' /> : <RotateCw className='size-4 stroke-base-600' />} Check For Updates</Button>
-  )
-}
-
-export default CheckForUpdates
+export default CheckForUpdates;

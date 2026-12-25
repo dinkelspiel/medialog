@@ -13,7 +13,6 @@ import { Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounceValue } from 'usehooks-ts';
-import { SidebarButtons } from '../../../_components/sidebar';
 import { FilterView } from '../../../dashboard/_components/FilterView';
 import { useDashboardStore } from '../../../dashboard/state';
 
@@ -124,7 +123,7 @@ const Watchlist = ({ username }: { username: string }) => {
 
   return (
     <HeaderLayout className="gap-0">
-      <Header titleComponent={`${username}'s media`} sidebarContent={<SidebarButtons />}>
+      <Header titleComponent={`${username}'s media`}>
         <FilterView className="hidden lg:flex" />
       </Header>
       <div

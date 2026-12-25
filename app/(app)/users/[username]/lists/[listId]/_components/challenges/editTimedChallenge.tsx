@@ -56,7 +56,7 @@ const EditTimedChallenge = ({
       title={`Edit ${challenge.name}`}
       submit={'Save'}
       trigger={
-        <Button variant={'ghost'} size={'xs'}>
+        <Button variant={'ghost'} size={'sm'}>
           <Pen className="stroke-base-600" />
         </Button>
       }

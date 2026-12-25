@@ -19,17 +19,17 @@ const UserDisplay = ({ user }: { user: User }) => {
     <DropdownMenu>
       <DropdownMenuTrigger>
         <div className="flex gap-x-3">
-          <Logo className="size-[41px]" />
+          <Logo className="size-10" />
           <div className="flex flex-col items-start justify-center pb-px">
-            <div className="text-xs font-normal">Medialog</div>
-            <div className="text-base font-semibold">@{user.username}</div>
+            <div className="text-small text-fg-secondary">Medialog</div>
+            <div className="text-body font-semibold">@{user.username}</div>
           </div>
         </div>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="mx-3 w-[232px]">
+      <DropdownMenuContent className="w-56">
         <Link href={`/@${user.username}`}>
           <DropdownMenuItem>
-            <UserIcon className="me-2 size-3" />
+            <UserIcon className="size-4" />
             Go to profile
           </DropdownMenuItem>
         </Link>
@@ -37,7 +37,7 @@ const UserDisplay = ({ user }: { user: User }) => {
         <form action={logout} className="w-full">
           <button type="submit" className="w-full">
             <DropdownMenuItem>
-              <LogOut className="me-2 size-3" />
+              <LogOut className="size-4" />
               Log out
             </DropdownMenuItem>
           </button>

@@ -3,7 +3,6 @@ import HeaderLayout from '@/components/layouts/header';
 import prisma from '@/server/db';
 import React from 'react';
 import { Header } from '@/components/header';
-import { SidebarButtons } from '../../_components/sidebar';
 import {
   getDefaultWhereForTranslations,
   getUserTitleFromEntry,
@@ -59,7 +58,6 @@ const Page = async ({
   //   <HeaderLayout className="gap-0">
   //     <Header
   //       titleComponent={getUserTitleFromEntry(entry as unknown as EntryWithTranslation)}
-  //       sidebarContent={<SidebarButtons />}
   //     ></Header>
   //     <EntryServer entryId={(entry as unknown as EntryWithTranslation).id} />
   //   </HeaderLayout>

@@ -2,13 +2,17 @@
 
 import { AuthUserProvider } from '@/app/(app)/_components/AuthUserContext';
 import { EmbeddedContext } from '@/components/embedded';
+import EmptyState from '@/components/emptyState';
+import { EditorSkeleton } from '@/components/editorWindow';
+import Error from '@/components/error';
 import ModifyUserEntry from '@/components/modifyUserEntry';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { SafeUser } from '@/server/auth/validateSession';
 import { api, RouterOutputs, setTRPCAuthToken } from '@/trpc/react';
-import { Cross2Icon } from '@radix-ui/react-icons';
-import { Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 
 type Message =
@@ -23,32 +27,38 @@ const tell = (message: Message) => {
   }
 };
 
-// The same close X as Medialog's dialogs.
-const CloseButton = () => (
-  <button
-    type="button"
-    onClick={() => tell({ type: 'close' })}
-    className="absolute right-4 top-4 z-10 rounded-sm opacity-70 ring-offset-white transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-base-950 focus:ring-offset-2"
-  >
-    <Cross2Icon className="h-4 w-4" />
-    <span className="sr-only">Close</span>
-  </button>
-);
-
-// What DialogContent would be, filling the iframe instead of floating over a page.
-const Frame = ({ children }: { children: ReactNode }) => (
-  <div className="relative flex h-dvh w-full flex-col overflow-hidden border border-transparent bg-white p-4">
+// What the editor's window would be, filling the iframe instead of floating over a page.
+const Frame = ({
+  children,
+  overPicture = false,
+}: {
+  children: ReactNode;
+  overPicture?: boolean;
+}) => (
+  <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-surface-3">
     {children}
-    <CloseButton />
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => tell({ type: 'close' })}
+      className={cn(
+        'absolute right-3.5 top-3.5 z-20',
+        overPicture &&
+          'bg-poster-chip text-on-poster hover:bg-poster-chip hover:text-on-poster'
+      )}
+    >
+      <X />
+      <span className="sr-only">Close</span>
+    </Button>
   </div>
 );
 
 export const EmbedExpired = () => (
   <Frame>
     <div className="grid flex-1 place-items-center">
-      <p className="max-w-xs text-center text-sm text-base-500">
-        This view has expired. Close it and open it again.
-      </p>
+      <EmptyState ghost="none" title="This view has expired">
+        Close it and open it again.
+      </EmptyState>
     </div>
   </Frame>
 );
@@ -101,11 +111,8 @@ const EmbeddedUserEntry = ({
         <TooltipProvider>
           {/* An always-open Dialog root: ModifyUserEntry's DialogHeader/DialogTitle need its context. */}
           <Dialog open modal={false}>
-            <Frame>
-              {(userEntryQuery.isPending || userLists.isPending || userListsWithEntry.isPending) && (
-                <Loader2 className="animate-spin" />
-              )}
-              {userEntry && userLists.data && userListsWithEntry.data && (
+            <Frame overPicture={!!userEntry}>
+              {userEntry && userLists.data && userListsWithEntry.data ? (
                 <ModifyUserEntry
                   userEntry={userEntry}
                   setOpen={open => {
@@ -128,6 +135,14 @@ const EmbeddedUserEntry = ({
                     await utils.userList.getListsWithEntryByUser.invalidate();
                   }}
                 />
+              ) : userEntryQuery.isError ? (
+                <div className="p-4 pt-14">
+                  <Error title="This entry couldn’t be loaded">
+                    {userEntryQuery.error.message}
+                  </Error>
+                </div>
+              ) : (
+                <EditorSkeleton />
               )}
             </Frame>
           </Dialog>

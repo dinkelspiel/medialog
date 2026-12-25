@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { Clock } from 'lucide-react';
 import { Label } from './label';
 import { TimePickerInput } from './time-picker-input';
 
@@ -16,9 +15,9 @@ export function TimePicker({ date, setDate }: TimePickerProps) {
   const secondRef = React.useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex items-end gap-2">
-      <div className="grid gap-1 text-center">
-        <Label htmlFor="hours" className="text-xs">
+    <div className="flex items-end justify-center gap-2">
+      <div className="grid gap-1.5 text-center">
+        <Label htmlFor="hours">
           Hours
         </Label>
         <TimePickerInput
@@ -29,8 +28,8 @@ export function TimePicker({ date, setDate }: TimePickerProps) {
           onRightFocus={() => minuteRef.current?.focus()}
         />
       </div>
-      <div className="grid gap-1 text-center">
-        <Label htmlFor="minutes" className="text-xs">
+      <div className="grid gap-1.5 text-center">
+        <Label htmlFor="minutes">
           Minutes
         </Label>
         <TimePickerInput
@@ -42,8 +41,8 @@ export function TimePicker({ date, setDate }: TimePickerProps) {
           onRightFocus={() => secondRef.current?.focus()}
         />
       </div>
-      <div className="grid gap-1 text-center">
-        <Label htmlFor="seconds" className="text-xs">
+      <div className="grid gap-1.5 text-center">
+        <Label htmlFor="seconds">
           Seconds
         </Label>
         <TimePickerInput

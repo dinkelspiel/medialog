@@ -106,7 +106,7 @@ const TimePickerInput = React.forwardRef<
         id={id ?? picker}
         name={name ?? picker}
         className={cn(
-          'w-[48px] text-center font-mono text-base tabular-nums caret-transparent focus:bg-accent focus:text-accent-foreground [&::-webkit-inner-spin-button]:appearance-none',
+          'w-14 px-0 text-center font-mono tabular-nums caret-transparent',
           className
         )}
         value={value ?? calculatedValue}

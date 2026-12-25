@@ -1,3 +1,4 @@
+import { Appearance, Theme } from '@/prisma/generated/browser';
 import { safeUserSelect } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
 import { createEmbedSession, sha256 } from '@/server/oauth';
@@ -35,14 +36,33 @@ const Page = async ({
   });
 
   return (
-    <div className={`theme-${row.user.theme} h-dvh bg-white`}>
+    <>
+      <EmbedAppearance theme={row.user.theme} appearance={row.user.appearance} />
       <EmbeddedUserEntry
         sessionToken={session.token}
         userEntryId={row.userEntryId}
         user={row.user}
       />
-    </div>
+    </>
   );
 };
+
+/**
+ * Gives <html> the user's theme and mode. The layout can't: it never sees the ticket. Inline and before the editor, so it
+ * has run when the editor is painted, and menus, dialogs and toasts, which sit outside the page's own element, follow.
+ */
+const EmbedAppearance = ({
+  theme,
+  appearance,
+}: {
+  theme: Theme;
+  appearance: Appearance;
+}) => (
+  <script
+    dangerouslySetInnerHTML={{
+      __html: `document.documentElement.classList.replace('theme-neutral','theme-${theme}');document.documentElement.dataset.mode='${appearance}'`,
+    }}
+  />
+);
 
 export default Page;

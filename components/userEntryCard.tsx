@@ -1,13 +1,32 @@
 import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
 import { cn } from '@/lib/utils';
 import { Category } from '@/prisma/generated/browser';
-import { Book, Film, Star, Tv } from 'lucide-react';
-import Image from 'next/image';
-import React, { HTMLProps, memo, ReactNode } from 'react';
-import SmallRating from './smallRating';
 import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import Image from 'next/image';
+import { memo, ReactNode } from 'react';
+import { CategoryIcon, categoryNames } from './categoryIcon';
+import SmallRating from './smallRating';
 import { Badge } from './ui/badge';
 
+type CardProps = React.ComponentProps<'button'> & {
+  /** `sm` shows only the icon of the type label, for posters under 100px. */
+  variant?: 'sm' | 'default';
+  /** Stands back until it is hovered or focused, for something planned. */
+  dimmed?: boolean;
+};
+
+/** The label takes its variant by name, so a new category is a type error until it has a colour. */
+const labelVariant = {
+  Movie: 'poster-movie',
+  Book: 'poster-book',
+  Series: 'poster-series',
+} as const satisfies Record<Category, string>;
+
+/**
+ * A poster. With `onClick`, or as the child of a dialog's trigger, it is a button; without, put it in a link or a
+ * button of your own. Hover and focus lift it and show the title, the year and the rating. Where nothing hovers, the
+ * picture speaks for itself.
+ */
 const UserEntryCard = ({
   entryTitle,
   backgroundImage,
@@ -18,119 +37,117 @@ const UserEntryCard = ({
   customStars,
   hoverCard,
   topRight,
-  variant,
-  ...props
-}: {
+  variant = 'default',
+  dimmed,
+  onClick,
+  ...buttonProps
+}: Omit<CardProps, 'children'> & {
   entryTitle: ReactNode;
   backgroundImage: string;
   category: Category;
   releaseDate: Date;
   rating: number | null;
+  /** Instead of the stars, for example a count. */
   customStars?: ReactNode;
+  /** A control in the top right corner that appears on hover and focus. */
   hoverCard?: ReactNode;
+  /** A label that is always in the top right corner. */
   topRight?: ReactNode;
-  variant?: "sm" | "default"
-} & HTMLProps<HTMLDivElement>) => {
-  // return <img src={backgroundImage} className="aspect-2/3 w-full"></img>;
+}) => {
+  const year = releaseDate.getFullYear();
 
   return (
     <div
+      data-slot="poster"
       className={cn(
-        'group relative z-10 aspect-2/3 cursor-pointer overflow-clip rounded-lg bg-cover shadow-sm shadow-base-400 transition-all duration-200 hover:-translate-y-[4px] hover:scale-[101%] hover:shadow-md active:brightness-[0.8]',
+        'group/poster relative isolate aspect-2/3 rounded-poster bg-overlay-strong shadow-1 transition-[translate,box-shadow,opacity] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-2 has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-2',
+        dimmed && 'opacity-65 hover:opacity-100 has-focus-visible:opacity-100',
         className
       )}
-      {...props}
     >
-      <Image
-        src={backgroundImage}
-        alt=""
-        fill
-        sizes="(max-width: 768px) 33vw, 150px"
-        className="object-cover"
-        loading="lazy"
-      />
-      <div className="absolute top-0 flex h-[20%] w-full flex-col justify-end rounded-bl-lg rounded-br-lg bg-linear-to-b from-base-900/50 to-transparent"></div>
-      <div className="absolute top-0 p-2">
-        {(() => {
-          switch (category) {
-            case 'Book':
-              return (
-                <Badge className="flex gap-1 border border-amber-300 bg-amber-700/50 px-1 text-xs text-amber-300">
-                  <Book className="size-3 stroke-amber-300" />
-                  {variant !== "sm" && "Book"}
-                </Badge>
-              );
-            case 'Movie':
-              return (
-                <Badge className="flex gap-1 border border-blue-300 bg-blue-700/50 px-1 text-xs text-blue-300">
-                  <Film className="size-3 stroke-blue-300" />
-                  {variant !== "sm" && "Movie"}
-                </Badge>
-              );
-            case 'Series':
-              return (
-                <Badge className="flex gap-1 border border-green-300 bg-green-700/50 px-1 text-xs text-green-300">
-                  <Tv className="size-3 stroke-green-300" />
-                  {variant !== "sm" && "Tv"}
-                </Badge>
-              );
-          }
-        })()}
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <CategoryIcon
+          category={category}
+          aria-hidden
+          className="absolute left-1/2 top-1/2 size-6 -translate-1/2 text-fg-disabled"
+        />
+        {backgroundImage && (
+          <Image
+            src={backgroundImage}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 33vw, 200px"
+            className="object-cover"
+            loading="lazy"
+          />
+        )}
+        <div
+          data-mode="dark"
+          aria-hidden
+          className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-poster-shade via-poster-shade/55 via-40% to-transparent to-80% p-2 text-left opacity-0 transition-opacity duration-200 group-hover/poster:opacity-100 group-has-focus-visible/poster:opacity-100 in-focus-visible:opacity-100"
+        >
+          <div className="line-clamp-3 text-small font-medium text-on-poster">
+            {entryTitle}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-caption text-on-poster-secondary">
+            {!isNaN(year) && year}
+            {customStars ?? <SmallRating rating={rating} />}
+          </div>
+        </div>
+        <div className="absolute inset-0 rounded-[inherit] border border-poster-line" />
       </div>
+
+      <Badge
+        variant={labelVariant[category]}
+        className={cn('absolute left-1.5 top-1.5', variant === 'sm' && 'px-1')}
+      >
+        <CategoryIcon category={category} />
+        <span className={cn(variant === 'sm' && 'sr-only')}>
+          {categoryNames[category]}
+        </span>
+      </Badge>
+
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          className="absolute inset-0 rounded-[inherit]"
+          {...buttonProps}
+        >
+          <span className="sr-only">{entryTitle}</span>
+        </button>
+      ) : (
+        <span className="sr-only">{entryTitle}</span>
+      )}
+
+      {topRight && (
+        <div className="pointer-events-none absolute right-1.5 top-1.5 flex">
+          {topRight}
+        </div>
+      )}
       {hoverCard && (
-        <div className="duration-400 absolute right-1 top-1 z-10 -translate-y-4 rounded-sm border border-base-100 bg-white opacity-0 shadow-sm transition-all hover:bg-base-50 hover:text-base-900 group-hover:translate-y-0 group-hover:opacity-100">
+        <div
+          data-mode="dark"
+          className="absolute right-1.5 top-1.5 z-10 rounded-row bg-poster-chip opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover/poster:opacity-100 pointer-coarse:opacity-100"
+        >
           {hoverCard}
         </div>
       )}
-      <div className="absolute right-0 top-0 flex p-2">{topRight}</div>
-
-      <div className="select-none text-transparent">{entryTitle}</div>
-      <div className="absolute top-[40%] hidden h-[60%] w-full flex-col justify-end rounded-bl-lg rounded-br-lg bg-linear-to-t from-base-900 to-transparent object-cover p-2 opacity-0 transition-all duration-200 group-hover:opacity-100 md:flex">
-        <div className="text-left text-sm font-semibold text-white sm:text-base">
-          {entryTitle}
-        </div>
-        <div className="flex flex-row items-center justify-between">
-          <div className="text-sm text-base-400">
-            {isNaN(releaseDate.getFullYear()) ? '' : releaseDate.getFullYear()}
-          </div>
-          {!!customStars && customStars}
-          {!customStars && (
-            <>
-              <div className="hidden text-white sm:block">
-                <SmallRating rating={rating} />
-              </div>
-              {rating !== null && (
-                <div className="flex items-center gap-1 text-white sm:hidden">
-                  <span className="text-sm">{(rating / 20).toFixed(1)}</span>
-                  <Star strokeWidth={0} className="size-4 fill-primary" />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 };
 
 export const UserEntryCardObject = memo(function UserEntryCardObject({
   userEntry,
-  variant,
   ...props
-}: {
-  userEntry: ExtendedUserEntry;
-  variant?: "sm" | "default"
-} & HTMLProps<HTMLDivElement>) {
+}: CardProps & { userEntry: ExtendedUserEntry }) {
   return (
     <UserEntryCard
-      {...{
-        entryTitle: getUserTitleFromEntry(userEntry.entry),
-        backgroundImage: userEntry.entry.posterPath,
-        releaseDate: userEntry.entry.releaseDate,
-        category: userEntry.entry.category,
-        rating: userEntry.rating,
-        variant
-      }}
+      entryTitle={getUserTitleFromEntry(userEntry.entry)}
+      backgroundImage={userEntry.entry.posterPath}
+      releaseDate={userEntry.entry.releaseDate}
+      category={userEntry.entry.category}
+      rating={userEntry.rating}
       {...props}
     />
   );

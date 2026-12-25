@@ -1,7 +1,6 @@
 'use client';
 
 import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
-import { SidebarButtons } from '@/app/(app)/_components/sidebar';
 import { Header } from '@/components/header';
 import InLibrary from '@/components/inLibrary';
 import HeaderLayout from '@/components/layouts/header';
@@ -233,7 +232,7 @@ const Page = () => {
 
   return (
     <HeaderLayout className="gap-0">
-      <Header titleComponent="Discover" sidebarContent={<SidebarButtons />}>
+      <Header titleComponent="Discover">
         <DiscoverFilters
           className="hidden items-center gap-2 lg:flex"
           sort={sort}

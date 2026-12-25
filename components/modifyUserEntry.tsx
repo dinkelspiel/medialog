@@ -1,57 +1,75 @@
 'use client';
+import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import { ExtendedUserEntry } from '@/app/(app)/dashboard/state';
 import SubmitButton from '@/components/submitButton';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
-import { UserEntryStatus, UserEntryVisibility, UserList } from '@/prisma/generated/browser';
+import { capitalizeFirst } from '@/lib/capitalizeFirst';
+import { cn } from '@/lib/utils';
 import {
-  Bookmark,
+  UserEntryStatus,
+  UserEntryVisibility,
+  UserList,
+} from '@/prisma/generated/browser';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import { api } from '@/trpc/react';
+import { format } from 'date-fns';
+import {
   Check,
   ChevronDown,
   Eye,
   EyeOff,
   ListPlus,
-  Pause,
-  Play,
-  Star,
   Trash2,
   UsersRound,
-  X,
-  Calendar,
-  Clock,
-  MessageSquare,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
-import { Input } from './ui/input';
-import { cn } from '@/lib/utils';
-import { useMediaQuery } from 'usehooks-ts';
+import AddToList from './addToList';
+import SmallRating from './smallRating';
+import { getStatusLabel, statuses } from './status';
+import { DateTimePicker } from './ui/date-time-picker';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog';
-import { Label } from './ui/label';
-import { DateTimePicker } from './ui/date-time-picker';
-import { api } from '@/trpc/react';
-import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
-import { capitalizeFirst } from '@/lib/capitalizeFirst';
-import AddToList from './addToList';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
+const visibilities = {
+  public: { icon: Eye, description: 'Everyone' },
+  friends: { icon: UsersRound, description: 'People you follow' },
+  private: { icon: EyeOff, description: 'Only you' },
+} satisfies Record<UserEntryVisibility, unknown>;
+
+/** What `progress` counts for each kind of media. */
+const progressUnit = {
+  Book: 'Page',
+  Series: 'Episode',
+  Movie: 'Minute',
+};
+
+/**
+ * The editor of an entry in your library: its status, progress, rating, notes, date, visibility and lists. It fills
+ * whatever it is put in, so that `EditorWindow` and the page other sites embed (/embed/user-entry) look the same.
+ */
 const ModifyUserEntry = ({
   userEntry,
   userLists,
@@ -79,8 +97,8 @@ const ModifyUserEntry = ({
     userEntry.watchedAt !== null ? 'review' : 'status'
   );
 
+  const id = useId();
   const utils = api.useUtils();
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [removeUserEntryOpen, setRemoveUserEntryOpen] = useState(false);
 
   // Sync local state when userEntry changes
@@ -161,235 +179,234 @@ const ModifyUserEntry = ({
     });
   };
 
-  const statusConfig = [
-    {
-      status: 'planning' as const,
-      icon: Bookmark,
-      label: `Planning to ${userEntry.entry.category === 'Book' ? 'read' : 'watch'}`,
-      color: 'bg-amber-500',
-    },
-    {
-      status: 'watching' as const,
-      icon: Play,
-      label: userEntry.entry.category === 'Book' ? 'Reading' : 'Watching',
-      color: 'bg-blue-500',
-      showProgress: true,
-    },
-    {
-      status: 'paused' as const,
-      icon: Pause,
-      label: 'Paused',
-      color: 'bg-orange-500',
-      showProgress: true,
-    },
-    {
-      status: 'dnf' as const,
-      icon: X,
-      label: 'Did not finish',
-      color: 'bg-red-500',
-      showProgress: true,
-    },
-    {
-      status: 'completed' as const,
-      icon: Check,
-      label: 'Completed',
-      color: 'bg-green-500',
-    },
-  ];
-
-  const visibilityIcons = {
-    public: Eye,
-    friends: UsersRound,
-    private: EyeOff,
-  };
+  const { entry } = userEntry;
+  const title = getUserTitleFromEntry(entry);
+  const VisibilityIcon = visibilities[userEntry.visibility].icon;
+  const verb = entry.category === 'Book' ? 'Read' : 'Watched';
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Hero Header with Backdrop */}
-      <div className="relative -mx-4.25 -mt-4.25 overflow-hidden rounded-t-lg">
-        {/* Backdrop image */}
-        <div className="absolute inset-0">
+    <div className="flex min-h-0 w-full flex-1 flex-col">
+      {/* data-mode: a picture is the same in both modes, and so are the text and the shade on it. */}
+      <div
+        data-mode="dark"
+        className="relative isolate flex shrink-0 items-end gap-4 overflow-hidden bg-surface-1 p-4 pt-8 sm:p-5 sm:pt-10"
+      >
+        {entry.backdropPath && (
           <Image
-            src={userEntry.entry.backdropPath}
+            src={entry.backdropPath}
             alt=""
             fill
-            className="object-cover"
+            sizes="720px"
+            className="-z-20 object-cover"
           />
-          <div className="absolute inset-0 bg-linear-to-b from-base-900/40 via-base-900/60 to-white" />
+        )}
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-poster-shade via-poster-shade/80 to-poster-shade/45" />
+        <Image
+          src={entry.posterPath}
+          alt=""
+          width={176}
+          height={264}
+          className="aspect-2/3 w-20 shrink-0 rounded-poster bg-overlay-strong object-cover shadow-2 sm:w-24"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <DialogTitle className="text-h4 sm:text-h3">
+            <EntryRedirect
+              entryId={entry.id}
+              entrySlug={entry.slug}
+              className="line-clamp-2 rounded-tag text-on-poster hover:underline"
+            >
+              {title}
+            </EntryRedirect>
+          </DialogTitle>
+          <p className="truncate text-small text-on-poster-secondary">
+            {entry.releaseDate.getFullYear()}
+            {entry.tagline && ` · ${entry.tagline}`}
+          </p>
+          <p className="line-clamp-2 text-small text-on-poster-secondary">
+            {entry.overview}
+          </p>
+        </div>
+      </div>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 sm:px-5">
+          <div className="-mx-2 flex items-center gap-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="px-2">
+                  <VisibilityIcon />
+                  {capitalizeFirst(userEntry.visibility)}
+                  <ChevronDown className="size-3.5 text-fg-tertiary" />
+                  <span className="sr-only">Who can see this</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-64">
+                <DropdownMenuRadioGroup
+                  value={userEntry.visibility}
+                  onValueChange={value =>
+                    updateVisibility(value as UserEntryVisibility)
+                  }
+                >
+                  {Object.values(UserEntryVisibility).map(visibility => {
+                    const { icon: Icon, description } =
+                      visibilities[visibility];
+                    return (
+                      <DropdownMenuRadioItem
+                        key={visibility}
+                        value={visibility}
+                      >
+                        <Icon />
+                        {capitalizeFirst(visibility)}
+                        <span className="text-small text-fg-tertiary">
+                          {description}
+                        </span>
+                      </DropdownMenuRadioItem>
+                    );
+                  })}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <AddToList
+              onSuccess={() => refetchUserLists()}
+              entryId={userEntry.entryId}
+              userLists={userLists}
+              userListsWithEntry={userListsWithEntry}
+            >
+              <Button variant="ghost" size="sm" className="px-2">
+                <ListPlus /> Add to list
+              </Button>
+            </AddToList>
+
+            <Dialog
+              open={removeUserEntryOpen}
+              onOpenChange={setRemoveUserEntryOpen}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto px-2 hover:bg-danger-tint hover:text-danger"
+                >
+                  <Trash2 />
+                  <span className="max-sm:sr-only">Remove</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Remove from library?</DialogTitle>
+                  <DialogDescription>
+                    Your rating, notes and progress for {title} are deleted.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <SubmitButton
+                    variant="destructive"
+                    className="sm:w-auto"
+                    isPending={removeUserEntry.isPending}
+                    onClick={() =>
+                      removeUserEntry.mutate({ userEntryId: userEntry.id })
+                    }
+                  >
+                    Remove
+                  </SubmitButton>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <TabsList>
+            <TabsTrigger value="status">Status</TabsTrigger>
+            <TabsTrigger value="review">Review</TabsTrigger>
+          </TabsList>
         </div>
 
-        {/* Content */}
-        <DialogHeader unstyled={true} className="relative flex gap-4 p-4 pt-8 sm:p-6 sm:pt-10">
-          <Image
-            src={userEntry.entry.posterPath}
-            alt={getUserTitleFromEntry(userEntry.entry)}
-            width={120}
-            height={180}
-            className="aspect-2/3 w-25 rounded-lg shadow-xl ring-1 ring-white/20 sm:w-30"
-          />
-          <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 pb-2">
-            <EntryRedirect
-              entryId={userEntry.entry.id}
-              entrySlug={userEntry.entry.slug}
-            >
-              <DialogTitle unstyled={true} className="line-clamp-2 text-lg font-bold tracking-tight text-white drop-shadow-sm drop-shadow-neutral-500 hover:underline sm:text-xl">
-                {getUserTitleFromEntry(userEntry.entry)}
-              </DialogTitle>
-            </EntryRedirect>
-            <p className="text-sm text-base-200 drop-shadow-sm drop-shadow-neutral-500">
-              {userEntry.entry.releaseDate.getFullYear()}
-              {userEntry.entry.tagline && (
-                <span className="hidden sm:inline"> · {userEntry.entry.tagline}</span>
-              )}
-            </p>
-            <p className="mt-1 line-clamp-2 text-xs text-white drop-shadow-sm drop-shadow-neutral-600 sm:line-clamp-3 sm:text-sm">
-              {userEntry.entry.overview}
-            </p>
-          </div>
-        </DialogHeader>
-      </div>
-
-      {/* Quick Actions Bar */}
-      <div className="flex items-center gap-2 border-b border-base-200 py-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-2">
-              {(() => {
-                const Icon = visibilityIcons[userEntry.visibility];
-                return <Icon className="size-4" />;
-              })()}
-              <span className="hidden sm:inline">{capitalizeFirst(userEntry.visibility)}</span>
-              <ChevronDown className="size-3 text-base-400" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuGroup>
-              {Object.values(UserEntryVisibility).map(visibility => {
-                const Icon = visibilityIcons[visibility];
-                return (
-                  <DropdownMenuItem
-                    key={visibility}
-                    onClick={() => updateVisibility(visibility)}
-                    className={cn(userEntry.visibility === visibility && 'bg-base-100')}
-                  >
-                    <Icon className="size-4" />
-                    {capitalizeFirst(visibility)}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <AddToList
-          onSuccess={() => refetchUserLists()}
-          entryId={userEntry.entryId}
-          userLists={userLists}
-          userListsWithEntry={userListsWithEntry}
+        <TabsContent
+          value="status"
+          className="min-h-0 flex-1 overflow-y-auto p-4 sm:px-5"
         >
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ListPlus className="size-4" />
-            <span className="hidden sm:inline">Add to list</span>
-          </Button>
-        </AddToList>
-
-        <div className="flex-1" />
-
-        <Dialog open={removeUserEntryOpen} onOpenChange={setRemoveUserEntryOpen}>
-          <DialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="text-red-500 hover:bg-red-50 hover:text-red-600">
-              <Trash2 className="size-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Remove from library?</DialogTitle>
-            </DialogHeader>
-            <p className="text-sm text-base-500">
-              This will remove your rating, notes, and progress for this entry.
-            </p>
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button variant="outline" onClick={() => setRemoveUserEntryOpen(false)}>
-                Cancel
-              </Button>
-              <SubmitButton
-                variant="destructive"
-                isPending={removeUserEntry.isPending}
-                onClick={() => removeUserEntry.mutate({ userEntryId: userEntry.id })}
-              >
-                Remove
-              </SubmitButton>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      {/* Main Content with Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col overflow-hidden">
-        <TabsList className="mx-0 mt-3 w-full justify-start rounded-none border-b border-base-200 bg-transparent p-0">
-          <TabsTrigger
-            value="status"
-            className="rounded-none border-b-2 border-transparent px-4 py-2 data-[state=active]:border-base-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-          >
-            Status
-          </TabsTrigger>
-          <TabsTrigger
-            value="review"
-            className="rounded-none border-b-2 border-transparent px-4 py-2 data-[state=active]:border-base-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-          >
-            Review
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="status" className="mt-0 flex-1 overflow-auto p-1">
-          <div className="space-y-2 py-4">
-            {statusConfig.map(({ status, icon: Icon, label, color, showProgress }) => {
+          <div className="flex flex-col gap-1">
+            {(Object.keys(statuses) as UserEntryStatus[]).map(status => {
+              const { icon: Icon, color, tint } = statuses[status];
               const isActive = userEntry.status === status;
+              const showProgress =
+                isActive && status !== 'planning' && status !== 'completed';
               return (
                 <div
                   key={status}
                   className={cn(
-                    'overflow-hidden rounded-xl border transition-all',
-                    isActive ? 'border-base-300 bg-base-50 shadow-sm' : 'border-transparent'
+                    'rounded-control border border-transparent',
+                    isActive && 'border-line bg-surface-raised shadow-1'
                   )}
                 >
                   <button
+                    type="button"
+                    aria-pressed={isActive}
                     onClick={() => updateStatus(status)}
                     className={cn(
-                      'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-base-100',
-                      isActive && 'hover:bg-base-100'
+                      'flex h-11 w-full items-center gap-3 rounded-[inherit] px-2.5 text-left font-medium',
+                      isActive
+                        ? 'text-fg'
+                        : 'text-fg-secondary hover:bg-overlay hover:text-fg'
                     )}
                   >
-                    <div
+                    <span
                       className={cn(
-                        'flex size-8 items-center justify-center rounded-full transition-colors',
-                        isActive ? `${color} text-white` : 'bg-base-200 text-base-500'
+                        'flex size-7 items-center justify-center rounded-poster [&_svg]:size-4',
+                        color,
+                        tint
                       )}
                     >
-                      <Icon className="size-4" />
-                    </div>
-                    <span className={cn('font-medium', isActive ? 'text-base-900' : 'text-base-600')}>
-                      {label}
+                      <Icon />
                     </span>
-                    {isActive && <Check className="ml-auto size-4 text-green-500" />}
+                    {getStatusLabel(status, entry.category)}
+                    {isActive && (
+                      <Check className="ml-auto mr-1 size-4 text-accent-fg" />
+                    )}
                   </button>
 
-                  {/* Progress input for watching/paused/dnf */}
-                  {showProgress && isActive && (
-                    <div className="flex items-center gap-3 border-t border-base-200 bg-white px-4 py-3">
-                      <span className="text-sm text-base-500">Progress</span>
-                      <Input
-                        defaultValue={userEntry.progress}
-                        className="h-8 w-20 text-center"
-                        onBlur={e => {
-                          const val = Number(e.target.value);
-                          if (val >= 0) updateProgress(val);
-                        }}
-                        type="number"
-                        min={0}
-                        max={userEntry.entry.length}
-                      />
-                      <span className="text-sm text-base-400">/ {userEntry.entry.length}</span>
+                  {showProgress && (
+                    <div className="flex flex-col gap-3 px-3 pb-3 pt-1">
+                      <div className="flex items-center gap-2 text-fg-secondary">
+                        <Label htmlFor={`${id}-progress`}>
+                          {progressUnit[entry.category]}
+                        </Label>
+                        <Input
+                          key={userEntry.id}
+                          id={`${id}-progress`}
+                          defaultValue={userEntry.progress}
+                          className="w-18 text-center tabular-nums"
+                          onBlur={e => {
+                            const val = Number(e.target.value);
+                            if (val >= 0) updateProgress(val);
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') e.currentTarget.blur();
+                          }}
+                          type="number"
+                          min={0}
+                          max={entry.length}
+                        />
+                        <span className="text-small tabular-nums">
+                          of {entry.length}
+                        </span>
+                      </div>
+                      {entry.length > 0 && (
+                        <Progress
+                          aria-label="Progress"
+                          value={Math.min(
+                            100,
+                            (userEntry.progress / entry.length) * 100
+                          )}
+                        />
+                      )}
                     </div>
                   )}
                 </div>
@@ -398,84 +415,83 @@ const ModifyUserEntry = ({
           </div>
         </TabsContent>
 
-        <TabsContent value="review" className="mt-0 flex flex-1 flex-col overflow-auto p-1">
-          <div className="flex flex-1 flex-col gap-6 pt-4">
-            {/* Rating Section */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2 text-sm font-medium">
-                  <Star className="size-4 text-amber-500" />
-                  Rating
-                </Label>
-                <span className="rounded-full bg-base-100 px-3 py-1 text-sm font-semibold tabular-nums">
+        <TabsContent
+          value="review"
+          className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
+        >
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:px-5">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-3">
+                <Label id={`${id}-rating`}>Rating</Label>
+                <span
+                  className={cn(
+                    'ml-auto tabular-nums',
+                    rating === null
+                      ? 'text-small text-fg-tertiary'
+                      : 'font-medium'
+                  )}
+                >
                   {rating === null ? 'Not rated' : (rating / 20).toFixed(1)}
                 </span>
-              </div>
-              <div className="flex justify-between text-xs text-base-400 gap-3">
-                <span>0</span>
-                <Slider
-                  value={[rating ?? 0]}
-                  onValueChange={e => {
-                    setRating(Number(e[0]));
-                    setRatingTouched(true);
-                  }}
-                  className="w-full"
-                  step={1}
-                  min={0}
-                  max={100}
+                <SmallRating
+                  rating={rating ?? 0}
+                  className="[&_svg]:size-4.5"
                 />
-                <span>5</span>
               </div>
+              <Slider
+                aria-label="Rating"
+                value={[rating ?? 0]}
+                onValueChange={e => {
+                  setRating(Number(e[0]));
+                  setRatingTouched(true);
+                }}
+                step={1}
+                min={0}
+                max={100}
+              />
             </div>
 
-            {/* Notes Section */}
-            <div className="flex flex-1 flex-col gap-2">
-              <Label className="flex items-center gap-2 text-sm font-medium">
-                <MessageSquare className="size-4 text-base-400" />
-                Notes
-              </Label>
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label htmlFor={`${id}-notes`}>Notes</Label>
               <Textarea
-                className="flex-1 resize-none"
-                placeholder="Write your thoughts about this..."
+                id={`${id}-notes`}
+                className="min-h-28 flex-1 resize-none"
+                placeholder="What did you think?"
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
               />
             </div>
 
-            {/* Date Section */}
-            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-base-200 bg-base-50 p-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="size-4 text-base-400" />
-                <Label className="text-sm">Watched</Label>
-                <DateTimePicker date={watchedAt} setDate={setWatchedAt} />
-              </div>
-              {isDesktop && (
-                <>
-                  <div className="h-4 w-px bg-base-200" />
-                  <div className="flex items-center gap-2 text-sm text-base-500">
-                    <Clock className="size-4" />
-                    Added {new Date(userEntry.createdAt.toString()).toLocaleDateString()}
-                  </div>
-                </>
-              )}
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-date`}>{verb}</Label>
+              <DateTimePicker
+                id={`${id}-date`}
+                date={watchedAt}
+                setDate={setWatchedAt}
+              />
             </div>
+          </div>
 
-            {/* Save Button */}
+          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line-faint px-4 py-3 sm:px-5">
+            <span className="text-small text-fg-tertiary max-sm:hidden">
+              Added {format(new Date(userEntry.createdAt), 'MMM d, yyyy')}
+            </span>
             <SubmitButton
               isPending={updateUserEntry.isPending}
               onClick={() =>
                 updateUserEntry.mutate({
                   userEntryId: userEntry.id,
-                  rating: ratingTouched || userEntry.rating !== null ? rating ?? 0 : undefined,
+                  rating:
+                    ratingTouched || userEntry.rating !== null
+                      ? (rating ?? 0)
+                      : undefined,
                   notes,
                   watchedAt: watchedAt ?? undefined,
                 })
               }
-              className="w-full"
-              size="lg"
+              className="sm:w-auto sm:min-w-28"
             >
-              <Check className="size-4" />
-              Save Changes
+              Save
             </SubmitButton>
           </div>
         </TabsContent>

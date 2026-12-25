@@ -2,20 +2,22 @@
 
 import { add, format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
+import { Dispatch, SetStateAction } from 'react';
 
 import { cn } from '@/lib/utils';
-import { Button } from './button';
 import { Calendar } from './calendar';
+import { fieldClasses } from './input';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { TimePicker } from './time-picker';
-import { Dispatch, SetStateAction } from 'react';
 
 export function DateTimePicker({
   date,
   setDate,
+  id,
 }: {
   date: Date | null;
   setDate: Dispatch<SetStateAction<Date | null>>;
+  id?: string;
 }) {
   /**
    * carry over the current time when a user clicks a new day
@@ -36,26 +38,30 @@ export function DateTimePicker({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant={'outline'}
-          size={'sm'}
+        <button
+          type="button"
+          id={id}
           className={cn(
-            'w-full justify-start text-left font-normal',
-            !date && 'text-muted-foreground'
+            fieldClasses,
+            'flex h-8.75 items-center gap-2 tabular-nums data-[state=open]:bg-overlay-strong pointer-coarse:h-10',
+            !date && 'text-fg-tertiary'
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, 'PPP HH:mm:ss') : <span>Pick a date</span>}
-        </Button>
+          <CalendarIcon className="size-4 shrink-0 text-fg-tertiary" />
+          <span className="truncate">
+            {date ? format(date, 'MMM d, yyyy, HH:mm') : 'Pick a date'}
+          </span>
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
+      <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
           selected={date ? date : undefined}
+          defaultMonth={date ? date : undefined}
           onSelect={d => handleSelect(d ? d : null)}
-          initialFocus
+          autoFocus
         />
-        <div className="border-t border-base-200 p-3">
+        <div className="border-t border-line-faint p-3">
           <TimePicker setDate={setDate} date={date} />
         </div>
       </PopoverContent>

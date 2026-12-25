@@ -2,7 +2,7 @@ import BaseLayout from '@/components/layouts/base';
 import SidebarLayout from '@/components/layouts/sidebar';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import { ReactNode } from 'react';
-import { Toaster } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
 import { AuthUserProvider } from './_components/AuthUserContext';
 import { LoggedIn } from './_components/loggedIn';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -21,7 +21,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
           <TooltipProvider>
             <SidebarLayout>
               <EntryIsland />
-              <LoggedIn user={user}>{children}</LoggedIn>
+              <LoggedIn>{children}</LoggedIn>
             </SidebarLayout>
           </TooltipProvider>
         </EntryIslandProvider>
@@ -32,7 +32,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
       <BaseLayout>
         <TooltipProvider>
           <AuthUserProvider user={null}>
-            <main className="flex flex-col gap-4">{children}</main>
+            <main>{children}</main>
             <Toaster />
           </AuthUserProvider>
         </TooltipProvider>

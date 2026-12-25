@@ -1,16 +1,18 @@
-import { useEntryIsland } from '@/app/(app)/_components/EntryIslandContext';
-import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
-import { ListPlus, Loader2, RotateCw } from 'lucide-react';
-import Image from 'next/image';
-import React from 'react';
-import { Button } from '../ui/button';
-import { Entry, EntryTranslation } from '@/prisma/generated/browser';
-import { Card } from '../ui/card';
-import { Label } from '../ui/label';
-import SmallRating from '../smallRating';
-import { inferRouterOutputs } from '@trpc/server';
-import { AppRouter } from '@/server/api/root';
 import { getMinutesToHuman } from '@/lib/minutesToHuman';
+import { AppRouter } from '@/server/api/root';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import { SafeUser } from '@/server/auth/validateSession';
+import { inferRouterOutputs } from '@trpc/server';
+import { format } from 'date-fns';
+import { ListPlus } from 'lucide-react';
+import Image from 'next/image';
+import { ReactNode } from 'react';
+import AddToList from '../addToList';
+import { CategoryIcon, categoryNames } from '../categoryIcon';
+import SmallRating from '../smallRating';
+import StyleHeader from '../styleHeader';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -18,12 +20,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../ui/dialog';
-import AddToList from '../addToList';
-import { capitalizeFirst } from '@/lib/capitalizeFirst';
-import { SafeUser } from '@/server/auth/validateSession';
-import EditUserEntry from './entry/editUserEntry';
-import StyleHeader from '../styleHeader';
 import CheckForUpdates from './entry/checkForUpdates';
+import EditUserEntry from './entry/editUserEntry';
 
 const EntryView = ({
   host,
@@ -36,170 +34,211 @@ const EntryView = ({
   entryPage: inferRouterOutputs<AppRouter>['entries']['getEntryPage'];
   addToListSuccess?: () => Promise<void>;
 }) => {
-  const title = getUserTitleFromEntry(entryPage.entry);
+  const { entry, ratings, reviews } = entryPage;
+  const title = getUserTitleFromEntry(entry);
 
   return (
-    <div className="grid h-full w-full grid-rows-[250px_1fr] p-2 lg:p-0 lg:pb-4">
+    <div>
       <div
-        style={{ backgroundImage: `url(${entryPage.entry.backdropPath})` }}
-        className="relative h-full w-full bg-cover"
+        data-mode="dark"
+        className="relative isolate flex h-55 items-end overflow-hidden bg-surface-1 lg:h-65"
       >
-        <div className="absolute top-[40%] z-0 flex h-[60%] w-full flex-col justify-end rounded-bl-lg rounded-br-lg bg-linear-to-t from-base-900 to-transparent object-cover p-2">
-          <div className="mx-auto grid h-full w-fit grid-cols-1 bg-cover pb-4 xl:gap-16 min-[1330px]:grid-cols-[250px_1fr]">
-            <div></div>
-            <div className="flex h-full flex-col justify-end gap-6 px-4 md:w-[710px]">
-              <div className="flex items-end gap-6">
-                <div className="z-10 font-dm-serif text-4xl font-semibold text-white">
-                  {title}
-                </div>
-                <div className={'text-lg text-base-200'}>
-                  {entryPage.entry.releaseDate.getUTCFullYear()}
-                </div>
-              </div>
-            </div>
-          </div>
+        {entry.backdropPath && (
+          <Image
+            src={entry.backdropPath}
+            alt=""
+            fill
+            sizes="1080px"
+            className="-z-20 object-cover object-[50%_25%]"
+          />
+        )}
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-poster-shade via-poster-shade/50 to-transparent" />
+        <div className="flex w-full flex-col items-start gap-2 pb-4 pl-32 pr-4 lg:pb-6 lg:pl-73 lg:pr-8">
+          <Badge
+            variant={
+              (
+                {
+                  Movie: 'poster-movie',
+                  Book: 'poster-book',
+                  Series: 'poster-series',
+                } as const
+              )[entry.category]
+            }
+          >
+            <CategoryIcon category={entry.category} />
+            {categoryNames[entry.category]}
+          </Badge>
+          <h1 className="line-clamp-3 text-h3 font-semibold text-balance text-on-poster lg:text-h1">
+            {title}{' '}
+            <span className="font-normal tabular-nums text-on-poster-secondary">
+              {entry.releaseDate.getUTCFullYear()}
+            </span>
+          </h1>
         </div>
       </div>
-      <div className="mx-auto mt-2 grid h-fit w-fit grid-cols-1 xl:gap-16 min-[1330px]:grid-cols-[250px_1fr]">
-        <div className="flex flex-col gap-6 lg:-mt-[188px]">
-          <div className="flex flex-col gap-2">
-            <Image
-              width={250}
-              height={377}
-              className="z-10 hidden aspect-2/3 w-[50px] rounded-lg border-2 border-base-200 shadow-md shadow-base-300 lg:block lg:w-[250px]"
-              src={entryPage.entry.posterPath}
-              alt={`Poster for ${title}`}
-            />
-            <div className="flex gap-2">
-              {authUser && (
-                <EditUserEntry
-                  host={host}
-                  showAddAction={true}
-                  entryPage={entryPage}
-                />
-              )}
 
-              {authUser && (
-                <AddToList
-                  onSuccess={addToListSuccess}
-                  entryId={entryPage.entry.id}
-                  userLists={entryPage.userListsByUser}
-                  userListsWithEntry={entryPage.userListsWithEntryByUser}
-                >
-                  <Button size="sm" variant={'outline'} className="size-9">
-                    <ListPlus className="size-4 stroke-base-600" />
-                    <div className="sr-only">Add to list</div>
-                  </Button>
-                </AddToList>
-              )}
+      <div className="grid gap-x-10 gap-y-6 px-4 pb-8 lg:grid-cols-[220px_1fr] lg:grid-rows-[auto_1fr] lg:px-8">
+        <div className="relative -mt-14 flex items-end gap-4 lg:-mt-42 lg:flex-col lg:items-stretch">
+          <Image
+            width={440}
+            height={660}
+            className="aspect-2/3 w-24 shrink-0 rounded-poster bg-overlay-strong object-cover shadow-2 lg:w-full"
+            src={entry.posterPath}
+            alt={`Poster for ${title}`}
+          />
+          {authUser && (
+            <div className="flex min-w-0 flex-1 gap-2">
+              <EditUserEntry
+                host={host}
+                showAddAction={true}
+                entryPage={entryPage}
+              />
+              <AddToList
+                onSuccess={addToListSuccess}
+                entryId={entry.id}
+                userLists={entryPage.userListsByUser}
+                userListsWithEntry={entryPage.userListsWithEntryByUser}
+              >
+                <Button size="icon" variant="outline">
+                  <ListPlus />
+                  <span className="sr-only">Add to list</span>
+                </Button>
+              </AddToList>
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            {Math.max(...entryPage.ratings) > 0 && (
-              <div className="flex w-full flex-row items-end justify-between gap-2 2xl:w-[250px]">
-                <SmallRating rating={20} className="pb-1" />
-                <div className="flex w-[135px] flex-row items-end gap-0.5 border-b border-b-base-200 pb-1">
-                  {entryPage.ratings.map((ratingPercentage, idx) => (
-                    <div
-                      key={idx}
-                      className="w-full bg-base-300"
-                      style={{ height: 110 * ratingPercentage }}
-                    ></div>
-                  ))}
-                </div>
-                <SmallRating rating={100} className="pb-1" />
-              </div>
-            )}
-            <Card className="flex flex-col gap-2 px-3 py-2">
-              <div className="text-sm">
-                <div className="font-bold">Format</div>
-                <div>{entryPage.entry.category}</div>
-              </div>
-              <div className="text-sm">
-                <div className="font-bold">
-                  {(() => {
-                    switch (entryPage.entry.category) {
-                      case 'Series':
-                        return 'Episodes';
-                      case 'Movie':
-                        return 'Runtime';
-                      case 'Book':
-                        return 'Pages';
-                    }
-                  })()}
-                </div>
-                <div>
-                  {['Movie', 'Series'].includes(entryPage.entry.category)
-                    ? getMinutesToHuman(entryPage.entry.length)
-                    : entryPage.entry.length}
-                </div>
-              </div>
-              <div className="text-sm">
-                <div className="font-bold">Release Date</div>
-                <div>{entryPage.entry.releaseDate.toDateString()}</div>
-              </div>
-            </Card>
-            {entryPage.entry.category === "Series" && <CheckForUpdates entry={entryPage.entry} />}
-          </div>
+          )}
         </div>
-        <div className="flex flex-col gap-6 px-4 pt-6 md:w-177.5">
-          {entryPage.entry.tagline && (
-            <p className="text-lg font-medium italic">
-              ‟{entryPage.entry.tagline}
+
+        <div className="flex max-w-170 flex-col gap-4 lg:row-span-2 lg:pt-6">
+          {entry.tagline && (
+            <p className="text-lead font-medium text-pretty">{entry.tagline}</p>
+          )}
+          {entry.overview && (
+            <p className="text-lead text-pretty text-fg-secondary">
+              {entry.overview}
             </p>
           )}
-          {entryPage.entry.overview && (
-            <p className="text-lg leading-relaxed">
-              {entryPage.entry.overview}
-            </p>
-          )}
-          {entryPage.reviews.length > 0 && (
-            <div className="flex flex-col gap-4">
-              <StyleHeader>Reviews</StyleHeader>
-              {entryPage.reviews.map(review => (
-                <div key={review.id} className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 text-sm">
-                    <div>
-                      <span className="text-base-600">Review by </span>
-                      <span className="font-semibold">
-                        {review.user.username}
-                      </span>
-                    </div>
-                    <SmallRating rating={review.rating} />
-                  </div>
-                  <div>
-                    {getReviewPreview(review.notes)[0]}
-                    {review.notes.length >
-                      getReviewPreview(review.notes)[0].length && (
-                      <span>
-                        {!getReviewPreview(review.notes)[1] && '...'}{' '}
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <button className="text-base-600 hover:underline">
-                              More
-                            </button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader className="sr-only">
-                              <DialogTitle className="sr-only">
-                                Review for{' '}
-                                {getUserTitleFromEntry(entryPage.entry)} by{' '}
-                                {review.user.username}
-                              </DialogTitle>
-                            </DialogHeader>
-                            {review.notes}
-                          </DialogContent>
-                        </Dialog>
-                      </span>
-                    )}
-                  </div>
-                </div>
+          {reviews.length > 0 && (
+            <section className="mt-4 flex flex-col">
+              <StyleHeader count={reviews.length}>Reviews</StyleHeader>
+              {reviews.map(review => (
+                <Review
+                  key={review.id}
+                  username={review.user.username}
+                  rating={review.rating}
+                  notes={review.notes}
+                  title={title}
+                />
               ))}
-            </div>
+            </section>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-6">
+          {Math.max(...ratings) > 0 && <Ratings ratings={ratings} />}
+          <dl className="flex flex-col divide-y divide-line-faint border-y border-line-faint">
+            <Fact name="Format">{entry.category}</Fact>
+            {entry.length > 0 && (
+              <Fact
+                name={
+                  { Series: 'Episodes', Movie: 'Runtime', Book: 'Pages' }[
+                    entry.category
+                  ]
+                }
+              >
+                {entry.category === 'Movie'
+                  ? getMinutesToHuman(entry.length)
+                  : entry.length}
+              </Fact>
+            )}
+            <Fact name="Released">
+              {format(entry.releaseDate, 'MMM d, yyyy')}
+            </Fact>
+          </dl>
+          {authUser && entry.category === 'Series' && (
+            <CheckForUpdates entry={entry} />
           )}
         </div>
       </div>
     </div>
+  );
+};
+
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="flex items-baseline justify-between gap-4 py-2">
+    <dt className="text-small text-fg-secondary">{name}</dt>
+    <dd className="text-right tabular-nums">{children}</dd>
+  </div>
+);
+
+/** How everyone rated it: ten bars, from half a star to five. */
+const Ratings = ({ ratings }: { ratings: number[] }) => {
+  const highest = Math.max(...ratings);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        role="img"
+        aria-label={`Ratings, from lowest to highest: ${ratings.map(share => `${Math.round(share * 100)}%`).join(', ')}`}
+        className="flex h-16 items-end gap-0.5"
+      >
+        {ratings.map((share, idx) => (
+          <div
+            key={idx}
+            className="min-h-0.5 flex-1 rounded-t-tag bg-accent"
+            style={{ height: `${(share / highest) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between text-caption tabular-nums text-fg-tertiary">
+        <span>0</span>
+        <span>5</span>
+      </div>
+    </div>
+  );
+};
+
+const Review = ({
+  username,
+  rating,
+  notes,
+  title,
+}: {
+  username: string;
+  rating: number | null;
+  notes: string;
+  title: string;
+}) => {
+  const [preview, endsWithSentence] = getReviewPreview(notes);
+
+  return (
+    <article className="flex flex-col gap-1 border-b border-line-faint py-3 last:border-b-0">
+      <div className="flex items-center gap-2">
+        <span className="font-medium">{username}</span>
+        <SmallRating rating={rating} />
+      </div>
+      <p className="text-pretty text-fg-secondary">
+        {preview}
+        {notes.length > preview.length && (
+          <>
+            {!endsWithSentence && '…'}{' '}
+            <Dialog>
+              <DialogTrigger className="rounded-tag font-medium text-fg hover:underline">
+                Read all
+              </DialogTrigger>
+              <DialogContent aria-describedby={undefined}>
+                <DialogHeader>
+                  <DialogTitle>
+                    {username} on {title}
+                  </DialogTitle>
+                  <SmallRating rating={rating} />
+                </DialogHeader>
+                <p className="whitespace-pre-line text-pretty">{notes}</p>
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
+      </p>
+    </article>
   );
 };
 

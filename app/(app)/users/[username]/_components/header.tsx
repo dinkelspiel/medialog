@@ -9,10 +9,6 @@ import React, {
 } from 'react';
 import {
   Header,
-  HeaderContent,
-  HeaderDescription,
-  HeaderHeader,
-  HeaderTitle,
 } from '@/components/header';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +26,6 @@ import { User, UserEntry, UserFollow } from '@/prisma/generated/browser';
 import FollowButton from './followButton';
 import { useAuthUser } from '../../../_components/AuthUserContext';
 import { Stats } from './stats';
-import { SidebarButtons } from '@/app/(app)/_components/sidebar';
 
 export const ProfileHeader = ({
   profileUser,
@@ -63,7 +58,6 @@ export const ProfileHeader = ({
         </div>
       }
       className="col-span-2"
-      sidebarContent={<SidebarButtons />}
     >
       <div className="flex w-full flex-row items-center justify-between lg:w-max lg:justify-start">
         <div className="block lg:hidden">

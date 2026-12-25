@@ -2,24 +2,21 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
+/** Shared by the input, the textarea and the select's trigger: filled, without a border, deeper when focused. */
+export const fieldClasses =
+  'w-full rounded-field bg-overlay px-3 text-body text-fg -outline-offset-2 hover:bg-overlay-strong focus-visible:bg-overlay-strong disabled:pointer-events-none disabled:text-fg-disabled aria-invalid:bg-danger-tint';
 
-const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
-    return (
-      <input
-        type={type}
-        className={cn(
-          'bg-base-200/50 placeholder:text-base-900 focus-visible:ring-base-950 flex h-8 w-full rounded-lg px-3 py-1 text-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50',
-          className
-        )}
-        ref={ref}
-        {...props}
-      />
-    );
-  }
+export type InputProps = React.ComponentProps<'input'>;
+
+const Input = ({ className, ...props }: InputProps) => (
+  <input
+    className={cn(
+      fieldClasses,
+      'h-8.75 file:border-0 file:bg-transparent file:font-medium pointer-coarse:h-10',
+      className
+    )}
+    {...props}
+  />
 );
-Input.displayName = 'Input';
 
 export { Input };

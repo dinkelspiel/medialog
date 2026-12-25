@@ -1,18 +1,13 @@
 'use client';
 
-import Entry from '@/components/islands/entry';
 import EntryClient from '@/components/islands/entry/client';
 import { IslandDialog } from '@/components/islands/islands';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useEmbedded } from '@/components/embedded';
-import { useRouter } from 'next/navigation';
 import {
   createContext,
-  Dispatch,
   ReactNode,
-  SetStateAction,
   useContext,
   useState,
 } from 'react';
@@ -91,13 +86,16 @@ export const EntryIsland = () => {
     <IslandDialog
       open={entryIsland.open}
       setOpen={open => entryIsland.setOpen(open, null, null)}
-      title={'Settings'}
+      title="Entry"
+      overPicture
+      className="lg:max-w-270"
     >
       <EntryClient />
     </IslandDialog>
   );
 };
 
+/** Opens an entry in its window. For a visitor it is a link. */
 export const EntryRedirect = ({
   entryId,
   entrySlug,
@@ -113,18 +111,21 @@ export const EntryRedirect = ({
   const embedded = useEmbedded();
   if (!entryIsland) {
     // Inside another site's iframe (/embed/*) the entry page opens in a tab of its own.
-    return embedded ? (
-      <Link href={`/entry/${entrySlug}`} target="_blank" rel="noopener">
+    return (
+      <Link
+        href={`/entry/${entrySlug}`}
+        className={className}
+        {...(embedded && { target: '_blank', rel: 'noopener' })}
+      >
         {children}
       </Link>
-    ) : (
-      <Link href={`/entry/${entrySlug}`}>{children}</Link>
     );
   }
 
   return (
     <button
-      className={cn('text-left hover:underline', className)}
+      type="button"
+      className={cn('text-left', className)}
       onClick={() => {
         entryIsland.setOpen(true, entryId, entrySlug);
       }}

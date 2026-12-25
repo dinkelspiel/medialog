@@ -53,7 +53,7 @@ const EditPoll = ({ poll }: { poll: UserListPoll }) => {
       title={`Edit ${poll.name}`}
       submit={'Save'}
       trigger={
-        <Button variant={'ghost'} size={'xs'}>
+        <Button variant={'ghost'} size={'sm'}>
           <Pen className="stroke-base-600" />
         </Button>
       }

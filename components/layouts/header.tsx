@@ -1,18 +1,15 @@
 import { cn } from '@/lib/utils';
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 
+/** A page with a `Header`: the bar, then the content. */
 const HeaderLayout = ({
   children,
   className,
 }: {
   children: ReactNode;
   className?: string;
-}) => {
-  return (
-    <div className={cn(`flex min-h-screen flex-col gap-4`, className)}>
-      {children}
-    </div>
-  );
-};
+}) => (
+  <div className={cn('flex min-h-full flex-col', className)}>{children}</div>
+);
 
 export default HeaderLayout;

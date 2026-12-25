@@ -1,10 +1,11 @@
 import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import { Entry, UserActivity, UserEntryStatus } from '@/prisma/generated/browser';
 import Image from 'next/image';
-import React from 'react';
-import SmallRating from './smallRating';
 import { numberSuffix } from '@/lib/numberSuffix';
+import { format } from 'date-fns';
 import Link from 'next/link';
+import SmallRating from './smallRating';
+import { Skeleton } from './ui/skeleton';
 
 const generateActivityInfo = (
   activity: UserActivity & { entry: Entry }
@@ -84,6 +85,10 @@ const generateActivityInfo = (
   return text;
 };
 
+/**
+ * One line about something that happened to an entry. With `username` it names who did it, and the name and the title are
+ * two links; without, the whole row opens the entry.
+ */
 const Activity = ({
   activity,
   title,
@@ -93,79 +98,96 @@ const Activity = ({
   title: string;
   username?: string;
 }) => {
-  const contents = () => (
-    <div className="group grid w-full grid-cols-[max-content_1fr] gap-4 2xl:w-full 2xl:grid-cols-[max-content_1fr]">
+  const info = generateActivityInfo(activity);
+  const rating = parseInt(activity.additionalData.split('|')[1]!);
+  const isReview =
+    activity.type === 'reviewed' || activity.type === 'completeReview';
+  const { entry } = activity;
+
+  const row = (
+    <div className="flex h-16 w-full items-center gap-3 px-2 hover:bg-overlay sm:h-14">
       <Image
-        src={activity.entry.posterPath}
-        alt={title}
-        width={67}
-        height={100}
-        className="aspect-2/3 h-[80px] w-auto rounded-md 2xl:h-[100px]"
+        src={entry.posterPath}
+        alt=""
+        width={56}
+        height={84}
+        className="h-10.5 w-7 shrink-0 rounded-tag bg-overlay-strong object-cover"
       />
-      <div className="flex h-full flex-col justify-center gap-1.5 pb-3 2xl:border-b-0 2xl:pb-0">
-        <div className="flex flex-col justify-between lg:flex-row">
-          <div className="flex gap-[0.5ch]">
-            {username && (
-              <Link
-                className="inline font-medium hover:underline"
-                href={`/@${username}`}
-              >
-                {username}
-              </Link>
-            )}{' '}
-            {username
-              ? generateActivityInfo(activity).toLowerCase()
-              : generateActivityInfo(activity)}
-          </div>
-          <div>{activity.createdAt.toDateString()}</div>
-        </div>
-        {parseInt(activity.additionalData.split('|')[1]!) != 0 && (
-          <div className="mr-auto">
-            {activity.type === 'reviewed' ||
-              (activity.type === 'completeReview' && (
-                <SmallRating
-                  rating={parseInt(activity.additionalData.split('|')[1]!)}
-                />
-              ))}
-          </div>
-        )}
-        <div className="flex flex-col justify-start gap-3 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-[0.6ch]">
+        <span className="truncate text-small text-fg-secondary sm:shrink-0 sm:text-body">
           {username && (
-            <EntryRedirect
-              entryId={activity.entry.id}
-              entrySlug={activity.entry.slug}
+            <Link
+              className="rounded-tag font-medium text-fg hover:underline"
+              href={`/@${username}`}
             >
-              <span className="text-lg font-semibold hover:underline">
-                {title}
-              </span>
-            </EntryRedirect>
-          )}
-          {!username && (
-            <span className="text-lg font-semibold group-hover:underline">
+              {username}
+            </Link>
+          )}{' '}
+          {username ? info.toLowerCase() : info}
+        </span>
+        <span className="flex min-w-0 items-baseline gap-[0.6ch]">
+          {username ? (
+            <EntryRedirect
+              entryId={entry.id}
+              entrySlug={entry.slug}
+              className="min-w-0 truncate rounded-tag font-medium hover:underline"
+            >
               {title}
-            </span>
+            </EntryRedirect>
+          ) : (
+            <span className="truncate font-medium">{title}</span>
           )}
-          <span className="text-sm font-medium text-base-500">
-            {activity.entry.releaseDate.getFullYear()}
+          <span className="shrink-0 tabular-nums text-fg-tertiary">
+            {entry.releaseDate.getFullYear()}
           </span>
-        </div>
+        </span>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+        {isReview && rating > 0 && (
+          <SmallRating rating={rating} className="order-last sm:order-none" />
+        )}
+        <time
+          dateTime={activity.createdAt.toISOString()}
+          className="text-right font-mono text-caption text-fg-tertiary sm:w-24"
+        >
+          {format(activity.createdAt, 'MMM d, yyyy')}
+        </time>
       </div>
     </div>
   );
 
   if (username) {
-    return contents();
+    return <div className="border-b border-line-faint last:border-b-0">{row}</div>;
   }
 
   return (
     <EntryRedirect
-      entryId={activity.entry.id}
-      entrySlug={activity.entry.slug}
-      className="w-full"
+      entryId={entry.id}
+      entrySlug={entry.slug}
+      className="block w-full border-b border-line-faint -outline-offset-2 last:border-b-0"
     >
-      {contents()}
+      {row}
     </EntryRedirect>
   );
 };
+
+/** While rows load. */
+export const ActivitySkeletons = ({ count = 8 }: { count?: number }) => (
+  <div>
+    <span role="status" className="sr-only">
+      Loading…
+    </span>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex h-16 items-center gap-3 px-2 sm:h-14">
+        <Skeleton className="h-10.5 w-7 rounded-tag" />
+        <Skeleton
+          className="h-3.5"
+          style={{ width: `${[46, 34, 52, 40][i % 4]}%` }}
+        />
+        <Skeleton className="ml-auto h-3 w-20" />
+      </div>
+    ))}
+  </div>
+);
 
 export default Activity;
