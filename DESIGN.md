@@ -156,6 +156,23 @@ Every control: **focus** from the keyboard is a 2px `focus` outline, 2px away; *
 - **Section title** (`StyleHeader`): `h4` 560, a count beside it in tertiary, no line under it.
 - **Stars:** `accent`, with empty places in `overlay-heavy`, so five places are always there.
 
+### Where to find them
+
+| Need | Use |
+|---|---|
+| A page under the top bar | `HeaderLayout` with `Header titleComponent="…"`; its `children` are the search and filters. Page padding is yours: `p-4 lg:p-6` |
+| A page in the middle (sign-in, authorise, 404) | `components/layouts/centered` |
+| Posters | `PosterGrid` around `UserEntryCard`; `PosterSkeletons` inside it while loading |
+| Rows of activity | `Activity`, `ActivitySkeletons` |
+| A section's title, a small label | `StyleHeader` (`count`, `action`), `SectionLabel` |
+| Nothing there, the end, a failure | `EmptyState`, `EndOfList`, `Error` |
+| A button that works on something | `SubmitButton isPending` |
+| A window: small, a panel, a whole page | `Dialog`, `Sheet`, `IslandDialog` |
+| The editor of an entry | `ContainedModifyUserEntry` with an id, or `EditorWindow` around `ModifyUserEntry` |
+| Icon and name of a kind of media | `CategoryIcon`, `categoryNames` |
+| Icon, name and colour of a status | `statuses`, `getStatusLabel` in `components/status` |
+| A link that looks like a button | `<Button asChild><Link …>` |
+
 ## 6. The frame
 
 - **Sidebar** (240, `surface-0`, `line-faint` at its right): logo and name; **Log media**, a raised `surface-3` row with
