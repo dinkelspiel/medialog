@@ -207,7 +207,7 @@ export type EntryCastGroupByOutputType = {
   _max: EntryCastMaxAggregateOutputType | null
 }
 
-type GetEntryCastGroupByPayload<T extends EntryCastGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryCastGroupByPayload<T extends EntryCastGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryCastGroupByOutputType, T['by']> &
       {
@@ -1257,6 +1257,11 @@ export type EntryCastFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Skip the first `n` EntryCasts.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryCasts.
+   */
   distinct?: Prisma.EntryCastScalarFieldEnum | Prisma.EntryCastScalarFieldEnum[]
 }
 

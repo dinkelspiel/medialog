@@ -192,7 +192,7 @@ export type UserForgotPasswordGroupByOutputType = {
   _max: UserForgotPasswordMaxAggregateOutputType | null
 }
 
-type GetUserForgotPasswordGroupByPayload<T extends UserForgotPasswordGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserForgotPasswordGroupByPayload<T extends UserForgotPasswordGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserForgotPasswordGroupByOutputType, T['by']> &
       {
@@ -1097,6 +1097,11 @@ export type UserForgotPasswordFindManyArgs<ExtArgs extends runtime.Types.Extensi
    * Skip the first `n` UserForgotPasswords.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserForgotPasswords.
+   */
   distinct?: Prisma.UserForgotPasswordScalarFieldEnum | Prisma.UserForgotPasswordScalarFieldEnum[]
 }
 

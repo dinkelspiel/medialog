@@ -1,38 +1,62 @@
-name: Push
+name: Check and publish
 on:
   push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-push-container-image:
+  check:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: prisma
+          MYSQL_DATABASE: database
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -pprisma" --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      REGISTRY: ghcr.io
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_USER: root
+      DATABASE_PASS: prisma
+      DATABASE_NAME: database
+      DATABASE_URL: mysql://root:prisma@127.0.0.1:3306/database
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm ts
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
 
-      - name: Set environment variables
+  publish:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Names of the image
         run: |
-          echo "IMAGE_NAME=$(echo "$REGISTRY/$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "GIT_SHA=$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_ENV
-          if [[ "${{ github.ref }}" == "refs/heads/"* ]]; then
-            GIT_REF=$(echo "${{ github.ref }}" | cut -d/ -f3)
-          else
-            GIT_REF=$(echo "${{ github.ref }}" | cut -d/ -f3)
-          fi
-          echo "GIT_REF=${GIT_REF}" >> $GITHUB_ENV
-          echo "IMAGE_TAG=${GIT_REF}-${GIT_SHA}" >> $GITHUB_ENV
-
-      - name: Docker Build
-        run: docker build --tag ${IMAGE_NAME}:${IMAGE_TAG} --build-arg BUILD_ENV=github --build-arg GIT_REF=${GIT_REF} --build-arg GIT_SHA=${GIT_SHA} .
-
-      - name: Docker Login
-        run: echo ${{ secrets.GITHUB_TOKEN }} | docker login $REGISTRY -u "${{ github.actor }}" --password-stdin
-
-      - name: Docker Push (Tagged)
-        run: docker push ${IMAGE_NAME}:${IMAGE_TAG}
-
-      - name: Tag image as latest
-        run: docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${IMAGE_NAME}:latest
-
-      - name: Docker Push (Latest)
-        run: docker push ${IMAGE_NAME}:latest
+          IMAGE=$(echo "ghcr.io/$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          BRANCH=$(echo "$GITHUB_REF_NAME" | tr '/[:upper:]' '-[:lower:]')
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "TAG=$BRANCH-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - run: docker build --tag "$IMAGE:$TAG" --build-arg GIT_SHA="${GITHUB_SHA::7}" .
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker push "$IMAGE:$TAG"
+      # `latest` is what the main branch has, and nothing else.
+      - if: github.ref_name == github.event.repository.default_branch
+        run: docker tag "$IMAGE:$TAG" "$IMAGE:latest" && docker push "$IMAGE:latest"

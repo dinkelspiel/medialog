@@ -1,58 +1,32 @@
-"use client";
-import AddLog from "@/components/addLog";
-import { Sidebar, SidebarFooter } from "@/components/sidebar";
-import { Button } from "@/components/ui/button";
-import { ReactNode } from "react";
-import { Toaster } from "sonner";
-import { SidebarButtons, SidebarCategoryFilters } from "../_components/sidebar";
-import { useAppStore } from "../state";
-import { Feedback } from "./feedback";
-import { Plus } from "lucide-react";
+'use client';
 
-export const LoggedIn = ({
-  children,
-}: {
-  user: { id: number; username: string };
-  children: ReactNode;
-}) => {
-  const { sidebarOpen } = useAppStore();
+import { Toaster } from '@/components/ui/sonner';
+import { api } from '@/trpc/react';
+import { useRouter } from 'next/navigation';
+import { ReactNode, useEffect } from 'react';
+import { useAuthUser } from './AuthUserContext';
+import { MobileNav } from './mobileNav';
+import { AppSidebar } from './sidebar';
+
+/** An account from before there were time zones gets the browser's, once. After that every sign-in says it. */
+const useTimeZone = () => {
+  const user = useAuthUser();
+  const router = useRouter();
+  const { mutate } = api.settings.setTimeZone.useMutation({ onSuccess: () => router.refresh() });
+  const isMissing = !!user && !user.timeZone;
+  useEffect(() => {
+    if (isMissing) mutate({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  }, [isMissing, mutate]);
+};
+
+export const LoggedIn = ({ children }: { children: ReactNode }) => {
+  useTimeZone();
   return (
     <>
-      <Sidebar
-        sidebarOpen={sidebarOpen}
-        // header={
-        //   <div className="flex w-full justify-between">
-        //     <UserDisplay user={user} />
-        //     <AddLog>
-        //       <Button className="flex min-w-[40px] justify-center lg:hidden">
-        //         <Plus />
-        //         Log Media
-        //       </Button>
-        //     </AddLog>
-        //   </div>
-        // }
-        headerProps={{ className: "[&>svg]:size-7 p-0" }}
-      >
-        <SidebarButtons />
-        <SidebarFooter>
-          <SidebarCategoryFilters />
-          <div className="text-sm font-normal text-base-400">
-            {process.env.GIT_COMMIT
-              ? `${process.env.GIT_COMMIT}@${process.env.GIT_BRANCH}`
-              : "dev"}
-          </div>
-          <Feedback />
-          <AddLog>
-            <Button className="hidden lg:flex" size="sm" variant={"outline"}>
-              <Plus className="size-4 stroke-base-600" />
-              Log Media
-            </Button>
-          </AddLog>
-        </SidebarFooter>
-      </Sidebar>
-
-      <main>{children}</main>
-      <Toaster />
+      <AppSidebar />
+      <main className="min-w-0 flex-1 pb-14 lg:pb-0">{children}</main>
+      <MobileNav />
+      <Toaster aboveNavigation />
     </>
   );
 };

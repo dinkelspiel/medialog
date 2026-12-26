@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import prisma from '@/server/db';
 import { safeUserSelect } from '@/server/auth/validateSession';
-import { generateToken } from '@/lib/generateToken';
 
 // OAuth2 for apps that connect to a Medialog account (authorization code grant, optional PKCE S256).
 // Every code, token and embed ticket is random (crypto.randomBytes) and only its sha256 is stored.
@@ -151,15 +150,3 @@ export const bearerOf = (headers?: Headers | null) => {
   const m = /^bearer\s+(\S+)$/i.exec(headers?.get('authorization') ?? '');
   return m ? m[1]! : null;
 };
-
-// An embedded view's own session: a normal Session row (shown with the others), short-lived, used as a Bearer token.
-export const createEmbedSession = (opts: { userId: number; clientName: string; ipAddress: string }) =>
-  prisma.session.create({
-    data: {
-      userId: opts.userId,
-      token: generateToken(64),
-      expiry: new Date(Date.now() + EMBED_SESSION_TTL_MS),
-      ipAddress: opts.ipAddress,
-      userAgent: `Embedded in ${opts.clientName}`.slice(0, 190),
-    },
-  });

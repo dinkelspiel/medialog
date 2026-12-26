@@ -210,7 +210,7 @@ export type UserListChallengeTimedGroupByOutputType = {
   _max: UserListChallengeTimedMaxAggregateOutputType | null
 }
 
-type GetUserListChallengeTimedGroupByPayload<T extends UserListChallengeTimedGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserListChallengeTimedGroupByPayload<T extends UserListChallengeTimedGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserListChallengeTimedGroupByOutputType, T['by']> &
       {
@@ -1164,6 +1164,11 @@ export type UserListChallengeTimedFindManyArgs<ExtArgs extends runtime.Types.Ext
    * Skip the first `n` UserListChallengeTimeds.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserListChallengeTimeds.
+   */
   distinct?: Prisma.UserListChallengeTimedScalarFieldEnum | Prisma.UserListChallengeTimedScalarFieldEnum[]
 }
 

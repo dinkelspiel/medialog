@@ -1,22 +1,10 @@
-import { getTheme } from "@/app/_components/settings";
-import { cn } from "@/lib/utils";
-import React, { ReactNode } from "react";
-import BaseLayout from "./base";
+import { ReactNode } from 'react';
+import BaseLayout from './base';
 
-const SidebarLayout = async ({ children }: { children: ReactNode }) => {
-  const theme = await getTheme();
-
-  return (
-    <BaseLayout>
-      <div
-        className={cn(
-          `font-geist theme-${theme} grid min-h-dvh grid-cols-1 bg-base-100 lg:grid-cols-[max-content_1fr]`
-        )}
-      >
-        {children}
-      </div>
-    </BaseLayout>
-  );
-};
+const SidebarLayout = ({ children }: { children: ReactNode }) => (
+  <BaseLayout>
+    <div className="flex min-h-dvh">{children}</div>
+  </BaseLayout>
+);
 
 export default SidebarLayout;

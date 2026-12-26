@@ -2,29 +2,30 @@ import BaseLayout from '@/components/layouts/base';
 import SidebarLayout from '@/components/layouts/sidebar';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import { ReactNode } from 'react';
-import { Toaster } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
 import { AuthUserProvider } from './_components/AuthUserContext';
 import { LoggedIn } from './_components/loggedIn';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import {
-  EntryIsland,
-  EntryIslandProvider,
-} from './_components/EntryIslandContext';
+import { api, HydrateClient } from '@/trpc/server';
+import { EntryIslandProvider } from './_components/EntryIslandContext';
 
 const Layout = async ({ children }: { children: ReactNode }) => {
   const user = await validateSessionToken();
 
   if (user) {
+    // The switches of the sidebar and the bell come with the page.
+    await Promise.all([api.settings.getMediaTypeFilters.prefetch(), api.social.unread.prefetch()]);
     return (
       <AuthUserProvider user={user}>
-        <EntryIslandProvider>
-          <TooltipProvider>
-            <SidebarLayout>
-              <EntryIsland />
-              <LoggedIn user={user}>{children}</LoggedIn>
-            </SidebarLayout>
-          </TooltipProvider>
-        </EntryIslandProvider>
+        <TooltipProvider>
+          <SidebarLayout>
+            <EntryIslandProvider>
+              <HydrateClient>
+                <LoggedIn>{children}</LoggedIn>
+              </HydrateClient>
+            </EntryIslandProvider>
+          </SidebarLayout>
+        </TooltipProvider>
       </AuthUserProvider>
     );
   } else {
@@ -32,7 +33,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
       <BaseLayout>
         <TooltipProvider>
           <AuthUserProvider user={null}>
-            <main className="flex flex-col gap-4">{children}</main>
+            <main>{children}</main>
             <Toaster />
           </AuthUserProvider>
         </TooltipProvider>

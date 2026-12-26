@@ -1,75 +1,46 @@
+# What Medialog needs to run on your own machine: `docker compose up -d`, then `pnpm dev` (see the README).
+# With `--profile app` it also builds and runs Medialog itself, on port 3000.
 services:
   mysql:
-    image: mysql
-    restart: always
-    ports:
-      - 3306:3306
+    # Not newer than the live site needs, and not older than what may be in the volume already: MySQL can't go back.
+    image: mysql:9.1
+    restart: unless-stopped
+    # Only from this machine: the password is in this file.
+    ports: ['127.0.0.1:3306:3306']
     environment:
       MYSQL_ROOT_PASSWORD: prisma
-      MYSQL_PASSWORD: prisma
-      MYSQL_USER: prisma
       MYSQL_DATABASE: database
-    volumes:
-      - mysql:/var/lib/mysql
+    volumes: ['mysql:/var/lib/mysql']
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-pprisma']
       timeout: 5s
       retries: 10
       interval: 5s
-  phpmyadmin:
-    image: phpmyadmin
-    restart: always
-    ports:
-      - 8080:80
-    environment:
-      - PMA_ARBITRARY=1
-      - PMA_PORT=3306
-      - PMA_HOST=mysql
-      - PMA_USER=root
-      - PMA_PASSWORD=prisma
   meilisearch:
-    image: 'getmeili/meilisearch:v1.10.0'
+    image: getmeili/meilisearch:v1.10.0
+    restart: unless-stopped
     environment:
-      MEILI_MASTER_KEY: '${MEILISEARCH_MASTER_KEY}'
-    ports:
-      - '${FORWARD_MEILISEARCH_PORT:-7700}:7700'
-    volumes:
-      - 'meilisearch:/meili_data'
+      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:?set it in .env}
+    ports: ['127.0.0.1:${FORWARD_MEILISEARCH_PORT:-7700}:7700']
+    volumes: ['meilisearch:/meili_data']
     healthcheck:
-      test: set -o pipefail;curl -fsS http://localhost:7700/health | grep -q '{"status":"available"}'
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:7700/health']
       retries: 3
       timeout: 5s
-  prod:
-    build:
-      dockerfile: Dockerfile
-    ports:
-      - '3000:3000'
-    env_file:
-      - './.env'
+  app:
+    profiles: [app]
+    build: .
+    ports: ['3000:3000']
+    env_file: .env
+    environment:
+      DATABASE_HOST: mysql
+      MEILISEARCH_URL: http://meilisearch:7700
     depends_on:
       mysql:
         condition: service_healthy
       meilisearch:
         condition: service_healthy
-  dev:
-    build:
-      context: .
-      dockerfile: ./Dockerfile.dev
-    env_file:
-      - './.env'
-    ports:
-      - '3000:3000'
-    volumes:
-      - type: bind
-        source: .
-        target: /usr/src/app
-    depends_on:
-      mysql:
-        condition: service_healthy
-      meilisearch:
-        condition: service_healthy
+
 volumes:
-  mysql: ~
-  dev:
+  mysql:
   meilisearch:
-    driver: local

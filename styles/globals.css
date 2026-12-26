@@ -1,261 +1,304 @@
-/* --- Fonts --- */
-@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+@import 'tailwindcss';
+@import './themes.css';
 
-/* --- Tailwind v4 --- */
-@import "tailwindcss";
-
-/* ================================
-   Theme tokens (Tailwind v4)
-   ================================= */
+/* ── Scales ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Tailwind's own text sizes, radii and shadows are removed, as themes.css removes its colours, so only the ones DESIGN.md
+   describes exist. Sizes,
+   radii, shadows and easing are adapted from skiff-ui (MIT, see THIRD_PARTY_NOTICES.md). */
 @theme {
-  --container-2xl: 1400px;
-  --container-padding: 2rem;
+  --text-*: initial;
+  --text-display: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.04em;
+  --text-h1: 2.125rem;
+  --text-h1--line-height: 2.5rem;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: 1.75rem;
+  --text-h2--line-height: 2.125rem;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.75rem;
+  --text-h3--letter-spacing: -0.02em;
+  --text-h4: 1.1875rem;
+  --text-h4--line-height: 1.5625rem;
+  --text-h4--letter-spacing: -0.02em;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.5625rem;
+  --text-lead--letter-spacing: -0.01em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.3125rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
 
-  --font-dm-serif: "DM Serif Display", serif;
-  --font-geist: Geist, sans-serif;
+  /* Geist is a variable font, so Skiff's in-between weights are real. */
+  --font-weight-*: initial;
+  --font-weight-normal: 380;
+  --font-weight-medium: 470;
+  --font-weight-semibold: 560;
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-*: initial;
+  --radius-tag: 0.25rem;
+  --radius-row: 0.375rem;
+  --radius-poster: 0.5rem;
+  --radius-field: 0.625rem;
+  --radius-control-sm: 0.75rem;
+  --radius-control: 0.875rem;
+  --radius-control-lg: 1rem;
+  --radius-card: 0.75rem;
+  --radius-sheet: 1rem;
 
-  --color-base-50: rgb(var(--base-50));
-  --color-base-100: rgb(var(--base-100));
-  --color-base-200: rgb(var(--base-200));
-  --color-base-300: rgb(var(--base-300));
-  --color-base-400: rgb(var(--base-400));
-  --color-base-500: rgb(var(--base-500));
-  --color-base-600: rgb(var(--base-600));
-  --color-base-700: rgb(var(--base-700));
-  --color-base-800: rgb(var(--base-800));
-  --color-base-900: rgb(var(--base-900));
-  --color-base-950: rgb(var(--base-950));
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
 
-  --color-border: hsl(var(--base-100));
-  --color-input: hsl(var(--base-100));
-  --color-ring: hsl(var(--base-950));
-  --color-background: hsl(var(--white));
-  --color-foreground: hsl(var(--foreground));
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
+  --animate-*: initial;
+  --animate-pop-in: pop-in 200ms var(--ease-out);
+  --animate-pop-out: pop-out 120ms ease-in forwards;
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-out: fade-out 120ms ease-in forwards;
+  --animate-panel-in: panel-in 300ms var(--ease-out);
+  --animate-panel-out: panel-out 200ms ease-in forwards;
+  --animate-breathe: breathe 2s ease-in-out infinite;
+  --animate-spin: turn 750ms linear infinite;
 
-  --color-secondary: hsl(var(--base-50));
-  --color-secondary-foreground: hsl(var(--base-900));
-
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--base-500));
-
-  --color-accent: hsl(var(--base-50));
-  --color-accent-foreground: hsl(var(--base-900));
-
-  --color-popover: hsl(var(--base-50));
-  --color-popover-foreground: hsl(var(--base-950));
-
-  --color-card: hsl(var(--base-50));
-  --color-card-foreground: hsl(var(--base-950));
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-}
-
-@keyframes accordion-down {
-  from {
-    height: 0;
+  /* `scale`, `rotate` and `translate` are properties of their own, so these don't disturb a transform. */
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
   }
-  to {
-    height: var(--radix-accordion-content-height);
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      scale: 0.98;
+    }
   }
-}
-@keyframes accordion-up {
-  from {
-    height: var(--radix-accordion-content-height);
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
-  to {
-    height: 0;
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
   }
-}
-
-/* Dialog/Modal animations for Tailwind v4 */
-@keyframes enter {
-  from {
-    opacity: var(--tw-enter-opacity, 1);
-    transform: translate3d(
-        var(--tw-enter-translate-x, 0),
-        var(--tw-enter-translate-y, 0),
-        0
-      )
-      scale3d(
-        var(--tw-enter-scale, 1),
-        var(--tw-enter-scale, 1),
-        var(--tw-enter-scale, 1)
-      )
-      rotate(var(--tw-enter-rotate, 0));
+  @keyframes panel-in {
+    from {
+      translate: calc(100% + 1rem) 0;
+    }
   }
-}
-
-@keyframes exit {
-  to {
-    opacity: var(--tw-exit-opacity, 1);
-    transform: translate3d(
-        var(--tw-exit-translate-x, 0),
-        var(--tw-exit-translate-y, 0),
-        0
-      )
-      scale3d(
-        var(--tw-exit-scale, 1),
-        var(--tw-exit-scale, 1),
-        var(--tw-exit-scale, 1)
-      )
-      rotate(var(--tw-exit-rotate, 0));
+  @keyframes panel-out {
+    to {
+      translate: calc(100% + 1rem) 0;
+    }
   }
-}
-
-/* Base animation classes */
-.animate-in {
-  animation-name: enter;
-  animation-duration: 150ms;
-  --tw-enter-opacity: 0;
-}
-
-.animate-out {
-  animation-name: exit;
-  animation-duration: 150ms;
-  --tw-exit-opacity: 0;
-}
-
-/* Fade animations */
-.fade-in-0 {
-  --tw-enter-opacity: 0;
-}
-
-.fade-out-0 {
-  --tw-exit-opacity: 0;
-}
-
-/* Zoom animations */
-.zoom-in-95 {
-  --tw-enter-scale: 0.95;
-}
-
-.zoom-out-95 {
-  --tw-exit-scale: 0.95;
-}
-
-/* Slide animations */
-.slide-in-from-top-\[48\%\] {
-  --tw-enter-translate-y: -48%;
-}
-
-.slide-in-from-left-1\/2 {
-  --tw-enter-translate-x: -50%;
-}
-
-.slide-out-to-left-1\/2 {
-  --tw-exit-translate-x: -50%;
-}
-
-.slide-out-to-top-\[48\%\] {
-  --tw-exit-translate-y: -48%;
-}
-
-/* Slide from bottom (for sheets/drawers) */
-.slide-in-from-bottom {
-  --tw-enter-translate-y: 100%;
-}
-
-.slide-out-to-bottom {
-  --tw-exit-translate-y: 100%;
-}
-
-/* Slide from right */
-.slide-in-from-right {
-  --tw-enter-translate-x: 100%;
-}
-
-.slide-out-to-right {
-  --tw-exit-translate-x: 100%;
-}
-
-/* Slide from left */
-.slide-in-from-left {
-  --tw-enter-translate-x: -100%;
-}
-
-.slide-out-to-left {
-  --tw-exit-translate-x: -100%;
-}
-
-.container {
-  margin-inline: auto;
-}
-
-@font-face {
-  font-family: "Geist";
-  src: url("/Geist[wght].ttf") format("truetype");
-  font-weight: 100 200 300 400 500 600 700 800 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-.scrollable-grid-item {
-  max-height: calc(100vh - 1.5rem);
-  overflow: auto;
-}
-@media (min-width: 1024px) {
-  .lg\:scrollable-grid-item {
-    max-height: calc(100vh - 1.5rem);
-    overflow: auto;
+  @keyframes breathe {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 360deg;
+    }
   }
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Read where they are used, so they follow the theme and the mode there. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --shadow-*: initial;
+  --shadow-raised: 0 1px 2px rgb(var(--shade) / 6%), inset 0 1px 0 var(--edge);
+  --shadow-1:
+    0 1px 3px rgb(var(--shade) / var(--shadow-near)), 0 0 2px rgb(var(--shade) / 6%),
+    inset 0 1px 0 var(--edge);
+  --shadow-2:
+    0 10px 15px -3px rgb(var(--shade) / var(--shadow-near)),
+    0 4px 6px -2px rgb(var(--shade) / var(--shadow-close));
+  --shadow-3:
+    0 25px 50px -12px rgb(var(--shade) / var(--shadow-far)),
+    0 4px 12px -4px rgb(var(--shade) / var(--shadow-close));
 }
 
+/* Rarely needed: a role should already have a value for each mode. It stays out of a light island on a dark
+   page, like the miniatures in the settings. */
+@custom-variant dark {
+  &:where([data-mode='dark'], [data-mode='dark'] *):not(:where([data-mode='light'], [data-mode='light'] *)) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-mode='system'], [data-mode='system'] *):not(:where([data-mode='light'], [data-mode='light'] *)) {
+      @slot;
+    }
+  }
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 @layer base {
-  :root {
-    /* HSL tuples (examples — keep yours) */
-    --white: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
-    --primary: 11 72% 57%;
-    --primary-foreground: 210 40% 98%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    --radius: 0.5rem;
-
-    --muted: 210 40% 96.1%;
+  :root,
+  [data-mode] {
+    --shadow-near: 10%;
+    --shadow-close: 6%;
+    --shadow-far: 25%;
+    --edge: transparent;
+  }
+  [data-mode='dark'] {
+    --shadow-near: 30%;
+    --shadow-close: 25%;
+    --shadow-far: 55%;
+    --edge: var(--line-faint);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-mode='system'] {
+      --shadow-near: 30%;
+      --shadow-close: 25%;
+      --shadow-far: 55%;
+      --edge: var(--line-faint);
+    }
   }
 
-  .dark {
-    --white: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
   }
-}
 
-@layer base {
-  * {
-    @apply border-base-100;
+  html {
+    background: var(--surface-1);
   }
   body {
-    @apply bg-base-50 text-neutral-900;
+    @apply bg-surface-1 font-sans text-body font-normal antialiased;
+    text-rendering: optimizeLegibility;
   }
-  button {
-    @apply cursor-pointer;
+  /* An element with a mode of its own needs its own text colour, not the page's. */
+  :root,
+  [data-mode] {
+    color: var(--fg);
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  :disabled,
+  [data-disabled] {
+    cursor: default;
+  }
+
+  /* One focus ring for everything, only from the keyboard. (Browsers always show it on text fields.) */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* These receive focus from a script, not from Tab, and hold the real controls. */
+  [role='dialog']:focus-visible,
+  [role='menu']:focus-visible,
+  [role='listbox']:focus-visible {
+    outline: none;
+  }
+
+  /* The browser's own cross in a search field is blue. */
+  ::-webkit-search-cancel-button {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    background: var(--fg-secondary);
+    clip-path: polygon(
+      20% 28%, 28% 20%, 50% 42%, 72% 20%, 80% 28%, 58% 50%,
+      80% 72%, 72% 80%, 50% 58%, 28% 80%, 20% 72%, 42% 50%
+    );
+  }
+  ::selection {
+    background: var(--accent-track);
+  }
+  ::placeholder {
+    color: var(--fg-tertiary);
+    opacity: 1;
+  }
+  * {
+    scrollbar-color: var(--fg-disabled) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* A spinner that stands still looks stuck: it fades instead. */
+  .animate-spin {
+    animation: breathe 2s ease-in-out infinite !important;
+  }
+}
+
+/* The shape of lucide's star, five times. What fills it is the element's background (see SmallRating). */
+@utility five-stars {
+  display: inline-block;
+  width: 5em;
+  height: 1em;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E") 0 0 / 1em 1em repeat-x;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Fingers need a larger target than the control looks: an invisible edge around it. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/* An overlay above a background colour, for a control that has one of its own. */
+@utility layer-overlay {
+  background-image: linear-gradient(var(--overlay), var(--overlay));
+}
+@utility layer-overlay-strong {
+  background-image: linear-gradient(var(--overlay-strong), var(--overlay-strong));
+}
+
+/* Behind text that lies on a picture. It is as high as the text, so the text is readable on any picture: solid behind
+   it, and it fades out in the padding above it, which must be --fade high. On a card, where stars lie on it, the solid
+   part is all of poster-shade (`[--part:100%]`). `pnpm contrast` checks both. */
+@utility picture-shade {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--poster-shade) var(--part, 80%), transparent) calc(100% - var(--fade, 4rem)),
+    transparent
+  );
+}
+
+/* The focus ring of a control on a picture, where one colour can't be seen on all of them: white, inside a dark edge. */
+@utility picture-focus {
+  &:focus-visible {
+    outline-color: var(--on-poster);
+    box-shadow: 0 0 0 5px var(--poster-chip);
   }
 }

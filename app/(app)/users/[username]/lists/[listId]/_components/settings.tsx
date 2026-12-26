@@ -1,7 +1,7 @@
 'use client';
 
+import SubmitButton from '@/components/submitButton';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -9,93 +9,108 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select';
 import { capitalizeFirst } from '@/lib/capitalizeFirst';
+import type { UserListType } from '@/prisma/generated/enums';
 import { api } from '@/trpc/react';
-import { UserList, UserListType } from '@/prisma/generated/browser';
 import { List, ListOrdered, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
-const SettingsView = ({
-  list,
-}: {
-  list: UserList;
-  user: { id: number; username: string };
-}) => {
+const SettingsView = ({ list, username }: { list: { id: number; name: string; type: UserListType }; username: string }) => {
   const [selectedType, setSelectedType] = useState<UserListType>(list.type);
   const router = useRouter();
-  const setType = api.list.setType.useMutation({
+  const id = useId();
+  const setType = api.list.update.useMutation({
     onSuccess: () => {
-      toast.success(`Set type to ${selectedType}`);
+      toast.success(`The list is now ${selectedType}`);
       router.refresh();
+    },
+    onError: error => {
+      setSelectedType(list.type);
+      toast.error(`The type couldn’t be changed: ${error.message}`);
     },
   });
 
+  const [confirming, setConfirming] = useState(false);
+  const remove = api.list.delete.useMutation({
+    onSuccess: () => {
+      toast.success(`${list.name} deleted`);
+      router.push(`/@${username}`);
+      router.refresh();
+    },
+    onError: error => toast.error(`The list wasn’t deleted: ${error.message}`),
+  });
+
   return (
-    <Dialog>
+    <Dialog onOpenChange={() => setConfirming(false)}>
       <DialogTrigger asChild>
-        <Button
-          className="aspect-square w-9 px-0"
-          variant={'outline'}
-          size={'sm'}
-        >
-          <Settings className="stroke-base-600" />
+        <Button size="icon" variant="outline" aria-label="List settings">
+          <Settings />
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex flex-col gap-4 p-4">
-        <DialogHeader className="sr-only">
-          <DialogTitle>Settings</DialogTitle>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>List settings</DialogTitle>
         </DialogHeader>
-        <Label>Appearance</Label>
-        <Card>
-          <CardContent className="divide-y divide-base-100 p-0 pe-2 ps-4">
-            <div className="flex items-center justify-between py-2">
-              <div className="whitespace-nowrap text-sm font-medium text-base-600">
-                Type
-              </div>
-              <div className="w-fit">
-                <Select
-                  value={selectedType}
-                  onValueChange={type => {
-                    setSelectedType(type as UserListType);
-                    setType.mutate({ type, listId: list.id });
-                  }}
-                >
-                  <SelectTrigger className="min-w-32">
-                    {capitalizeFirst(selectedType)}
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      value={'unordered'}
-                      className="cursor-pointer hover:bg-base-400"
-                    >
-                      <div className="flex items-center gap-2">
-                        <List className="size-3 stroke-base-600" /> Unordered
-                      </div>
-                    </SelectItem>
-                    <SelectItem
-                      value={'ordered'}
-                      className="cursor-pointer hover:bg-base-400"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ListOrdered className="size-3 stroke-base-600" />{' '}
-                        Ordered
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-col">
+            <label htmlFor={id} className="font-medium">
+              Type
+            </label>
+            <p id={`${id}-hint`} className="text-small text-fg-secondary">
+              An ordered list numbers its posters.
+            </p>
+          </div>
+          <Select
+            value={selectedType}
+            onValueChange={type => {
+              setSelectedType(type as UserListType);
+              setType.mutate({ type: type as UserListType, listId: list.id });
+            }}
+            disabled={setType.isPending}
+          >
+            <SelectTrigger
+              id={id}
+              aria-describedby={`${id}-hint`}
+              className="w-40 shrink-0"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(['unordered', 'ordered'] as const).map(type => {
+                const Icon = type === 'ordered' ? ListOrdered : List;
+                return (
+                  <SelectItem key={type} value={type}>
+                    <span className="flex items-center gap-2">
+                      <Icon className="size-4" /> {capitalizeFirst(type)}
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-line-faint pt-4">
+          <p className="text-small text-pretty text-fg-secondary">
+            {confirming ? 'The list and its challenges are deleted. What you logged stays.' : 'Delete the list. What you logged stays.'}
+          </p>
+          <SubmitButton
+            variant="destructive"
+            className="w-auto"
+            isPending={remove.isPending || remove.isSuccess}
+            onClick={() => (confirming ? remove.mutate({ listId: list.id }) : setConfirming(true))}
+          >
+            {confirming ? 'Delete it' : 'Delete list'}
+          </SubmitButton>
+        </div>
       </DialogContent>
     </Dialog>
   );

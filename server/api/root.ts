@@ -1,43 +1,33 @@
 import { createCallerFactory, createTRPCRouter } from '@/server/api/trpc';
-import { dashboardRouter } from './routers/dashboard';
-import { settingsRouter } from './routers/settings';
-import { githubRouter } from './routers/github';
-import { userEntryRouter } from './routers/userEntry';
-import { listRouter } from './routers/list';
-import { entriesRouter } from './routers/entries';
-import { importRouter } from './routers/import';
+import { accountRouter } from './routers/account';
 import { authRouter } from './routers/auth';
-import { userListRouter } from './routers/userList';
 import { communityRouter } from './routers/community';
-import { entryRouter } from './routers/entry';
+import { dashboardRouter } from './routers/dashboard';
+import { entriesRouter } from './routers/entries';
+import { githubRouter } from './routers/github';
+import { importRouter } from './routers/import';
+import { listRouter } from './routers/list';
+import { settingsRouter } from './routers/settings';
+import { socialRouter } from './routers/social';
+import { transferRouter } from './routers/transfer';
+import { userEntryRouter } from './routers/userEntry';
 
-/**
- * This is the primary router for your server.
- *
- * All routers added in /api/routers should be manually added here.
- */
 export const appRouter = createTRPCRouter({
+  account: accountRouter,
   auth: authRouter,
-  dashboard: dashboardRouter,
-  settings: settingsRouter,
-  github: githubRouter,
-  userEntry: userEntryRouter,
-  list: listRouter,
-  entries: entriesRouter,
-  entry: entryRouter,
-  import: importRouter,
-  userList: userListRouter,
   community: communityRouter,
+  dashboard: dashboardRouter,
+  entries: entriesRouter,
+  github: githubRouter,
+  import: importRouter,
+  list: listRouter,
+  settings: settingsRouter,
+  social: socialRouter,
+  transfer: transferRouter,
+  userEntry: userEntryRouter,
 });
 
-// export type definition of API
 export type AppRouter = typeof appRouter;
 
-/**
- * Create a server-side caller for the tRPC API.
- * @example
- * const trpc = createCaller(createContext);
- * const res = await trpc.post.all();
- *       ^? Post[]
- */
+/** Calls procedures on the server: from pages, API v1 and tests. */
 export const createCaller = createCallerFactory(appRouter);

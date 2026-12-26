@@ -200,7 +200,7 @@ export type EntryProductionCompanyGroupByOutputType = {
   _max: EntryProductionCompanyMaxAggregateOutputType | null
 }
 
-type GetEntryProductionCompanyGroupByPayload<T extends EntryProductionCompanyGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryProductionCompanyGroupByPayload<T extends EntryProductionCompanyGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryProductionCompanyGroupByOutputType, T['by']> &
       {
@@ -1211,6 +1211,11 @@ export type EntryProductionCompanyFindManyArgs<ExtArgs extends runtime.Types.Ext
    * Skip the first `n` EntryProductionCompanies.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryProductionCompanies.
+   */
   distinct?: Prisma.EntryProductionCompanyScalarFieldEnum | Prisma.EntryProductionCompanyScalarFieldEnum[]
 }
 

@@ -43,14 +43,12 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
   const [trpcClient] = useState(() =>
     api.createClient({
       links: [
-        loggerLink({
-          enabled: op =>
-            process.env.NODE_ENV === 'development' ||
-            (op.direction === 'down' && op.result instanceof Error),
-        }),
+        // Only while developing: it prints what was sent, and that may be a password.
+        loggerLink({ enabled: () => process.env.NODE_ENV === 'development' }),
         splitLink({
           condition(op) {
-            return (op?.path ?? "").startsWith('auth.');
+            // These set the session cookie, and a streamed answer has sent its headers before they can.
+            return op.path.startsWith('auth.') || op.path.startsWith('account.');
           },
           true: httpBatchLink({
             transformer: SuperJSON,

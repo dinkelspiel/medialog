@@ -1,193 +1,81 @@
 'use client';
 
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import EmptyState from '@/components/emptyState';
+import Error from '@/components/error';
+import PersonRow from '@/components/social/personRow';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { User, UserEntry, UserFollow } from '@/prisma/generated/browser';
-import Link from 'next/link';
-import React, { useState } from 'react';
-import FollowButton from './followButton';
-import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
+import type { Profile } from '@/server/profile';
+import { api } from '@/trpc/react';
+import { useState } from 'react';
 
-const UserCard = ({
-  user,
-}: {
-  user: User & { following: UserFollow[]; followers: UserFollow[] };
-}) => {
-  const authUser = useAuthUser();
+const kinds = [
+  { kind: 'following', label: 'Following', empty: 'Not following anyone yet' },
+  { kind: 'followers', label: 'Followers', empty: 'No followers yet' },
+] as const;
+type Kind = (typeof kinds)[number]['kind'];
+
+const stat = 'flex min-w-0 flex-col items-center justify-center rounded-row px-3 py-0.5';
+const Stat = ({ value, label }: { value: number; label: string }) => (
+  <>
+    <span className="text-h4 font-semibold leading-6 tabular-nums">{value}</span>
+    <span className="whitespace-nowrap text-small leading-4 text-fg-secondary">{label}</span>
+  </>
+);
+
+/** The four numbers of a profile. Two of them open the people behind them. */
+const Stats = ({ user, counts, className }: { user: Profile['user']; counts: Profile['counts']; className?: string }) => {
+  const [kind, setKind] = useState<Kind>('followers');
+  const [open, setOpen] = useState(false);
+
   return (
-    <React.Fragment key={user.username}>
-      <Link href={`/@${user.username}`}>
-        <div className="flex flex-col">
-          <div className="font-semibold">{user.username}</div>
-          <div className="text-sm text-base-500">
-            {user.followers.filter(e => e.isFollowing).length} followers,
-            following {user.following.filter(e => e.isFollowing).length}
-          </div>
-        </div>
-      </Link>
-      <div className="flex flex-row justify-end">
-        {authUser && authUser.username !== user.username && (
-          <FollowButton user={user} />
-        )}
-      </div>
-    </React.Fragment>
-  );
-};
-
-const UserList = ({
-  users,
-}: {
-  users: (UserFollow & {
-    follow: User & { following: UserFollow[]; followers: UserFollow[] };
-  } & { user: User & { following: UserFollow[]; followers: UserFollow[] } })[];
-}) => {
-  return (
-    <div className="py-6">
-      <div className="grid grid-cols-[1fr_96px] items-center gap-3">
-        {users
-          .filter(e => e.isFollowing)
-          .map(user => {
-            if (user.follow) {
-              return <UserCard key={user.follow.id} user={user.follow} />;
-            }
-
-            if (user.user) {
-              return <UserCard key={user.user.id} user={user.user} />;
-            }
-          })}
-      </div>
+    <div className={cn('grid w-full grid-cols-4 gap-1 lg:flex lg:w-auto', className)}>
+      <div className={stat}><Stat value={counts.completed} label="Completed" /></div>
+      <div className={stat}><Stat value={counts.thisYear} label="This year" /></div>
+      {kinds.map(({ kind, label }) => (
+        <button
+          key={kind}
+          type="button"
+          aria-haspopup="dialog"
+          className={cn(stat, '-outline-offset-2 hover:bg-overlay')}
+          onClick={() => {
+            setKind(kind);
+            setOpen(true);
+          }}
+        >
+          <Stat value={counts[kind]} label={label} />
+        </button>
+      ))}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{user.username}</SheetTitle>
+            <SheetDescription className="sr-only">Who they follow and who follows them.</SheetDescription>
+          </SheetHeader>
+          <Tabs value={kind} onValueChange={value => setKind(value as Kind)} className="flex flex-col gap-2">
+            <TabsList>
+              {kinds.map(({ kind, label }) => <TabsTrigger key={kind} value={kind}>{label}</TabsTrigger>)}
+            </TabsList>
+            {kinds.map(({ kind, empty }) => (
+              <TabsContent key={kind} value={kind}>
+                <People userId={user.id} kind={kind} empty={empty} />
+              </TabsContent>
+            ))}
+          </Tabs>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };
 
-export const Stats = ({
-  profileUser,
-  className,
-}: {
-  profileUser: User & {
-    userEntries: UserEntry[];
-    followers: (UserFollow & {
-      user: User & { following: UserFollow[]; followers: UserFollow[] };
-    })[];
-    following: (UserFollow & {
-      follow: User & { following: UserFollow[]; followers: UserFollow[] };
-    })[];
-  };
-  className?: string;
-}) => {
-  const authUser = useAuthUser();
-  const [page, setPage] = useState<'Following' | 'Followers'>('Followers');
-
-  return (
-    <div className={cn('flex justify-center', className ?? '')}>
-      <div className="grid w-full grid-cols-[1fr_1fr_2fr] items-center justify-between px-6 sm:flex sm:w-max sm:flex-row sm:justify-start sm:gap-6 sm:px-0">
-        <div className="flex flex-col">
-          <div className="text-center text-2xl font-semibold">
-            {
-              profileUser.userEntries.filter(e => e.status === 'completed')
-                .length
-            }
-          </div>
-          <div className="text-center text-sm text-base-500">Watched</div>
-        </div>
-        <div className="flex flex-col">
-          <div className="text-center text-2xl font-semibold">
-            {
-              profileUser.userEntries.filter(
-                e =>
-                  (e.watchedAt
-                    ? e.watchedAt?.getTime() >
-                      new Date(new Date().getFullYear().toString()).getTime()
-                    : false) && e.status === 'completed'
-              ).length
-            }
-          </div>
-          <div className="whitespace-nowrap text-center text-sm text-base-500">
-            This Year
-          </div>
-        </div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <div className="grid cursor-pointer grid-cols-2 sm:flex sm:flex-row sm:gap-6">
-              <div
-                className="flex flex-col"
-                onMouseOver={() => setPage('Following')}
-              >
-                <div className="text-center text-2xl font-semibold">
-                  {profileUser.following.filter(e => e.isFollowing).length}
-                </div>
-                <div className="text-center text-sm text-base-500">
-                  Following
-                </div>
-              </div>
-              <div
-                className="flex flex-col"
-                onMouseOver={() => setPage('Followers')}
-              >
-                <div className="text-center text-2xl font-semibold">
-                  {profileUser.followers.filter(e => e.isFollowing).length}
-                </div>
-                <div className="text-center text-sm text-base-500">
-                  Followers
-                </div>
-              </div>
-            </div>
-          </SheetTrigger>
-          <SheetContent className="max-w-[450px]! min-[450px]:max-w-dvw">
-            <SheetHeader>
-              <SheetTitle className="flex flex-row gap-6">
-                <div
-                  className={cn(
-                    `cursor-pointer px-2 pb-1 text-lg font-semibold text-base-500`,
-                    {
-                      'border-b border-b-black text-base-900':
-                        page === 'Following',
-                    }
-                  )}
-                  onClick={() => setPage('Following')}
-                >
-                  Following
-                </div>
-                <div
-                  className={cn(
-                    `cursor-pointer px-2 pb-1 text-lg font-semibold text-base-500`,
-                    {
-                      'border-b border-b-black text-base-900':
-                        page === 'Followers',
-                    }
-                  )}
-                  onClick={() => setPage('Followers')}
-                >
-                  Followers
-                </div>
-              </SheetTitle>
-            </SheetHeader>
-            <UserList
-              users={
-                (page === 'Followers'
-                  ? profileUser.followers
-                  : profileUser.following) as (UserFollow & {
-                  follow: User & {
-                    following: UserFollow[];
-                    followers: UserFollow[];
-                  };
-                } & {
-                  user: User & {
-                    following: UserFollow[];
-                    followers: UserFollow[];
-                  };
-                })[]
-              }
-            />
-          </SheetContent>
-        </Sheet>
-      </div>
-    </div>
-  );
+const People = ({ userId, kind, empty }: { userId: number; kind: Kind; empty: string }) => {
+  const people = api.social.follows.useQuery({ userId, kind });
+  if (people.isPending) return <Skeleton className="mt-2 h-10" />;
+  if (people.isError) return <Error title="This couldn’t be loaded">{people.error.message}</Error>;
+  if (people.data.length === 0) return <EmptyState ghost="rows" title={empty} />;
+  return <ul>{people.data.map(person => <PersonRow key={person.id} person={person} />)}</ul>;
 };
+
+export default Stats;

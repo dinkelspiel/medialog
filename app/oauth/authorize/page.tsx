@@ -1,10 +1,17 @@
-import Logo from '@/components/icons/logo';
+import ErrorMessage from '@/components/error';
+import CenteredLayout from '@/components/layouts/centered';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { validateSessionToken } from '@/server/auth/validateSession';
-import { Check, Library, ListChecks, Star } from 'lucide-react';
+import { Library, ListChecks, Star } from 'lucide-react';
+import { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { decide } from './actions';
+import Decision from './decision';
 import { backTo, checkClient, pickParams, requestError } from './request';
+
+export const metadata: Metadata = { title: 'Connect an app | Medialog' };
 
 const Page = async ({
   searchParams,
@@ -16,15 +23,15 @@ const Page = async ({
 
   if ('error' in checked) {
     return (
-      <main className="grid h-dvh w-full items-center justify-center bg-base-100">
-        <div className="grid w-[350px] gap-4">
-          <Logo className="mb-2" />
-          <h3 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">
-            Can’t connect this app
-          </h3>
-          <p className="text-sm text-base-500">{checked.error}</p>
-        </div>
-      </main>
+      <CenteredLayout title="Can’t connect this app">
+        <ErrorMessage title={checked.error}>
+          Nothing was shared. Go back to the app and try again, or tell whoever
+          made it.
+        </ErrorMessage>
+        <Button asChild size="lg" variant="outline">
+          <Link href="/">Go to Medialog</Link>
+        </Button>
+      </CenteredLayout>
     );
   }
 
@@ -47,44 +54,47 @@ const Page = async ({
   ];
 
   return (
-    <main className="grid min-h-dvh w-full items-center justify-center bg-base-100 p-4">
-      <form action={decide} className="grid w-full max-w-[380px] gap-8">
+    <CenteredLayout
+      title={
+        <span className="wrap-anywhere">
+          {name} wants to connect to your Medialog account
+        </span>
+      }
+      description={
+        <span className="inline-flex max-w-full items-center gap-2">
+          Signed in as
+          <Avatar aria-hidden className="size-5 text-caption">
+            <AvatarFallback>{user.username[0]?.toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <span className="truncate font-medium text-fg">@{user.username}</span>
+        </span>
+      }
+    >
+      <form action={decide} className="flex flex-col gap-6">
         {Object.entries(params).map(([k, v]) =>
           typeof v === 'string' ? <input key={k} type="hidden" name={k} value={v} /> : null
         )}
-        <div className="grid gap-2">
-          <Logo className="mb-2" />
-          <h3 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">
-            {name} wants to connect to your Medialog account
-          </h3>
-          <p className="text-sm text-base-500">
-            Signed in as <span className="font-medium text-base-900">@{user.username}</span>
-          </p>
+        <div className="rounded-card border bg-surface-2 p-4 sm:p-5">
+          <h2 className="text-body font-medium wrap-anywhere">
+            {name} will be able to:
+          </h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {can.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex gap-3 text-body text-fg-secondary">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-poster bg-accent-tint text-accent-fg">
+                  <Icon aria-hidden className="size-4" />
+                </span>
+                <span className="self-center text-pretty">{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="grid gap-3 rounded-xl border border-base-200 bg-base-50 p-4">
-          <p className="text-sm font-medium text-base-900">{name} will be able to:</p>
-          {can.map(({ icon: Icon, text }) => (
-            <div key={text} className="flex items-start gap-3 text-sm text-base-600">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-base-200 text-base-600">
-                <Icon className="size-3.5" />
-              </div>
-              <span className="pt-1">{text}</span>
-            </div>
-          ))}
-        </div>
-        <div className="grid gap-2">
-          <Button type="submit" name="decision" value="allow" size="sm" className="w-full">
-            <Check className="size-4" /> Allow
-          </Button>
-          <Button type="submit" name="decision" value="deny" size="sm" variant="outline" className="w-full">
-            Deny
-          </Button>
-          <p className="text-xs text-base-400">
-            You can disconnect {name} at any time from {name} itself.
-          </p>
-        </div>
+        <Decision />
+        <p className="text-center text-small text-pretty text-fg-tertiary wrap-anywhere">
+          You can disconnect {name} at any time, in Settings under Devices and apps.
+        </p>
       </form>
-    </main>
+    </CenteredLayout>
   );
 };
 

@@ -1,242 +1,195 @@
+import { EntryLink } from '@/app/(app)/_components/EntryIslandContext';
+import { hasPicture, Poster } from '@/components/picture';
+import SectionLabel from '@/components/sectionLabel';
 import SmallRating from '@/components/smallRating';
-import { Entry, User, UserEntry, UserFollow } from '@/prisma/generated/browser';
-import { cn } from '@/lib/utils';
-import { Diary } from './diary';
-import { Calendar } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
-import Image from 'next/image';
-import { ServerEntryTitleForUser } from './serverUserEntryTitle';
-import { Lists } from './lists';
-import Link from 'next/link';
-import GenreOverview from './genreOverview';
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 import StyleHeader from '@/components/styleHeader';
+import { Progress } from '@/components/ui/progress';
+import { progressText } from '@/lib/library';
+import { cn } from '@/lib/utils';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import type { Profile } from '@/server/profile';
+import { CalendarRange, ChevronRight, Flame } from 'lucide-react';
+import Link from 'next/link';
+import { ReactNode } from 'react';
+import Genres from './genres';
+import NewList from './newList';
 
-export const ProfileSidebar = ({
-  profileUser,
-  ratings,
-  totalRatings,
-  className,
-  diary,
-  lists,
-}: {
-  profileUser: User & {
-    userEntries: (UserEntry & { entry: Entry })[];
-    followers: (UserFollow & { user: User })[];
-    following: (UserFollow & { follow: User })[];
-  };
-  ratings: number[];
-  totalRatings: number;
-  className: string;
-  diary: Diary;
-  lists: Lists;
-}) => {
-  const monthOrder = [
-    'DEC',
-    'NOV',
-    'OCT',
-    'SEP',
-    'AUG',
-    'JUL',
-    'JUN',
-    'MAY',
-    'APR',
-    'MAR',
-    'FEB',
-    'JAN',
-  ];
+/** The first few posters of a collection, overlapping. */
+const PosterFan = ({ posters }: { posters: string[] }) => (
+  <div aria-hidden className="flex">
+    {posters.filter(hasPicture).map((posterPath, idx) => (
+      <Poster key={posterPath + idx} entry={{ posterPath }} sizes="80px" className="w-20 shadow-2 not-first:-ml-6" />
+    ))}
+  </div>
+);
 
-  const startOfDay = new Date();
-  startOfDay.setUTCHours(0, 0, 0, 0);
+/** A link around a fan of posters. */
+const fanLink = '-mx-2 flex flex-col gap-2 rounded-card p-2 hover:bg-overlay';
+const Nothing = ({ children }: { children: ReactNode }) => <p className="text-small text-fg-secondary">{children}</p>;
+
+const month = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+
+export const ProfileSidebar = ({ profile, className }: { profile: Profile; className?: string }) => {
+  const { user, own, streak, diary, planned, inProgress, ratings, lists, years } = profile;
+  const tallest = Math.max(...ratings.bars);
+  // The diary comes newest first, so each month is one run of days.
+  const months: { name: string; days: typeof diary }[] = [];
+  for (const entry of diary) {
+    const name = month(entry.day);
+    const last = months.at(-1);
+    if (last?.name === name) last.days.push(entry);
+    else months.push({ name, days: [entry] });
+  }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)}>
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between border-b border-b-base-200 pb-2 font-dm-serif text-3xl font-semibold">
-          Watchlist
-          <span className="ms-auto flex items-end font-geist text-sm text-base-500">
-            {
-              profileUser.userEntries.filter(e => e.status === 'planning')
-                .length
-            }
-          </span>
-        </div>
-        <Link
-          className="group flex cursor-pointer flex-col gap-2"
-          href={`/@${profileUser.username}/watchlist`}
-        >
-          <div className="flex flex-row justify-center rounded-md shadow-slate-900/50 ring-slate-900 ring-offset-2 transition-all duration-150 group-hover:shadow-lg group-hover:ring-4">
-            {profileUser.userEntries
-              .filter(e => e.status === 'planning')
-              // .sort(() => Math.random() - 0.5)
-              .slice(0, 4)
-              .map((watchlist, idx) => (
-                <Image
-                  key={watchlist.id}
-                  src={watchlist.entry.posterPath}
-                  alt={watchlist.entry.originalTitle}
-                  width={80}
-                  height={120}
-                  className={cn(
-                    `${idx !== 0 && 'ms-[-24px]'} h-[120px] w-[80px] rounded-md shadow-lg`
-                  )}
-                  style={{ zIndex: idx }}
-                />
-              ))}
-          </div>
-        </Link>
+    <div className={cn('flex min-w-0 flex-col gap-8', className)}>
+      {years.length > 0 && (
+        <nav aria-label="Years" className="flex flex-col gap-3">
+          <StyleHeader>Year in review</StyleHeader>
+          <ul className="flex flex-wrap gap-2">
+            {years.slice(0, 8).map(year => (
+              <li key={year}>
+                <Link
+                  href={`/@${user.username}/year/${year}`}
+                  className="flex h-8.25 items-center gap-1.5 rounded-full border px-3 text-small font-medium tabular-nums hover:bg-overlay pointer-coarse:h-10"
+                >
+                  <CalendarRange className="size-4 text-fg-secondary" /> {year}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
-        {profileUser.userEntries.filter(e => e.status === 'watching').length >
-          0 && (
-          <div className="flex flex-col gap-4">
-            <StyleHeader>
-              In Progress
-              <span className="ms-auto flex items-end font-geist text-sm text-base-500">
-                {
-                  profileUser.userEntries.filter(e => e.status === 'watching')
-                    .length
-                }
-              </span>
-            </StyleHeader>
-            {profileUser.userEntries
-              .filter(e => e.status === 'watching')
-              .map(entry => (
-                <div className="flex flex-col gap-1.5" key={entry.id}>
-                  <div className="whitespace-break-spaces text-sm font-medium text-base-900">
-                    <EntryRedirect
-                      entryId={entry.entry.id}
-                      entrySlug={entry.entry.slug}
-                    >
-                      <ServerEntryTitleForUser entryId={entry.entry.id} />
-                    </EntryRedirect>
+      {inProgress.count > 0 && (
+        <section className="flex flex-col gap-3">
+          <StyleHeader count={inProgress.count}>In progress</StyleHeader>
+          <ul className="flex flex-col gap-3">
+            {inProgress.entries.map(({ id, entry, progress }) => {
+              const title = getUserTitleFromEntry(entry);
+              return (
+                <li className="flex flex-col gap-1.5" key={id}>
+                  <div className="flex items-baseline justify-between gap-3 text-small">
+                    <EntryLink entryId={entry.id} title={title} className="min-w-0 truncate rounded-tag font-medium hover:underline pointer-coarse:py-2">
+                      {title}
+                    </EntryLink>
+                    <span className="shrink-0 tabular-nums text-fg-secondary">
+                      {progress > 0 ? progressText(progress, entry).replace(/^\w+ /, '') : 'Not begun'}
+                    </span>
                   </div>
                   <Progress
-                    value={(entry.progress / entry.entry.length) * 100}
+                    value={entry.length > 0 ? Math.min(100, (progress / entry.length) * 100) : 0}
+                    aria-label={`Progress in ${title}`}
                   />
-                </div>
-              ))}
-          </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <StyleHeader count={planned.count}>Watchlist</StyleHeader>
+        {planned.count === 0 ? (
+          <Nothing>Nothing planned yet.</Nothing>
+        ) : (
+          <Link className={fanLink} href={`/@${user.username}/watchlist`}>
+            <PosterFan posters={planned.posters} />
+            <span className="flex items-center gap-1 text-small font-medium text-fg-secondary">
+              All of {own ? 'your' : 'their'} media <ChevronRight className="size-4" />
+            </span>
+          </Link>
         )}
-      </div>
-      <div className="flex flex-col items-center gap-4 lg:items-start">
-        <StyleHeader>
-          Ratings
-          <span className="ms-auto flex items-end font-geist text-sm text-base-500">
-            {totalRatings}
-          </span>
-        </StyleHeader>
-        <div className="flex w-full flex-row items-end justify-between gap-2 2xl:w-[250px]">
-          <SmallRating rating={20} className="pb-1" />
-          <div className="flex w-[135px] flex-row items-end gap-0.5 border-b border-b-base-200 pb-1">
-            {ratings.map((ratingPercentage, idx) => (
-              <div
-                key={idx}
-                className="w-full bg-base-300"
-                style={{ height: 110 * ratingPercentage }}
-              ></div>
-            ))}
-          </div>
-          <SmallRating rating={100} className="pb-1" />
-        </div>
-      </div>
-      <GenreOverview profileUser={profileUser} />
-      <div className="flex flex-col gap-4">
-        <StyleHeader>
-          Diary
-          <span className="ms-auto flex items-end font-geist text-sm text-base-500">
-            {profileUser.dailyStreakLength} Day Streak
-          </span>
-        </StyleHeader>
-        {profileUser.dailyStreakLength != 0 &&
-          !(
-            profileUser.dailyStreakUpdated.getTime() > startOfDay.getTime()
-          ) && (
-            <div className="w-full rounded-md border bg-red-500 py-1 text-center text-sm text-white">
-              Daily streak hasn{"'"}t been updated
-            </div>
-          )}
-        {Object.keys(diary)
-          .sort((a, b) => {
-            const aMonth = a.split('-')[0]!;
-            const aYear = Number(a.split('-')[1]!);
+      </section>
 
-            const bMonth = b.split('-')[0]!;
-            const bYear = Number(b.split('-')[1]!);
-
-            if (aYear !== bYear) {
-              return bYear - aYear;
-            }
-
-            return monthOrder.indexOf(aMonth) - monthOrder.indexOf(bMonth);
-          })
-          .map(month => (
-            <div className="grid grid-cols-[42px_1fr] gap-2" key={month}>
-              <div className="flex flex-col items-center gap-1">
-                <Calendar />
-                <div className="text-center text-[11px] font-semibold text-base-900">
-                  {month.split('-')[0]!}
-                </div>
-              </div>
-              <div className="flex flex-col items-start gap-2 text-sm font-medium">
-                {diary[month]!.map((day, idx) => (
-                  <div
-                    className="grid grid-cols-[17.5px_1fr] items-start gap-2"
-                    key={month + day.title + idx}
-                  >
-                    <div className="text-base-500">{day.day}</div>
-                    <EntryRedirect
-                      entryId={day.entryId}
-                      entrySlug={day.entrySlug}
-                    >
-                      <div className="whitespace-break-spaces text-base-900">
-                        {day.title}
-                      </div>
-                    </EntryRedirect>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-      </div>
-      <div className="flex flex-col items-center gap-4 lg:items-start">
-        <StyleHeader>
-          Lists
-          <span className="ms-auto flex items-end font-geist text-sm text-base-500">
-            {lists.length}
-          </span>
-        </StyleHeader>
-        <div className="flex w-full flex-col items-center gap-4 2xl:w-[250px]">
-          {lists.map(list => (
-            <Link
-              key={list.id}
-              className="group flex cursor-pointer flex-col gap-2"
-              href={`/@${profileUser.username}/lists/${list.id}`}
+      {ratings.count > 0 && (
+        <section className="flex flex-col gap-3">
+          <StyleHeader count={ratings.count}>Ratings</StyleHeader>
+          <div className="flex flex-col gap-1.5">
+            <div
+              role="img"
+              aria-label={`How many of each rating: ${ratings.bars.map((count, idx) => `${(idx + 1) / 2} stars ${count}`).join(', ')}`}
+              className="flex h-20 items-end gap-0.5 border-b border-line-faint"
             >
-              <div className="flex flex-row justify-center rounded-md shadow-slate-900/50 ring-slate-900 ring-offset-2 transition-all duration-150 group-hover:shadow-lg group-hover:ring-4">
-                {list.posterUrls.map((posterUrl, idx) => (
-                  <Image
-                    key={posterUrl}
-                    src={posterUrl}
-                    alt={list.name}
-                    width={80}
-                    height={120}
-                    className={cn(
-                      `${idx !== 0 && 'ms-[-24px]'} h-[120px] w-[80px] rounded-md shadow-lg`
-                    )}
-                    style={{ zIndex: idx }}
-                  />
-                ))}
-              </div>
-              <div className="flex justify-between gap-2 text-sm">
-                <div>{list.name}</div>
-                <div className="flex items-end text-sm text-base-600">
-                  {list.mediaCount}
-                </div>
-              </div>
-            </Link>
+              {ratings.bars.map((count, idx) => (
+                <div
+                  key={idx}
+                  title={`${(idx + 1) / 2} stars: ${count}`}
+                  className="flex-1 rounded-t-[3px] bg-accent"
+                  style={{ height: `${(count / tallest) * 100}%` }}
+                />
+              ))}
+            </div>
+            <div aria-hidden className="flex justify-between">
+              <SmallRating rating={10} />
+              <SmallRating rating={100} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      <Genres genres={profile.genres} />
+
+      <section className="flex flex-col gap-3">
+        <StyleHeader
+          action={
+            <span className="flex shrink-0 items-center gap-1 text-small tabular-nums text-fg-secondary" title={`Longest: ${streak.longest} days`}>
+              <Flame className={cn('size-4', streak.length > 0 && 'text-accent-fg')} />
+              {streak.length} day streak
+            </span>
+          }
+        >
+          Diary
+        </StyleHeader>
+        {own && streak.length > 0 && !streak.today && (
+          <Nothing>Nothing logged today. The streak ends at midnight.</Nothing>
+        )}
+        {diary.length === 0 && <Nothing>Nothing completed yet.</Nothing>}
+        {months.map(({ name, days }) => (
+          <div className="flex flex-col gap-1" key={name}>
+            <SectionLabel>{name}</SectionLabel>
+            <ul className="-mx-2">
+              {days.map(({ id, day, entry }) => {
+                const title = getUserTitleFromEntry(entry);
+                return (
+                  <li key={id} className="border-b border-line-faint last:border-b-0">
+                    <EntryLink
+                      entryId={entry.id}
+                      title={title}
+                      className="flex w-full items-baseline gap-2 px-2 py-1.5 text-small -outline-offset-2 hover:bg-overlay pointer-coarse:py-3"
+                    >
+                      <span className="w-5 shrink-0 font-mono text-caption text-fg-tertiary">{Number(day.slice(8))}</span>
+                      <span className="min-w-0 font-medium">{title}</span>
+                    </EntryLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <StyleHeader count={lists.length} action={own && <NewList username={user.username} />}>Lists</StyleHeader>
+        {lists.length === 0 && <Nothing>No lists yet.</Nothing>}
+        <ul className="flex flex-col gap-2">
+          {lists.map(list => (
+            <li key={list.id}>
+              <Link className={fanLink} href={`/@${user.username}/lists/${list.id}`}>
+                <PosterFan posters={list.posters} />
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate font-medium">{list.name}</span>
+                  <span className="text-small tabular-nums text-fg-tertiary">
+                    {list.count}
+                    <span className="sr-only"> titles</span>
+                  </span>
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </section>
     </div>
   );
 };

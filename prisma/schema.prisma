@@ -13,6 +13,13 @@ enum RatingStyle {
   range
 }
 
+// Light or dark. Existing accounts stay on light; new ones start with system (see auth.signUp).
+enum Appearance {
+  light
+  dark
+  system
+}
+
 enum Theme {
   slate
   gray
@@ -46,6 +53,7 @@ model User {
   sessions          Session[]
   ratingStyle       RatingStyle @default(stars)
   theme             Theme       @default(neutral)
+  appearance        Appearance  @default(light)
   showMediaMetaInId Int?        @db.UnsignedInt
   showMediaMetaIn   Language?   @relation("showMediaMetaInIn", fields: [showMediaMetaInId], references: [id])
 
@@ -53,6 +61,13 @@ model User {
   dailyStreakUpdated DateTime @default(now())
   dailyStreakLength  Int      @default(0) @db.SmallInt
   dailyStreakLongest Int      @default(0) @db.SmallInt
+
+  // A line about themselves on their profile.
+  bio                 String    @default("") @db.VarChar(160)
+  // IANA name, from their browser. Where a day begins, for the streak, the diary and the heatmap.
+  timeZone            String?   @db.VarChar(64)
+  // The bell counts what happened after this.
+  notificationsSeenAt DateTime?
 
   invitedById Int?   @db.UnsignedInt
   invitedBy   User?  @relation("Invite", fields: [invitedById], references: [id])
@@ -69,6 +84,10 @@ model User {
   lists           UserList[]
   votes           UserListPollVote[]
   settings        UserSetting[]
+  likes           UserEntryLike[]
+  comments        UserEntryComment[]
+  avatar          UserAvatar?
+  imports         Import[]
 
   oauthCodes        OAuthAuthorizationCode[]
   oauthTokens       OAuthToken[]
@@ -106,8 +125,19 @@ model UserActivity {
   type           Activity
   additionalData String
 
+  // The entry it was done with, which decides who may see it. Without one it is for its owner alone: it is from before
+  // December 2026, and the entry is gone.
+  userEntryId  Int?       @db.UnsignedInt
+  userEntry    UserEntry? @relation(fields: [userEntryId], references: [id], onDelete: Cascade)
+  // For progress: the episode, page or minute before and after.
+  progressFrom Int?       @db.UnsignedSmallInt
+  progressTo   Int?       @db.UnsignedSmallInt
+
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model UserFollow {
@@ -122,6 +152,8 @@ model UserFollow {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([userId, followId])
 }
 
 enum UserEntryStatus {
@@ -150,8 +182,65 @@ model UserEntry {
   status     UserEntryStatus     @default(planning)
   visibility UserEntryVisibility @default(public)
   progress   Int                 @db.UnsignedSmallInt
+  // When it was begun, for what was begun here: something logged once it was finished has none.
+  startedAt  DateTime?
+  // The file it came from, so that an import can be undone.
+  importId   Int?                @db.UnsignedInt
+  import     Import?             @relation(fields: [importId], references: [id], onDelete: SetNull)
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @default(now()) @updatedAt
+
+  activity UserActivity[]
+  likes    UserEntryLike[]
+  comments UserEntryComment[]
+
+  @@index([userId, entryId])
+}
+
+// Likes and comments belong to what somebody logged. Whoever may see that may see and leave them.
+model UserEntryLike {
+  userId      Int       @db.UnsignedInt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userEntryId Int       @db.UnsignedInt
+  userEntry   UserEntry @relation(fields: [userEntryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([userId, userEntryId])
+  @@index([userEntryId])
+}
+
+model UserEntryComment {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  userId      Int       @db.UnsignedInt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userEntryId Int       @db.UnsignedInt
+  userEntry   UserEntry @relation(fields: [userEntryId], references: [id], onDelete: Cascade)
+  body        String    @db.VarChar(2000)
+  createdAt   DateTime  @default(now())
+
+  @@index([userEntryId, createdAt])
+}
+
+// A picture, already cut to 256 pixels. The hash is in its address, so browsers may keep it for good.
+model UserAvatar {
+  userId    Int      @id @db.UnsignedInt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image     Bytes    @db.MediumBlob
+  hash      String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+// A file from another service that somebody brought in.
+model Import {
+  id        Int         @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int         @db.UnsignedInt
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source    String      @db.VarChar(32)
+  // Plans that were there and that it filled, as they were: [{ id, visibility, updatedAt }]. All other entries it made.
+  filled    Json?
+  entries   UserEntry[]
+  createdAt DateTime    @default(now())
 }
 
 enum UserListType {
@@ -182,6 +271,8 @@ model UserListEntry {
   order     Int
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([listId, entryId])
 }
 
 model UserListChallengeTimed {
@@ -195,6 +286,7 @@ model UserListChallengeTimed {
   updatedAt DateTime @default(now()) @updatedAt
 }
 
+// Polls on lists were removed in December 2026: this table and the next are only here so that `db push` keeps them.
 model UserListPoll {
   id        Int                @id @default(autoincrement()) @db.UnsignedInt
   name      String
@@ -221,7 +313,7 @@ model UserListPollVote {
 
 model Session {
   id        Int       @id @default(autoincrement()) @db.UnsignedInt
-  token     String    @db.VarChar(64)
+  token     String    @unique @db.VarChar(64)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    Int       @db.UnsignedInt
   expiry    DateTime?
@@ -284,6 +376,8 @@ model Person {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([foreignId])
 }
 
 model Genre {
@@ -296,6 +390,7 @@ model Genre {
   updatedAt DateTime @default(now()) @updatedAt
 }
 
+// Not written or read since December 2026, nor is EntryWatchProvider: here so that `db push` keeps the tables.
 model WatchProvider {
   id        Int                  @id @default(autoincrement()) @db.UnsignedInt
   name      String
@@ -505,6 +600,7 @@ model Entry {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@index([originalTitle])
+  @@index([category, foreignId])
 }
 
 model UserForgotPassword {

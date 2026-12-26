@@ -56,6 +56,10 @@ export const ModelName = {
   UserActivity: 'UserActivity',
   UserFollow: 'UserFollow',
   UserEntry: 'UserEntry',
+  UserEntryLike: 'UserEntryLike',
+  UserEntryComment: 'UserEntryComment',
+  UserAvatar: 'UserAvatar',
+  Import: 'Import',
   UserList: 'UserList',
   UserListEntry: 'UserListEntry',
   UserListChallengeTimed: 'UserListChallengeTimed',
@@ -111,11 +115,15 @@ export const UserScalarFieldEnum = {
   password: 'password',
   ratingStyle: 'ratingStyle',
   theme: 'theme',
+  appearance: 'appearance',
   showMediaMetaInId: 'showMediaMetaInId',
   dailyStreakStarted: 'dailyStreakStarted',
   dailyStreakUpdated: 'dailyStreakUpdated',
   dailyStreakLength: 'dailyStreakLength',
   dailyStreakLongest: 'dailyStreakLongest',
+  bio: 'bio',
+  timeZone: 'timeZone',
+  notificationsSeenAt: 'notificationsSeenAt',
   invitedById: 'invitedById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -142,6 +150,9 @@ export const UserActivityScalarFieldEnum = {
   entryId: 'entryId',
   type: 'type',
   additionalData: 'additionalData',
+  userEntryId: 'userEntryId',
+  progressFrom: 'progressFrom',
+  progressTo: 'progressTo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -171,11 +182,55 @@ export const UserEntryScalarFieldEnum = {
   status: 'status',
   visibility: 'visibility',
   progress: 'progress',
+  startedAt: 'startedAt',
+  importId: 'importId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserEntryScalarFieldEnum = (typeof UserEntryScalarFieldEnum)[keyof typeof UserEntryScalarFieldEnum]
+
+
+export const UserEntryLikeScalarFieldEnum = {
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  createdAt: 'createdAt'
+} as const
+
+export type UserEntryLikeScalarFieldEnum = (typeof UserEntryLikeScalarFieldEnum)[keyof typeof UserEntryLikeScalarFieldEnum]
+
+
+export const UserEntryCommentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userEntryId: 'userEntryId',
+  body: 'body',
+  createdAt: 'createdAt'
+} as const
+
+export type UserEntryCommentScalarFieldEnum = (typeof UserEntryCommentScalarFieldEnum)[keyof typeof UserEntryCommentScalarFieldEnum]
+
+
+export const UserAvatarScalarFieldEnum = {
+  userId: 'userId',
+  image: 'image',
+  hash: 'hash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserAvatarScalarFieldEnum = (typeof UserAvatarScalarFieldEnum)[keyof typeof UserAvatarScalarFieldEnum]
+
+
+export const ImportScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  filled: 'filled',
+  createdAt: 'createdAt'
+} as const
+
+export type ImportScalarFieldEnum = (typeof ImportScalarFieldEnum)[keyof typeof ImportScalarFieldEnum]
 
 
 export const UserListScalarFieldEnum = {
@@ -573,6 +628,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const NullsOrder = {
   first: 'first',
   last: 'last'
@@ -584,7 +647,9 @@ export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 export const UserOrderByRelevanceFieldEnum = {
   username: 'username',
   email: 'email',
-  password: 'password'
+  password: 'password',
+  bio: 'bio',
+  timeZone: 'timeZone'
 } as const
 
 export type UserOrderByRelevanceFieldEnum = (typeof UserOrderByRelevanceFieldEnum)[keyof typeof UserOrderByRelevanceFieldEnum]
@@ -610,6 +675,44 @@ export const UserEntryOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserEntryOrderByRelevanceFieldEnum = (typeof UserEntryOrderByRelevanceFieldEnum)[keyof typeof UserEntryOrderByRelevanceFieldEnum]
+
+
+export const UserEntryCommentOrderByRelevanceFieldEnum = {
+  body: 'body'
+} as const
+
+export type UserEntryCommentOrderByRelevanceFieldEnum = (typeof UserEntryCommentOrderByRelevanceFieldEnum)[keyof typeof UserEntryCommentOrderByRelevanceFieldEnum]
+
+
+export const UserAvatarOrderByRelevanceFieldEnum = {
+  hash: 'hash'
+} as const
+
+export type UserAvatarOrderByRelevanceFieldEnum = (typeof UserAvatarOrderByRelevanceFieldEnum)[keyof typeof UserAvatarOrderByRelevanceFieldEnum]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const ImportOrderByRelevanceFieldEnum = {
+  source: 'source'
+} as const
+
+export type ImportOrderByRelevanceFieldEnum = (typeof ImportOrderByRelevanceFieldEnum)[keyof typeof ImportOrderByRelevanceFieldEnum]
 
 
 export const UserListOrderByRelevanceFieldEnum = {

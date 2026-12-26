@@ -222,7 +222,7 @@ export type EntryCrewGroupByOutputType = {
   _max: EntryCrewMaxAggregateOutputType | null
 }
 
-type GetEntryCrewGroupByPayload<T extends EntryCrewGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryCrewGroupByPayload<T extends EntryCrewGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryCrewGroupByOutputType, T['by']> &
       {
@@ -1553,6 +1553,11 @@ export type EntryCrewFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Skip the first `n` EntryCrews.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryCrews.
+   */
   distinct?: Prisma.EntryCrewScalarFieldEnum | Prisma.EntryCrewScalarFieldEnum[]
 }
 

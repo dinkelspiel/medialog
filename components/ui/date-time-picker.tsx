@@ -1,62 +1,68 @@
 'use client';
 
-import { add, format } from 'date-fns';
-import { Calendar as CalendarIcon } from 'lucide-react';
-
 import { cn } from '@/lib/utils';
-import { Button } from './button';
+import { format } from 'date-fns';
+import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from './calendar';
+import { fieldClasses, Input } from './input';
+import { Label } from './label';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
-import { TimePicker } from './time-picker';
-import { Dispatch, SetStateAction } from 'react';
 
+/** A day from a month, and the time beside it. Without a date yet, a day gets the time it is now. */
 export function DateTimePicker({
   date,
   setDate,
+  id,
 }: {
   date: Date | null;
-  setDate: Dispatch<SetStateAction<Date | null>>;
+  setDate: (date: Date) => void;
+  id: string;
 }) {
-  /**
-   * carry over the current time when a user clicks a new day
-   * instead of resetting to 00:00
-   */
-  const handleSelect = (newDay: Date | null) => {
-    if (!newDay) return;
-    if (!date) {
-      setDate(newDay);
-      return;
-    }
-    const diff = newDay.getTime() - date.getTime();
-    const diffInDays = diff / (1000 * 60 * 60 * 24);
-    const newDateFull = add(date, { days: Math.ceil(diffInDays) });
-    setDate(newDateFull);
-  };
+  const at = (day: Date, hours: number, minutes: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+  const { hours, minutes } = { hours: (date ?? new Date()).getHours(), minutes: (date ?? new Date()).getMinutes() };
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant={'outline'}
-          size={'sm'}
+        <button
+          type="button"
+          id={id}
           className={cn(
-            'w-full justify-start text-left font-normal',
-            !date && 'text-muted-foreground'
+            fieldClasses,
+            'flex h-8.75 items-center gap-2 tabular-nums data-[state=open]:bg-overlay-strong pointer-coarse:h-10',
+            !date && 'text-fg-tertiary'
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, 'PPP HH:mm:ss') : <span>Pick a date</span>}
-        </Button>
+          <CalendarIcon className="size-4 shrink-0 text-fg-tertiary" />
+          <span className="truncate">
+            {date ? format(date, 'MMM d, yyyy, HH:mm') : 'Pick a date'}
+          </span>
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
+      <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={date ? date : undefined}
-          onSelect={d => handleSelect(d ? d : null)}
-          initialFocus
+          captionLayout="dropdown"
+          startMonth={new Date(1950, 0)}
+          endMonth={new Date(new Date().getFullYear() + 5, 11)}
+          selected={date ?? undefined}
+          defaultMonth={date ?? undefined}
+          onSelect={day => day && setDate(at(day, hours, minutes))}
+          autoFocus
         />
-        <div className="border-t border-base-200 p-3">
-          <TimePicker setDate={setDate} date={date} />
+        <div className="flex items-center justify-between gap-3 border-t border-line-faint p-3">
+          <Label htmlFor={`${id}-time`}>Time</Label>
+          <Input
+            id={`${id}-time`}
+            type="time"
+            className="w-auto tabular-nums"
+            value={date ? format(date, 'HH:mm') : ''}
+            onChange={event => {
+              const [h, m] = event.target.value.split(':').map(Number);
+              if (h !== undefined && m !== undefined) setDate(at(date ?? new Date(), h, m));
+            }}
+          />
         </div>
       </PopoverContent>
     </Popover>

@@ -1,212 +1,148 @@
-import { createTRPCRouter, publicProcedure } from "@/server/api/trpc";
-import z from "zod";
-import prisma from "@/server/db";
-import bcrypt from "bcrypt";
-import { addMonths } from "@/lib/addMonths";
-import { generateToken } from "@/lib/generateToken";
-import { TRPCError } from "@trpc/server";
-import { serialize } from "cookie";
+import { createTRPCRouter, publicProcedure } from '@/server/api/trpc';
+import prisma from '@/server/db';
+import { isTimeZone } from '@/lib/days';
+import { newPassword, passwordMatches } from '@/server/auth/password';
+import { addressKey, RateLimit } from '@/server/auth/rateLimit';
+import { findResetLink } from '@/server/auth/resetLink';
+import { clearedSessionCookie, startSession } from '@/server/auth/session';
+import { TRPCError } from '@trpc/server';
+import bcrypt from 'bcrypt';
+import z from 'zod';
 
-const genericLoginError = "Invalid email or password";
+const genericLoginError = 'Invalid email or password';
+
+const MINUTE = 60 * 1000;
+
+/**
+ * Wrong passwords. One address gets ten tries on one account and forty over all accounts in a quarter of an hour. There
+ * is no limit on the account itself: with one, anybody could lock somebody else out of theirs.
+ */
+export const loginLimits = {
+  account: new RateLimit(10, 15 * MINUTE),
+  address: new RateLimit(40, 15 * MINUTE),
+};
+export const signUpLimit = new RateLimit(10, 60 * MINUTE);
+export const resetLimit = new RateLimit(20, 15 * MINUTE);
+
+/** Compared with when there is no such account, so that takes as long as a wrong password. */
+const nobody = bcrypt.hashSync('nobody has this password', 10);
+
+/** The browser's, for where a day begins. */
+const timeZone = z.string().refine(isTimeZone).optional().catch(undefined);
 
 export const authRouter = createTRPCRouter({
   login: publicProcedure
-    .input(
-      z.object({
-        email: z.string(),
-        password: z.string(),
-      })
-    )
+    .input(z.object({ email: z.string().max(191), password: z.string().max(1000), timeZone }))
     .mutation(async ({ input, ctx }) => {
+      const address = addressKey(ctx.headers);
+      const account = `${address}|${input.email.trim().toLowerCase()}`;
+      loginLimits.address.use(address);
+      loginLimits.account.use(account);
+
       const user = await prisma.user.findFirst({
-        where: {
-          email: input.email,
-        },
+        where: { email: input.email },
+        select: { id: true, password: true },
       });
 
-      if (!user) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: genericLoginError,
-        });
+      if (!(await passwordMatches(input.password, user?.password ?? nobody)) || !user) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: genericLoginError });
       }
 
-      if (
-        !bcrypt.compareSync(
-          input.password,
-          user.password.replace(/^\$2y/, "$2a")
-        )
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: genericLoginError,
-        });
-      }
+      loginLimits.account.clear(account);
+      loginLimits.address.giveBack(address);
+      if (input.timeZone) await prisma.user.update({ where: { id: user.id }, data: { timeZone: input.timeZone } });
+      ctx.res.setHeader('Set-Cookie', await startSession(user.id, ctx.headers));
 
-      const session = await prisma.session.create({
-        data: {
-          userId: user.id,
-          expiry: addMonths(new Date(), 6),
-          ipAddress: (
-           ctx.headers.get("x-forwarded-for") ?? "127.0.0.1"
-          ).split(",")[0]!,
-          userAgent:
-           ctx.headers.get("User-Agent") ?? "No user agent found",
-          token: generateToken(64),
-        },
-      });
-
-      // Maybe make this http only?
-      const cookie = serialize('mlSessionToken', session.token, {
-        // httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        expires: new Date(new Date().getTime() + 1000 * 60 * 60 * 24 * 31 * 6)
-      })
-
-      ctx.res.setHeader('Set-Cookie', cookie)
-
-      return {
-        message: "Login successful",
-      };
+      return { message: 'Login successful' };
     }),
   signUp: publicProcedure
     .input(
       z.object({
         username: z
           .string()
-          .min(3, { message: "Username must be at least 3 characters long" })
-          .max(25, { message: "Username must not exceed 25 characters" })
+          .min(3, { message: 'Username must be at least 3 characters long' })
+          .max(25, { message: 'Username must not exceed 25 characters' })
           .regex(/^[a-zA-Z0-9_]+$/, {
             message:
-              "Username may only contain letters, numbers, and underscores",
+              'Username may only contain letters, numbers, and underscores',
           }),
-        email: z.string().email(),
-        password: z.string().min(8),
+        email: z.string().max(191).email(),
+        password: newPassword,
+        timeZone,
       })
     )
     .mutation(async ({ ctx, input }) => {
-      let user = await prisma.user.findFirst({
-        where: {
-          OR: [
-            {
-              username: input.username,
-            },
-            {
-              email: input.email,
-            },
-          ],
-        },
+      signUpLimit.use(addressKey(ctx.headers));
+
+      const existing = await prisma.user.findFirst({
+        where: { OR: [{ username: input.username }, { email: input.email }] },
+        select: { id: true },
       });
 
-      if (user) {
+      if (existing) {
         throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "User already exists with same email or username",
+          code: 'BAD_REQUEST',
+          message: 'User already exists with same email or username',
         });
       }
 
-      user = await prisma.user.create({
+      const user = await prisma.user.create({
         data: {
           username: input.username,
           email: input.email,
-          password: bcrypt.hashSync(input.password, 10),
+          password: await bcrypt.hash(input.password, 10),
+          appearance: 'system',
+          timeZone: input.timeZone,
         },
+        select: { id: true },
       });
 
-      if (
-        !bcrypt.compareSync(
-          input.password,
-          user.password.replace(/^\$2y/, "$2a")
-        )
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: genericLoginError,
-        });
-      }
+      ctx.res.setHeader('Set-Cookie', await startSession(user.id, ctx.headers));
 
-      const session = await prisma.session.create({
-        data: {
-          userId: user.id,
-          expiry: addMonths(new Date(), 6),
-          ipAddress: (
-            ctx.headers.get("x-forwarded-for") ?? "127.0.0.1"
-          ).split(",")[0]!,
-          userAgent:
-            ctx.headers.get("User-Agent") ?? "No user agent found",
-          token: generateToken(64),
-        },
-      });
-
-      // Maybe make this http only?
-      const cookie = serialize('mlSessionToken', session.token, {
-        // httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        expires: new Date(new Date().getTime() + 1000 * 60 * 60 * 24 * 31 * 6)
-      })
-
-      ctx.res.setHeader('Set-Cookie', cookie)
-
-      return {
-        message: "Sign up successfull",
-      };
+      return { message: 'Sign up successfull' };
     }),
   forgotPassword: publicProcedure
     .input(
       z.object({
-        password: z.string(),
+        password: newPassword,
         confirmPassword: z.string(),
-        forgotPasswordId: z.string(),
+        forgotPasswordId: z.string().min(1).max(36),
       })
     )
     .mutation(async ({ ctx, input }) => {
+      resetLimit.use(addressKey(ctx.headers));
+
       if (input.password != input.confirmPassword) {
         throw new TRPCError({
-          code: "BAD_REQUEST",
+          code: 'BAD_REQUEST',
           message: "Passwords don't match",
         });
       }
 
-      const forgotPassword = await prisma.userForgotPassword.findFirst({
-        where: {
-          id: input.forgotPasswordId,
-          used: false,
-        },
-      });
+      const invalid = () =>
+        new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid forgot password' });
+      const link = await findResetLink(input.forgotPasswordId);
+      if (!link) throw invalid();
 
-      if (!forgotPassword) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid forgot password",
+      const password = await bcrypt.hash(input.password, 10);
+      await prisma.$transaction(async tx => {
+        // Of two requests with the same link only one gets through.
+        const claimed = await tx.userForgotPassword.updateMany({
+          where: { id: link.id, used: false },
+          data: { used: true },
         });
-      }
-
-      await prisma.userForgotPassword.update({
-        where: {
-          id: input.forgotPasswordId,
-        },
-        data: {
-          used: true,
-        },
+        if (claimed.count !== 1) throw invalid();
+        await tx.user.update({ where: { id: link.userId }, data: { password } });
+        // Whoever knew the old password is out, and so is an app they connected.
+        await tx.session.deleteMany({ where: { userId: link.userId } });
+        await tx.oAuthToken.updateMany({
+          where: { userId: link.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
       });
 
-      await prisma.user.update({
-        where: {
-          id: forgotPassword.userId,
-        },
-        data: {
-          password: bcrypt.hashSync(input.password, 10),
-        },
-      });
+      ctx.res.setHeader('Set-Cookie', clearedSessionCookie());
 
-      ctx.res.setHeader("Set-Cookie", "mlSessionToken=deleted; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
-
-      return {
-        message: "Updated password",
-      };
+      return { message: 'Updated password' };
     }),
 });

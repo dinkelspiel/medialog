@@ -1,202 +1,100 @@
-import { SidebarButtons } from '@/app/(app)/_components/sidebar';
-import { Header, HeaderDescription } from '@/components/header';
-import UserEntryCard from '@/components/userEntryCard';
+import EmptyState from '@/components/emptyState';
+import { Header } from '@/components/header';
+import HeaderLayout from '@/components/layouts/header';
+import { Card } from '@/components/ui/card';
 import { validateSessionToken } from '@/server/auth/validateSession';
 import prisma from '@/server/db';
+import { posterSelect } from '@/server/library/select';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import AddMedia from './_components/addMedia';
+import TimedChallenges from './_components/challenges/timedChallenges';
+import CreateTimedChallenge from './_components/challenges/createTimedChallenge';
 import EditableDescription from './_components/editableDescription';
 import EditableName from './_components/editableName';
+import ListPosters from './_components/listPosters';
 import CompletionProgress from './_components/progress';
-import HeaderLayout from '@/components/layouts/header';
 import SettingsView from './_components/settings';
-import { Badge } from '@/components/ui/badge';
-import AddWidget from './_components/addWidget';
-import type { Metadata, ResolvingMetadata } from 'next';
-import { Clock, Pen, UserRound } from 'lucide-react';
-import { UserEntry } from '@/prisma/generated/browser';
-import { Button } from '@/components/ui/button';
-import EditTimedChallenge from './_components/challenges/editTimedChallenge';
-import TimedChallenges from './_components/challenges/timedChallenges';
-import Polls from './_components/polls/polls';
-import PopulateState from './_components/populateState';
-import { getDefaultWhereForTranslations } from '@/server/api/routers/dashboard_';
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
 
-export type Props = {
-  params: Promise<{ listId: string; username: string }>;
+export type Props = { params: Promise<{ listId: string; username: string }> };
+
+const find = async ({ params }: Props) => {
+  const { listId, username } = await params;
+  return { id: Number(listId) || 0, user: { username: decodeURIComponent(username) } };
 };
 
-export async function generateMetadata(
-  { params: _params }: Props,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
-  const params = await _params;
-  const list = await prisma.userList.findFirst({
-    where: {
-      id: Number(params.listId),
-      user: {
-        username: params.username,
-      },
-    },
-  });
-  if (!list) {
-    return {
-      title: `Invalid list - Medialog`,
-    };
-  }
-  return {
-    title: `${list?.name} by @${params.username} - Medialog`,
-  };
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const list = await prisma.userList.findFirst({ where: await find(props), select: { name: true, user: { select: { username: true } } } });
+  return { title: list ? `${list.name} by ${list.user.username} | Medialog` : 'List not found | Medialog', robots: { index: false } };
 }
 
-const Page = async ({ params: _params }: Props) => {
-  const params = await _params;
-  const authUser = await validateSessionToken();
-  const targetUser = await prisma.user.findFirst({
-    where: {
-      username: params.username,
-    },
-    select: {
-      id: true,
-      username: true,
-    },
-  });
-
-  if (!targetUser) {
-    return <div>No user with username found</div>;
-  }
-
+const Page = async (props: Props) => {
+  const viewer = await validateSessionToken();
   const list = await prisma.userList.findFirst({
-    where: {
-      id: Number(params.listId),
-      userId: targetUser.id,
-    },
+    where: await find(props),
     include: {
-      entries: {
-        include: {
-          entry: {
-            include: {
-              translations: getDefaultWhereForTranslations(authUser),
-            },
-          },
-        },
-      },
+      user: { select: { id: true, username: true } },
+      entries: { orderBy: [{ order: 'asc' }, { id: 'asc' }], select: { id: true, entry: { select: posterSelect(viewer) } } },
     },
   });
 
   if (!list) {
-    return <div>No list with id on user</div>;
+    return (
+      <HeaderLayout>
+        <Header titleComponent="List" />
+        <EmptyState ghost="none" className="py-24" title="List not found">
+          It may have been removed, or the address is wrong.
+        </EmptyState>
+      </HeaderLayout>
+    );
   }
 
-  let completed = 0;
-
-  let userEntries: { id: number; entryId: number; watchedAt: Date | null }[] =
-    [];
-  if (authUser) {
-    userEntries = await prisma.userEntry.findMany({
-      where: {
-        userId: authUser.id,
-        status: 'completed',
-        entry: {
-          userListEntries: {
-            some: {
-              listId: list?.id,
-            },
-          },
-        },
-      },
-      select: {
-        id: true,
-        entryId: true,
-        watchedAt: true,
-      },
-    });
-
-    completed = userEntries.filter(
-      e => userEntries.find(f => f.entryId === e.entryId)!.id === e.id
-    ).length;
-  }
+  const own = viewer?.id === list.userId;
+  const done = viewer
+    ? (
+        await prisma.userEntry.findMany({
+          where: { userId: viewer.id, status: 'completed', entryId: { in: list.entries.map(e => e.entry.id) } },
+          distinct: ['entryId'],
+          select: { entryId: true },
+        })
+      ).map(e => e.entryId)
+    : [];
+  const total = list.entries.length;
 
   return (
     <HeaderLayout>
-      <Header
-        titleComponent={
-          <div>
-            {authUser && authUser?.id === targetUser.id && (
-              <EditableName userList={list} />
+      <Header titleComponent={own ? <EditableName key={list.id} list={list} /> : list.name} />
+      {/* On narrow screens the side column, last in the page, is shown first. */}
+      <div className="mx-auto flex w-full max-w-7xl flex-col-reverse gap-8 p-4 lg:p-6 xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:items-start">
+        <ListPosters list={{ id: list.id, name: list.name, ordered: list.type === 'ordered' }} entries={list.entries.map(e => e.entry)} own={own} done={done} author={list.user.username} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {own ? (
+              <EditableDescription key={list.id} list={list} />
+            ) : (
+              list.description && <p className="text-fg-secondary break-words">{list.description}</p>
             )}
-            {!(authUser && authUser?.id === targetUser.id) && list.name}
+            <p className="text-small text-fg-tertiary">
+              A list by{' '}
+              <Link href={`/@${list.user.username}`} className="rounded-tag text-accent-fg underline underline-offset-4">
+                {list.user.username}
+              </Link>
+            </p>
           </div>
-        }
-        sidebarContent={<SidebarButtons />}
-      >
-        <HeaderDescription>
-          A list by{' '}
-          <Link href={`/@${targetUser.username}`} className="text-sky-500">
-            @{targetUser.username}
-          </Link>
-        </HeaderDescription>
-      </Header>
-      <PopulateState list={list} />
-      <div className="mx-auto flex w-full flex-col-reverse gap-16 pb-8 pt-4 md:w-fit min-[1330px]:grid min-[1330px]:grid-cols-[1fr_250px]">
-        <div className="grid h-fit w-full grid-cols-3 gap-3 px-4 ps-4  md:grid-cols-4 min-[1330px]:w-[716px] min-[1330px]:pe-4">
-          {!(authUser && authUser?.id === targetUser.id) &&
-            list.entries
-              .sort((a, b) => a.order - b.order)
-              .map((e, idx) => (
-                <EntryRedirect
-                  className="hover:no-underline"
-                  entryId={e.entry.id}
-                  entrySlug={e.entry.slug}
-                >
-                  <UserEntryCard
-                    {...{
-                      entryTitle: e.entry.originalTitle,
-                      backgroundImage: e.entry.posterPath,
-                      category: e.entry.category,
-                      releaseDate: e.entry.releaseDate,
-                      rating: 0,
-                      topRight:
-                        list.type === 'ordered' ? <Badge>{idx + 1}</Badge> : '',
-                    }}
-                  />
-                </EntryRedirect>
-              ))}
-          {authUser && authUser?.id === targetUser.id && (
-            <AddMedia userList={list} user={targetUser} />
-          )}
-        </div>
-        <div className="flex flex-col gap-6 px-4 min-[1330px]:px-0">
-          {authUser && authUser?.id === targetUser.id && (
-            <EditableDescription userList={list} />
-          )}
-          {!(authUser && authUser?.id === targetUser.id) && (
-            <div className="h-max text-base text-base-700">
-              {list.description}
-            </div>
-          )}
 
-          {authUser && (
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between border-b border-b-base-200 pb-2 text-lg font-semibold">
-                You've completed
-                <span className="ms-auto flex items-end text-sm font-normal text-base-500">
-                  {((completed / list!.entries.length) * 100).toFixed(0)}%
-                </span>
+          {viewer && total > 0 && (
+            <Card className="flex flex-col gap-3 sm:p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-semibold">You’ve completed</h2>
+                <span className="text-small tabular-nums text-fg-secondary">{((done.length / total) * 100).toFixed(0)}%</span>
               </div>
-              <CompletionProgress
-                max={list!.entries.length}
-                current={(completed / list!.entries.length) * 100}
-              />
-            </div>
+              <CompletionProgress done={done.length} total={total} />
+            </Card>
           )}
-          <TimedChallenges list={list} userEntries={userEntries} />
-          <Polls list={list} />
-          {authUser && authUser.id === list.userId && (
+          <TimedChallenges list={{ id: list.id, userId: list.userId, titles: list.entries.map(e => e.entry.id) }} />
+          {own && (
             <div className="flex gap-2">
-              <AddWidget list={list} />
-              <SettingsView list={list} user={targetUser} />
+              <CreateTimedChallenge listId={list.id} />
+              <SettingsView list={{ id: list.id, name: list.name, type: list.type }} username={list.user.username} />
             </div>
           )}
         </div>

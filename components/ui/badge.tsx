@@ -4,33 +4,34 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-md h-[22px] border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-base-950 focus:ring-offset-2',
+  'inline-flex h-5 w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-tag px-1.5 text-caption font-medium [&_svg]:size-3 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default:
-          'border-transparent bg-primary text-base-50 shadow hover:bg-primary hover:bg-primary/80',
-        secondary:
-          'border-transparent bg-base-50 text-base-900 hover:bg-base-50 hover:bg-base-900/80',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive hover:bg-destructive/80',
-        outline: 'text-foreground',
+        default: 'bg-overlay-strong text-fg-secondary',
+        accent: 'bg-accent-tint text-accent-fg',
+        danger: 'bg-danger-tint text-danger',
+        warning: 'bg-warning-tint text-warning',
+        success: 'bg-success-tint text-success',
+        movie: 'bg-type-movie-tint text-type-movie',
+        book: 'bg-type-book-tint text-type-book',
+        series: 'bg-type-series-tint text-type-series',
+        // On a poster: the same in both modes, since the picture is.
+        'poster-movie': 'bg-poster-movie text-poster-movie-fg',
+        'poster-book': 'bg-poster-book text-poster-book-fg',
+        'poster-series': 'bg-poster-series text-poster-series-fg',
+        poster: 'bg-poster-chip text-on-poster',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-    },
+    defaultVariants: { variant: 'default' },
   }
 );
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+export type BadgeProps = React.ComponentProps<'span'> &
+  VariantProps<typeof badgeVariants>;
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  );
-}
+const Badge = ({ className, variant, ...props }: BadgeProps) => (
+  <span className={cn(badgeVariants({ variant }), className)} {...props} />
+);
 
 export { Badge, badgeVariants };

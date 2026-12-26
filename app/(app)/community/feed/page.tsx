@@ -1,131 +1,27 @@
-'use client';
+import { MEDIA_TYPE_FILTERS_SETTING_NAME, mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
+import { validateSessionToken } from '@/server/auth/validateSession';
+import prisma from '@/server/db';
+import { getSetting } from '@/server/settings';
+import { api, HydrateClient } from '@/trpc/server';
+import { Metadata } from 'next';
+import Community from './community';
 
-import HeaderLayout from '@/components/layouts/header';
-import { Header } from '@/components/header';
-import { api } from '@/trpc/react';
-import Activity from '@/components/activity';
-import StyleHeader from '@/components/styleHeader';
-import { cn } from '@/lib/utils';
-import UserEntryCard from '@/components/userEntryCard';
-import { EntryRedirect } from '../../_components/EntryIslandContext';
-import { Loader2 } from 'lucide-react';
-import InLibrary from '@/components/inLibrary';
-import { useMediaTypeFilters } from '@/components/useMediaTypeFilters';
-import { mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
-import { useInfiniteScroll } from '@/components/useInfiniteScroll';
-import { useCallback } from 'react';
+export const metadata: Metadata = { title: 'Community | Medialog', robots: { index: false } };
 
-export const dynamic = 'force-dynamic';
-
-const Page = () => {
-  const { filters } = useMediaTypeFilters();
-  const categories = mediaTypeFiltersToCategories(filters);
-  const feed = api.community.getFeed.useInfiniteQuery(
-    {
-      categories,
-    },
-    {
-      initialCursor: null,
-      getNextPageParam: lastPage => lastPage.nextCursor,
-    }
-  );
-
-  const trending = api.community.getTrending.useQuery({ categories });
-
-  const loadMore = useCallback(() => {
-    void feed.fetchNextPage();
-  }, [feed]);
-
-  useInfiniteScroll({
-    enabled: !!feed.hasNextPage && !feed.isFetchingNextPage,
-    onLoadMore: loadMore,
-  });
+const Page = async () => {
+  const user = await validateSessionToken();
+  const categories = mediaTypeFiltersToCategories(await getSetting(user?.id, MEDIA_TYPE_FILTERS_SETTING_NAME));
+  // Somebody who follows nobody yet would find an empty page.
+  const following = !!user && (await prisma.userFollow.count({ where: { userId: user.id, isFollowing: true } })) > 0;
+  await Promise.all([
+    api.community.getFeed.prefetchInfinite({ categories, following }),
+    api.community.getTrending.prefetch({ categories }),
+  ]);
 
   return (
-    <HeaderLayout>
-      <Header titleComponent="Community" sidebarContent={<></>}></Header>
-      <div className="mx-auto flex w-fit flex-col-reverse gap-16 lg:grid min-[1330px]:grid-cols-[1fr_250px]">
-        <div className="mx-auto flex flex-col gap-6 px-4 md:w-177.5">
-          <StyleHeader>Feed</StyleHeader>
-          <div className="flex flex-col gap-3 pb-6">
-            {feed.data?.pages.map(page =>
-              page.activity.map(activity => (
-                <Activity
-                  key={activity.id}
-                  activity={activity}
-                  title={
-                    activity.entry.translations[0]?.name ||
-                    activity.entry.originalTitle
-                  }
-                  username={activity.user.username}
-                />
-              ))
-            )}
-            {feed.isFetchingNextPage && (
-              <div className="flex items-center justify-center gap-3 py-12">
-                <Loader2 className="size-4 animate-spin" />
-                Loading new entries...
-              </div>
-            )}
-            {!feed.hasNextPage && feed.data && (
-              <div className="relative py-12">
-                <div className="h-px w-full bg-base-200"></div>
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-base-100 px-4 text-center font-semibold">
-                  You have reached the end.
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <div
-          className={cn(
-            'flex flex-col gap-6 px-4 lg:sticky lg:top-20 lg:h-[calc(100vh-80px)] lg:px-0'
-          )}
-        >
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-between border-b border-b-base-200 pb-2 font-dm-serif text-3xl font-semibold">
-              Trending
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:grid lg:grid-cols-2">
-            {trending.isLoading && (
-              <div className="flex items-center justify-center gap-3">
-                <Loader2 className="size-4 animate-spin" /> Loading...
-              </div>
-            )}
-            {(trending.data ?? []).length === 0 && (
-              <div className="flex items-center justify-center gap-3">
-                No entries are trending right now.
-              </div>
-            )}
-            {trending.data?.map(entry => (
-              <EntryRedirect
-                key={entry.entry.id}
-                className="hover:no-underline"
-                entryId={entry.entry.id}
-                entrySlug={entry.entry.slug}
-              >
-                <UserEntryCard
-                  key={`${entry.entry.id}`}
-                  {...{
-                    entryTitle:
-                      entry.entry.translations[0]?.name ||
-                      entry.entry.originalTitle,
-                    rating: entry.averageRating ?? 0,
-                    backgroundImage: entry.entry.posterPath,
-                    releaseDate: entry.entry.releaseDate,
-                    category: entry.entry.category,
-                    topRight: entry.hasUserEntry && <InLibrary />,
-                    className: 'max-w-[164px]',
-                    variant: "sm"
-                  }}
-                />
-              </EntryRedirect>
-            ))}
-          </div>
-        </div>
-      </div>
-    </HeaderLayout>
+    <HydrateClient>
+      <Community startWithFollowing={following} />
+    </HydrateClient>
   );
 };
 

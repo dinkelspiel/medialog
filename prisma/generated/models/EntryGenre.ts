@@ -200,7 +200,7 @@ export type EntryGenreGroupByOutputType = {
   _max: EntryGenreMaxAggregateOutputType | null
 }
 
-type GetEntryGenreGroupByPayload<T extends EntryGenreGroupByArgs> = Prisma.PrismaPromise<
+export type GetEntryGenreGroupByPayload<T extends EntryGenreGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<EntryGenreGroupByOutputType, T['by']> &
       {
@@ -1211,6 +1211,11 @@ export type EntryGenreFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Skip the first `n` EntryGenres.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of EntryGenres.
+   */
   distinct?: Prisma.EntryGenreScalarFieldEnum | Prisma.EntryGenreScalarFieldEnum[]
 }
 

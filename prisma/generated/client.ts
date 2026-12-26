@@ -28,7 +28,9 @@ export * from "./enums"
  * Type-safe database client for TypeScript
  * @example
  * ```
- * const prisma = new PrismaClient()
+ * const prisma = new PrismaClient({
+ *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+ * })
  * // Fetch zero or more Users
  * const users = await prisma.user.findMany()
  * ```
@@ -64,6 +66,26 @@ export type UserFollow = Prisma.UserFollowModel
  * 
  */
 export type UserEntry = Prisma.UserEntryModel
+/**
+ * Model UserEntryLike
+ * 
+ */
+export type UserEntryLike = Prisma.UserEntryLikeModel
+/**
+ * Model UserEntryComment
+ * 
+ */
+export type UserEntryComment = Prisma.UserEntryCommentModel
+/**
+ * Model UserAvatar
+ * 
+ */
+export type UserAvatar = Prisma.UserAvatarModel
+/**
+ * Model Import
+ * 
+ */
+export type Import = Prisma.ImportModel
 /**
  * Model UserList
  * 

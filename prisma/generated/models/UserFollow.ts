@@ -207,7 +207,7 @@ export type UserFollowGroupByOutputType = {
   _max: UserFollowMaxAggregateOutputType | null
 }
 
-type GetUserFollowGroupByPayload<T extends UserFollowGroupByArgs> = Prisma.PrismaPromise<
+export type GetUserFollowGroupByPayload<T extends UserFollowGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<UserFollowGroupByOutputType, T['by']> &
       {
@@ -249,6 +249,7 @@ export type UserFollowOrderByWithRelationInput = {
 
 export type UserFollowWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  userId_followId?: Prisma.UserFollowUserIdFollowIdCompoundUniqueInput
   AND?: Prisma.UserFollowWhereInput | Prisma.UserFollowWhereInput[]
   OR?: Prisma.UserFollowWhereInput[]
   NOT?: Prisma.UserFollowWhereInput | Prisma.UserFollowWhereInput[]
@@ -259,7 +260,7 @@ export type UserFollowWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"UserFollow"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   follow?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+}, "id" | "userId_followId">
 
 export type UserFollowOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -353,6 +354,11 @@ export type UserFollowListRelationFilter = {
 
 export type UserFollowOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type UserFollowUserIdFollowIdCompoundUniqueInput = {
+  userId: number
+  followId: number
 }
 
 export type UserFollowCountOrderByAggregateInput = {
@@ -1254,6 +1260,11 @@ export type UserFollowFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Skip the first `n` UserFollows.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of UserFollows.
+   */
   distinct?: Prisma.UserFollowScalarFieldEnum | Prisma.UserFollowScalarFieldEnum[]
 }
 

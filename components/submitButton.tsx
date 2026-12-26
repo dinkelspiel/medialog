@@ -1,25 +1,33 @@
 'use client';
 
-import { Button, ButtonProps } from './ui/button';
 import { cn } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
+import { Button, ButtonProps } from './ui/button';
 
+/** A button that shows it is working: a spinner takes the place of the label, which keeps the width and the name. */
 const SubmitButton = ({
   children,
   isPending,
   className,
+  disabled,
   ...props
-}: ButtonProps & { isPending: boolean }) => {
-  return (
-    <Button
-      className={cn('w-full', className)}
-      disabled={isPending}
-      size="sm"
-      {...props}
+}: ButtonProps & { isPending: boolean }) => (
+  <Button
+    className={cn('relative w-full', className)}
+    disabled={isPending || disabled}
+    aria-busy={isPending}
+    {...props}
+  >
+    {isPending && <LoaderCircle className="absolute animate-spin text-fg-secondary" />}
+    <span
+      className={cn(
+        'inline-flex items-center justify-center gap-2',
+        isPending && 'opacity-0'
+      )}
     >
-      {isPending && <Loader2 className="animate-spin" />} {children}
-    </Button>
-  );
-};
+      {children}
+    </span>
+  </Button>
+);
 
 export default SubmitButton;

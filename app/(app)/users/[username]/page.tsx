@@ -1,282 +1,102 @@
-import HeaderLayout from "@/components/layouts/header";
-import {
-  safeUserSelect,
-  validateSessionToken,
-} from "@/server/auth/validateSession";
-import prisma from "@/server/db";
-import { getDailyStreak } from "@/server/user/user";
-import Link from "next/link";
-import { getUserDiary } from "./_components/diary";
-import { ProfileHeader } from "./_components/header";
-import { ProfileSidebar } from "./_components/sidebar";
-import { Stats } from "./_components/stats";
-import { getDefaultWhereForTranslations } from "@/server/api/routers/dashboard_";
-import { getUserLists } from "./_components/lists";
-import { Metadata } from "next";
-import type { ComponentProps } from "react";
-import ActivityHistory from "./_components/activityHistory";
-import Showcase from "./_components/showcase";
-import RecentActivity from "./_components/recentActivity";
-import { getMediaTypeFiltersForUser } from "@/server/api/routers/settings";
-import { mediaTypeFiltersToCategories } from "@/lib/mediaTypeFilters";
+import EmptyState from '@/components/emptyState';
+import { Header } from '@/components/header';
+import HeaderLayout from '@/components/layouts/header';
+import FollowButton from '@/components/social/followButton';
+import StyleHeader from '@/components/styleHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import UserAvatar from '@/components/userAvatar';
+import { MEDIA_TYPE_FILTERS_SETTING_NAME, mediaTypeFiltersToCategories } from '@/lib/mediaTypeFilters';
+import { validateSessionToken } from '@/server/auth/validateSession';
+import { getProfile } from '@/server/profile';
+import { getSetting } from '@/server/settings';
+import { api, HydrateClient } from '@/trpc/server';
+import { Metadata } from 'next';
+import Link from 'next/link';
+import Heatmap from './_components/heatmap';
+import RecentActivity from './_components/recentActivity';
+import Showcase from './_components/showcase';
+import { ProfileSidebar } from './_components/sidebar';
+import Stats from './_components/stats';
 
-const Profile404 = async () => {
-  const user = await validateSessionToken();
+type Props = { params: Promise<{ username: string }> };
 
-  return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="flex flex-col gap-3">
-        <span className="text-2xl font-semibold">
-          The user you requested could not be found.
-        </span>
-
-        {user !== null && (
-          <Link href={`/@${user.username}`}>
-            <span className="text-base text-base-500">
-              Return to your profile
-            </span>
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-};
-
-export type Props = {
-  params: Promise<{ username: string }>;
-};
-
-export async function generateMetadata({
-  params: _params,
-}: Props): Promise<Metadata> {
-  const params = await _params;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
-    title: `${params.username}'s profile - Medialog`,
+    title: `${decodeURIComponent((await params).username)} | Medialog`,
+    robots: { index: false },
   };
 }
 
-const Profile = async ({
-  params: _params,
-}: {
-  params: Promise<{ username: string }>;
-}) => {
-  const params = await _params;
-  const authUser = await validateSessionToken();
-  const profileUserExists = await prisma.user.findFirst({
-    where: {
-      username: params.username,
-    },
-  });
+const Page = async ({ params }: Props) => {
+  const username = decodeURIComponent((await params).username);
+  const viewer = await validateSessionToken();
+  const categories = mediaTypeFiltersToCategories(await getSetting(viewer?.id, MEDIA_TYPE_FILTERS_SETTING_NAME));
+  const profile = await getProfile(username, viewer, categories);
 
-  if (profileUserExists === null) return <Profile404></Profile404>;
-
-  await getDailyStreak(profileUserExists);
-  const categoryFilters = await getMediaTypeFiltersForUser(authUser?.id);
-  const categories = mediaTypeFiltersToCategories(categoryFilters);
-
-  const profileUser = (await prisma.user.findFirst({
-    where: {
-      username: params.username,
-    },
-    select: {
-      ...safeUserSelect(),
-      userEntries: {
-        where: {
-          entry: {
-            category: {
-              in: categories,
-            },
-          },
-        },
-        select: {
-          id: true,
-          rating: true,
-          status: true,
-          progress: true,
-          watchedAt: true,
-          entry: {
-            select: {
-              id: true,
-              originalTitle: true,
-              slug: true,
-              posterPath: true,
-              length: true,
-              category: true,
-            },
-          },
-        },
-      },
-      followers: {
-        include: {
-          user: {
-            select: {
-              ...safeUserSelect(),
-              followers: true,
-              following: true,
-            },
-          },
-        },
-      },
-      following: {
-        include: {
-          follow: {
-            include: {
-              followers: true,
-              following: true,
-            },
-          },
-        },
-      },
-    },
-  }))!;
-
-  const favorites = await prisma.userEntry.findMany({
-    where: {
-      userId: profileUser.id,
-      status: "completed",
-      entry: {
-        category: {
-          in: categories,
-        },
-      },
-      rating: {
-        not: null,
-      },
-    },
-    orderBy: {
-      rating: "desc",
-    },
-    take: 4,
-    select: {
-      notes: false,
-      rating: true,
-      entry: {
-        include: {
-          translations: getDefaultWhereForTranslations(authUser),
-        },
-      },
-    },
-  });
-
-  const recentlyWatched = await prisma.userEntry.findMany({
-    where: {
-      userId: profileUser.id,
-      status: "completed",
-      entry: {
-        category: {
-          in: categories,
-        },
-      },
-    },
-    orderBy: {
-      watchedAt: "desc",
-    },
-    take: 4,
-    select: {
-      notes: false,
-      rating: true,
-      entry: {
-        include: {
-          translations: getDefaultWhereForTranslations(authUser),
-        },
-      },
-    },
-  });
-
-  const ratings = [];
-  const totalRatings = await prisma.userEntry.count({
-    where: {
-      userId: profileUser.id,
-      status: "completed",
-      entry: {
-        category: {
-          in: categories,
-        },
-      },
-      rating: {
-        not: null,
-      },
-    },
-  });
-  for (let ratingThreshold = 0; ratingThreshold <= 10; ratingThreshold++) {
-    if (totalRatings > 0) {
-      ratings[ratingThreshold - 1] =
-        (await prisma.userEntry.count({
-          where: {
-            userId: profileUser.id,
-            status: "completed",
-            entry: {
-              category: {
-                in: categories,
-              },
-            },
-            rating: {
-              gt: (ratingThreshold - 1) * 10,
-              lte: ratingThreshold * 10,
-            },
-          },
-        })) / totalRatings;
-    } else {
-      ratings[ratingThreshold - 1] = 0;
-    }
+  if (!profile) {
+    return (
+      <HeaderLayout>
+        <Header titleComponent="Profile" />
+        <EmptyState
+          ghost="none"
+          className="py-24"
+          title="User not found"
+          action={
+            viewer && (
+              <Button asChild variant="outline">
+                <Link href="/community/people">Find people</Link>
+              </Button>
+            )
+          }
+        >
+          There is no one called {username} here.
+        </EmptyState>
+      </HeaderLayout>
+    );
   }
 
-  ratings[0] = (ratings[0] ?? 0) + (ratings[-1] ?? 0);
-  delete ratings[-1];
-
-  const diary = await getUserDiary(profileUser.id, categories);
-
-  const lists = await getUserLists(profileUser.id, categories);
-  const profileHeaderUser = profileUser as unknown as ComponentProps<
-    typeof ProfileHeader
-  >['profileUser'];
-  const profileSidebarUser = profileUser as unknown as ComponentProps<
-    typeof ProfileSidebar
-  >['profileUser'];
+  const { user, own } = profile;
+  await api.community.getUserActivity.prefetchInfinite({ userId: user.id, categories });
 
   return (
     <HeaderLayout>
-      <ProfileHeader profileUser={profileHeaderUser} />
-      <div className="col-span-2 mx-auto pb-4">
-        <div className="block py-2 lg:hidden">
-          <Stats profileUser={profileHeaderUser} />
-        </div>
-        <div className="grid w-fit grid-cols-1 gap-16 min-[1330px]:grid-cols-[1fr_250px]">
-          <div className="flex flex-col gap-6 px-4 md:w-177.5">
-            <Showcase
-              title={"Favorites"}
-              userEntries={favorites}
-              profileUser={profileUser}
-            />
-            <Showcase
-              title={"Latest Completions"}
-              userEntries={recentlyWatched}
-              profileUser={profileUser}
-            />
-
-            <ProfileSidebar
-              profileUser={profileSidebarUser}
-              ratings={ratings}
-              totalRatings={totalRatings}
-              className="flex min-[1330px]:hidden"
-              diary={diary}
-              lists={lists}
-            />
-            <ActivityHistory profileUser={profileUser} categories={categories} />
-            <RecentActivity userId={profileUser.id} categories={categories} />
+      <Header titleComponent={own ? 'Your profile' : `${user.username}’s profile`} />
+      {/* The side column comes after the showcases, so it isn't below an endless list on narrow screens. */}
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 p-4 lg:p-6 xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_280px] xl:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
+            <UserAvatar user={user} className="size-16 text-h3" />
+            <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
+              <h2 className="flex items-center gap-2 text-h3 font-semibold">
+                <span className="truncate">{user.username}</span>
+                {profile.followsYou && <Badge>Follows you</Badge>}
+              </h2>
+              {user.bio && <p className="text-pretty text-fg-secondary wrap-anywhere">{user.bio}</p>}
+            </div>
+            <Stats user={user} counts={profile.counts} className="max-sm:order-last" />
+            <FollowButton user={user} followed={profile.followed} prominent className="max-sm:w-full" />
           </div>
-          <ProfileSidebar
-            profileUser={profileSidebarUser}
-            ratings={ratings}
-            totalRatings={totalRatings}
-            className="hidden min-[1330px]:flex"
-            diary={diary}
-            lists={lists}
+          <Showcase
+            title="Favorites"
+            entries={profile.favorites}
+            empty={own ? 'Rate what you have completed, and the best of it shows here.' : 'Nothing rated yet.'}
           />
+          <Showcase title="Latest completions" entries={profile.latest} empty={own ? 'What you finish shows here.' : 'Nothing completed yet.'} />
+        </div>
+        <ProfileSidebar profile={profile} className="xl:col-start-2 xl:row-span-2 xl:row-start-1" />
+        <div className="flex min-w-0 flex-col gap-8">
+          <section className="flex flex-col gap-3">
+            <StyleHeader>Activity history</StyleHeader>
+            <Heatmap days={profile.heat} />
+          </section>
+          <HydrateClient>
+            <RecentActivity userId={user.id} categories={categories} />
+          </HydrateClient>
         </div>
       </div>
     </HeaderLayout>
   );
 };
 
-export default Profile;
+export default Page;

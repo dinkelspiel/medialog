@@ -1,37 +1,14 @@
-import prisma from '@/server/db';
+import { validateSessionToken } from '@/server/auth/validateSession';
 import { Settings } from './SettingsContext';
 
-import { validateSessionToken } from '@/server/auth/validateSession';
-import { Language } from '@/prisma/generated/browser';
-
-export const getTheme = async () => {
+/** How Medialog looks for this person. Visitors follow their device, and read English. */
+export const getSettings = async (): Promise<Settings> => {
   const user = await validateSessionToken();
-  return user ? user.theme : 'neutral';
-};
-
-export const getUserShowMediaIn = async () => {
-  const user = await validateSessionToken();
-  let language: Language;
-  if (user && user.showMediaMetaInId) {
-    language = (await prisma.language.findFirst({
-      where: {
-        id: user.showMediaMetaInId,
-      },
-    }))!;
-  } else {
-    // Default to english
-    language = (await prisma.language.findFirst({
-      where: {
-        iso_639_1: 'en',
-      },
-    }))!;
-  }
-  return language;
-};
-
-export const getSettings = async () => {
   return {
-    theme: await getTheme(),
-    showMediaMetaIn: await getUserShowMediaIn(),
-  } satisfies Settings;
+    theme: user?.theme ?? 'neutral',
+    appearance: user?.appearance ?? 'system',
+    language: user?.showMediaMetaIn ?? { name: 'English', iso_639_1: 'en', iso_639_2: 'eng' },
+  };
 };
+export const getTheme = async () => (await getSettings()).theme;
+export const getAppearance = async () => (await getSettings()).appearance;

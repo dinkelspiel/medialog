@@ -43,6 +43,26 @@ export type UserFollow = Prisma.UserFollowModel
  */
 export type UserEntry = Prisma.UserEntryModel
 /**
+ * Model UserEntryLike
+ * 
+ */
+export type UserEntryLike = Prisma.UserEntryLikeModel
+/**
+ * Model UserEntryComment
+ * 
+ */
+export type UserEntryComment = Prisma.UserEntryCommentModel
+/**
+ * Model UserAvatar
+ * 
+ */
+export type UserAvatar = Prisma.UserAvatarModel
+/**
+ * Model Import
+ * 
+ */
+export type Import = Prisma.ImportModel
+/**
  * Model UserList
  * 
  */

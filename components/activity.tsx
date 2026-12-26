@@ -1,171 +1,150 @@
-import { EntryRedirect } from '@/app/(app)/_components/EntryIslandContext';
-import { Entry, UserActivity, UserEntryStatus } from '@/prisma/generated/browser';
-import Image from 'next/image';
-import React from 'react';
-import SmallRating from './smallRating';
-import { numberSuffix } from '@/lib/numberSuffix';
-import Link from 'next/link';
+'use client';
 
-const generateActivityInfo = (
-  activity: UserActivity & { entry: Entry }
-): string => {
-  let text = '';
-  switch (activity.type) {
-    case 'statusUpdate':
-      // eslint-disable-next-line no-case-declarations
-      const rewatch = parseInt(activity.additionalData.split('|')[1]!);
-      switch (activity.additionalData.split('|')[0] as UserEntryStatus) {
-        case 'planning':
-          {
-            const verb = activity.entry.category === 'Book' ? 'read' : 'watch';
-            if (rewatch === 0) {
-              text = `Plans to ${verb}`;
-            } else {
-              text = `Plans to ${verb}, for the ${numberSuffix(rewatch)},`;
-            }
-          }
-          break;
-        case 'watching':
-          {
-            const verb =
-              activity.entry.category === 'Book' ? 'reading' : 'watching';
-            if (rewatch === 0) {
-              text = `Started ${verb}`;
-            } else {
-              text = `Is for the ${numberSuffix(rewatch + 1)} time ${verb}`;
-            }
-          }
-          break;
-        case 'dnf':
-          {
-            const verb =
-              activity.entry.category === 'Book' ? 'reread' : 'rewatch';
-            if (rewatch === 0) {
-              text = 'Did not finish';
-            } else {
-              text = `Did not finish their ${numberSuffix(rewatch)} ${verb}`;
-            }
-          }
-          break;
-        case 'paused':
-          if (rewatch === 0) {
-            text = `Paused ${activity.entry.category === 'Book' ? 'reading' : 'watching'}`;
-          } else {
-            text = `Paused their ${numberSuffix(rewatch)} ${activity.entry.category === 'Book' ? 'reread' : 'rewatch'}`;
-          }
-          break;
-        case 'completed':
-          if (rewatch === 0) {
-            text = 'Completed';
-          } else {
-            text = `Completed their ${numberSuffix(rewatch)} ${activity.entry.category === 'Book' ? 'reread' : 'rewatch'}`;
-          }
-          break;
-      }
-      break;
-    case 'reviewed':
-      if (activity.additionalData.split('|')[0] == '0') {
-        text = 'Reviewed';
-      } else {
-        text = `Reviewed their ${numberSuffix(parseInt(activity.additionalData.split('|')[0]!))} ${activity.entry.category === 'Book' ? 'reread' : 'rewatch'}`;
-      }
-      break;
-    case 'rewatch':
-      text = `Started their ${numberSuffix(parseInt(activity.additionalData))} ${activity.entry.category === 'Book' ? 'reread' : 'rewatch'}`;
-      break;
-    case 'completeReview':
-      if (activity.additionalData.split('|')[0] == '0') {
-        text = 'Completed and reviewed';
-      } else {
-        text = `Completed and reviewed their ${numberSuffix(parseInt(activity.additionalData.split('|')[0]!))} ${activity.entry.category === 'Book' ? 'reread' : 'rewatch'}`;
-      }
-      break;
-  }
-  return text;
+import { useAuthUser, useZone } from '@/app/(app)/_components/AuthUserContext';
+import { EntryLink } from '@/app/(app)/_components/EntryIslandContext';
+import { ActivityGroup, groupActivity } from '@/lib/activity';
+import { formatDay, formatTime, releaseYear } from '@/lib/dates';
+import { dayOf } from '@/lib/days';
+import { cn } from '@/lib/utils';
+import { getUserTitleFromEntry } from '@/server/api/routers/dashboard_';
+import type { ActivityRow } from '@/server/social';
+import { api } from '@/trpc/react';
+import { Ellipsis, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo } from 'react';
+import { toast } from 'sonner';
+import { Poster } from './picture';
+import SmallRating from './smallRating';
+import { Answers } from './social/likeButton';
+import ReviewText from './social/reviewText';
+import { Button } from './ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import { Skeleton } from './ui/skeleton';
+import UserAvatar from './userAvatar';
+
+/** What people did, a line for each title and day. `person` says whose it is, for a page about more than one. */
+const ActivityList = ({ rows, person = false }: { rows: ActivityRow[]; person?: boolean }) => {
+  const zone = useZone() ?? 'UTC';
+  const groups = useMemo(() => groupActivity(rows, date => dayOf(date, zone)), [rows, zone]);
+  return groups.map(group => <Activity key={group.ids[0]} group={group} person={person} />);
 };
 
-const Activity = ({
-  activity,
-  title,
-  username,
-}: {
-  activity: UserActivity & { entry: Entry };
-  title: string;
-  username?: string;
-}) => {
-  const contents = () => (
-    <div className="group grid w-full grid-cols-[max-content_1fr] gap-4 2xl:w-full 2xl:grid-cols-[max-content_1fr]">
-      <Image
-        src={activity.entry.posterPath}
-        alt={title}
-        width={67}
-        height={100}
-        className="aspect-2/3 h-[80px] w-auto rounded-md 2xl:h-[100px]"
-      />
-      <div className="flex h-full flex-col justify-center gap-1.5 pb-3 2xl:border-b-0 2xl:pb-0">
-        <div className="flex flex-col justify-between lg:flex-row">
-          <div className="flex gap-[0.5ch]">
-            {username && (
-              <Link
-                className="inline font-medium hover:underline"
-                href={`/@${username}`}
-              >
-                {username}
-              </Link>
-            )}{' '}
-            {username
-              ? generateActivityInfo(activity).toLowerCase()
-              : generateActivityInfo(activity)}
-          </div>
-          <div>{activity.createdAt.toDateString()}</div>
-        </div>
-        {parseInt(activity.additionalData.split('|')[1]!) != 0 && (
-          <div className="mr-auto">
-            {activity.type === 'reviewed' ||
-              (activity.type === 'completeReview' && (
-                <SmallRating
-                  rating={parseInt(activity.additionalData.split('|')[1]!)}
-                />
-              ))}
-          </div>
-        )}
-        <div className="flex flex-col justify-start gap-3 lg:flex-row lg:items-center">
-          {username && (
-            <EntryRedirect
-              entryId={activity.entry.id}
-              entrySlug={activity.entry.slug}
-            >
-              <span className="text-lg font-semibold hover:underline">
-                {title}
-              </span>
-            </EntryRedirect>
-          )}
-          {!username && (
-            <span className="text-lg font-semibold group-hover:underline">
-              {title}
-            </span>
-          )}
-          <span className="text-sm font-medium text-base-500">
-            {activity.entry.releaseDate.getFullYear()}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-
-  if (username) {
-    return contents();
-  }
+const Activity = ({ group: { row, ids, text, isReview }, person }: { group: ActivityGroup; person: boolean }) => {
+  const viewer = useAuthUser();
+  const zone = useZone();
+  const { entry, user, log } = row;
+  const title = getUserTitleFromEntry(entry);
+  const sentence = person ? text : text[0]!.toUpperCase() + text.slice(1);
+  const review = isReview && log?.notes ? log.notes : null;
+  const own = viewer?.id === user.id;
+  // What was begun or planned is a line. What was finished asks for an answer, and so does what has one.
+  const answers = viewer && log && (isReview || text.startsWith('completed') || log.likes + log.comments > 0) ? log : null;
 
   return (
-    <EntryRedirect
-      entryId={activity.entry.id}
-      entrySlug={activity.entry.slug}
-      className="w-full"
-    >
-      {contents()}
-    </EntryRedirect>
+    <article className="group/row border-b border-line-faint px-2 py-2 last:border-b-0 hover:bg-overlay">
+      <div className="flex min-h-11 items-center gap-3">
+        <EntryLink entryId={entry.id} title={title} tabIndex={-1} aria-hidden className="shrink-0 rounded-tag">
+          <Poster entry={entry} className="w-7 rounded-tag" sizes="28px" />
+        </EntryLink>
+        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-[0.6ch]">
+          <span className="flex min-w-0 items-center gap-[0.6ch] text-small text-fg-secondary sm:shrink-0 sm:text-body">
+            {person && (
+              <Link
+                className="flex shrink-0 items-center max-sm:max-w-1/2 gap-1.5 rounded-tag font-medium text-fg hover:underline"
+                href={`/@${user.username}`}
+              >
+                <UserAvatar user={user} className="size-5 text-caption" />
+                <span className="truncate">{user.username}</span>
+              </Link>
+            )}
+            <span className="truncate">{sentence}</span>
+          </span>
+          <span className="flex min-w-0 items-baseline gap-[0.6ch]">
+            <EntryLink entryId={entry.id} title={title} className="min-w-0 truncate rounded-tag font-medium hover:underline">
+              {title}
+            </EntryLink>
+            <span className="shrink-0 tabular-nums text-fg-tertiary">{releaseYear(entry.releaseDate)}</span>
+          </span>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+          {isReview && <SmallRating rating={log?.rating} className="order-last sm:order-none" />}
+          <time
+            dateTime={row.createdAt.toISOString()}
+            title={formatTime(row.createdAt, zone)}
+            className="text-right font-mono text-caption text-fg-tertiary sm:w-24"
+          >
+            {log ? (
+              <Link href={`/@${user.username}/log/${log.id}`} prefetch={false} className="rounded-tag hover:underline">
+                {formatDay(row.createdAt, zone)}
+              </Link>
+            ) : (
+              formatDay(row.createdAt, zone)
+            )}
+          </time>
+        </div>
+        {own && <TakeBack ids={ids} title={title} className={cn(answers && 'max-sm:hidden')} />}
+      </div>
+      {(review || answers) && (
+        <div className="flex flex-col gap-1 pl-10">
+          {review && <ReviewText notes={review} midway={row.midway} className="max-w-170 pt-0.5" />}
+          {answers && (
+            <div className="flex items-center">
+              <Answers log={answers} username={user.username} />
+              {/* On a phone the line above has no room for it. */}
+              {own && <TakeBack ids={ids} title={title} className="sm:hidden" />}
+            </div>
+          )}
+        </div>
+      )}
+    </article>
   );
 };
 
-export default Activity;
+const TakeBack = ({ ids, title, className }: { ids: number[]; title: string; className?: string }) => {
+  const utils = api.useUtils();
+  const remove = api.community.removeActivity.useMutation({
+    onSuccess: () => {
+      toast.success('Removed from your activity');
+      void utils.community.invalidate();
+    },
+    onError: error => toast.error(error.message),
+  });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" className={cn('sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100', className)}>
+          <Ellipsis />
+          <span className="sr-only">More about {title}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem disabled={remove.isPending} onSelect={() => remove.mutate({ ids })}>
+          <Trash2 /> Remove from activity
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+/** While rows load. */
+export const ActivitySkeletons = ({ count = 8 }: { count?: number }) => (
+  <div>
+    <span role="status" className="sr-only">
+      Loading…
+    </span>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex h-20 items-center gap-3 px-2">
+        <Skeleton className="h-10.5 w-7 rounded-tag" />
+        <Skeleton className="h-3.5" style={{ width: `${[46, 34, 52, 40][i % 4]}%` }} />
+        <Skeleton className="ml-auto h-3 w-20" />
+      </div>
+    ))}
+  </div>
+);
+
+export default ActivityList;

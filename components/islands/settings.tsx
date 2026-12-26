@@ -1,190 +1,92 @@
-"use client";
+'use client';
 
 import { useAuthUser } from '@/app/(app)/_components/AuthUserContext';
-import { useSettings } from '@/app/_components/SettingsContext';
-import { capitalizeFirst } from '@/lib/capitalizeFirst';
-import { colors } from '@/lib/colors';
-import { api } from '@/trpc/react';
-import { Language, Theme } from '@/prisma/generated/browser';
-import { Sun } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Sidebar } from '../sidebar';
-import { Button } from '../ui/button';
-import { Card, CardContent } from '../ui/card';
-import { Label } from '../ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
-import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import * as TabsPrimitive from '@radix-ui/react-tabs';
+import { Database, MonitorSmartphone, SunMoon, UserRound, UserRoundCog } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import SectionLabel from '../sectionLabel';
+import AccountSection from '../settings/account';
+import Appearance from '../settings/appearance';
+import Data from '../settings/data';
+import Devices from '../settings/devices';
+import Profile from '../settings/profile';
+import { sidebarRow } from '../sidebar';
+import UserAvatar from '../userAvatar';
+
+const sections = [
+  { value: 'appearance', name: 'Appearance', icon: SunMoon, Content: Appearance },
+  { value: 'profile', name: 'Profile', icon: UserRound, Content: Profile },
+  { value: 'account', name: 'Account', icon: UserRoundCog, Content: AccountSection },
+  { value: 'devices', name: 'Devices and apps', icon: MonitorSmartphone, Content: Devices },
+  { value: 'data', name: 'Your data', icon: Database, Content: Data },
+];
+
+/** Where the window has its sidebar, so that the arrow keys follow the way the tabs lie. */
+const wide = '(min-width: 1024px)';
+const useWide = () =>
+  useSyncExternalStore(
+    onChange => {
+      const query = window.matchMedia(wide);
+      query.addEventListener('change', onChange);
+      return () => query.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(wide).matches,
+    () => true
+  );
 
 const Settings = () => {
-  const originalSettings = useSettings();
-  const [selectedTheme, setSelectedTheme] = useState<Theme>();
-  const [selectedShowMediaMetaIn, setSelectedShowMediaMetaIn] =
-    useState<Language>();
-
-  const router = useRouter();
-  const setTheme = api.settings.setTheme.useMutation({
-    onSuccess: () => {
-      toast.success(`Set theme to ${selectedTheme}`);
-      router.refresh();
-    },
-  });
-  const setShowMediaMetaIn = api.settings.setShowMediaMetaIn.useMutation({
-    onSuccess: () => {
-      toast.success(
-        `Set show media meta to ${selectedShowMediaMetaIn ? selectedShowMediaMetaIn.name : ''}`
-      );
-      router.refresh();
-    },
-  });
-
-  const languages = api.settings.getLanguages.useQuery();
-
-  useEffect(() => {
-    setSelectedTheme(originalSettings.theme);
-    setSelectedShowMediaMetaIn(originalSettings.showMediaMetaIn);
-  }, []);
-
   const user = useAuthUser();
-
-  const ThemeComponent = ({ theme }: { theme: string }) => (
-    <div className="flex flex-row items-center gap-1">
-      <div
-        className="size-4 rounded-sm"
-        style={{ backgroundColor: colors[theme]![500] }}
-      ></div>{' '}
-      <div>{capitalizeFirst(theme)}</div>
-    </div>
-  );
-
-  const SidebarButtons = () => (
-    <>
-      <Label className="pb-2">General</Label>
-      <Button variant={'outline'} size={'sm'} className="justify-start">
-        <Sun className="stroke-base-600" />
-        Appearance
-      </Button>
-    </>
-  );
+  const isWide = useWide();
 
   return (
-    <div className="grid lg:grid-cols-[250px_1fr]">
-      <Sidebar
-        sidebarOpen={true}
-        className="h-full"
-        header={
-          <>
-            <div className="p-1` flex size-10 items-center justify-center rounded-lg border border-blue-300/50 bg-blue-200">
-              <div className="flex h-full w-full items-center justify-center rounded-lg text-lg font-medium">
-                {user?.username[0]}
-              </div>
+    <TabsPrimitive.Root
+      defaultValue="appearance"
+      orientation={isWide ? 'vertical' : 'horizontal'}
+      className="grid min-h-full max-lg:grid-rows-[auto_1fr] lg:h-full lg:grid-cols-[240px_1fr] lg:grid-rows-[minmax(0,1fr)]"
+    >
+      <aside className="flex flex-col gap-4 border-line-faint bg-surface-0 p-4 max-lg:gap-3 max-lg:border-b lg:border-r lg:p-2">
+        <div className="flex items-center gap-2.5 lg:p-2">
+          {user && <UserAvatar user={user} className="size-8.5" />}
+          <div className="min-w-0 pr-10 lg:pr-0">
+            <div className="truncate font-medium">{user?.username}</div>
+            <div className="truncate text-small text-fg-secondary">
+              {user?.email}
             </div>
-            <div className="flex flex-col justify-between">
-              <div className="text-base font-medium">{user?.username}</div>
-              <div className="text-xs font-medium text-base-900">
-                {user?.email}
-              </div>
-            </div>
-          </>
-        }
-      >
-        <SidebarButtons />
-      </Sidebar>
-      <div className="flex flex-col gap-4 p-4">
-        <Select>
-          <SelectTrigger className="lg:hidden">Appearance</SelectTrigger>
-          <SelectContent>
-            <div className="flex flex-col p-2">
-              <Label className="pb-2">General</Label>
-              <Button variant={'outline'} size={'sm'} className="justify-start">
-                <Sun className="stroke-base-600" />
-                Appearance
-              </Button>
-            </div>
-          </SelectContent>
-        </Select>
-        <div className="whitespace-nowrap text-sm font-medium text-base-600">
-          Appearance
+          </div>
         </div>
-        <Card>
-          <CardContent className="divide-y divide-base-100 p-0 pe-2 ps-4">
-            <div className="flex items-center justify-between py-2">
-              <div className="whitespace-nowrap text-sm font-medium text-base-600">
-                Theme
-              </div>
-              <div className="w-fit">
-                <Select
-                  value={selectedTheme}
-                  onValueChange={theme => {
-                    setSelectedTheme(theme as Theme);
-                    setTheme.mutate({ theme });
-                  }}
-                >
-                  <SelectTrigger>
-                    {selectedTheme ? (
-                      <ThemeComponent theme={selectedTheme} />
-                    ) : (
-                      'No theme selected'
-                    )}
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.keys(Theme).map(theme => (
-                      <SelectItem
-                        key={theme}
-                        value={theme}
-                        className="cursor-pointer hover:bg-base-400"
-                      >
-                        <ThemeComponent theme={theme} />
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex items-center justify-between py-2">
-              <div className="whitespace-nowrap text-sm font-medium text-base-600">
-                Show media meda in
-              </div>
-              <div className="w-fit">
-                <Select
-                  value={
-                    selectedShowMediaMetaIn
-                      ? selectedShowMediaMetaIn.iso_639_2!
-                      : ''
-                  }
-                  onValueChange={iso_639_2 => {
-                    setSelectedShowMediaMetaIn(
-                      languages.data!.find(e => e.iso_639_2 === iso_639_2)
-                    );
-                    setShowMediaMetaIn.mutate({ iso_639_2: iso_639_2 });
-                  }}
-                >
-                  <SelectTrigger>
-                    {selectedShowMediaMetaIn
-                      ? selectedShowMediaMetaIn.name
-                      : 'No language selected'}
-                  </SelectTrigger>
-                  <SelectContent>
-                    {languages.data &&
-                      languages.data
-                        .sort((a, b) => a.name.localeCompare(b.name))
-                        .map(language => (
-                          <SelectItem
-                            key={language.id}
-                            value={language.iso_639_2!}
-                            className="cursor-pointer hover:bg-base-400"
-                          >
-                            {language.name}
-                          </SelectItem>
-                        ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+        <div>
+          <SectionLabel className="px-2 pb-1.5 max-lg:hidden">General</SectionLabel>
+          {/* On phones the rows wrap, so that all five are in sight. */}
+          <TabsPrimitive.List aria-label="Settings" className="flex flex-wrap gap-0.5 lg:flex-col">
+            {sections.map(({ value, name, icon: Icon }) => (
+              <TabsPrimitive.Trigger
+                key={value}
+                value={value}
+                className={cn(
+                  sidebarRow,
+                  'data-[state=active]:bg-overlay-strong data-[state=active]:text-fg max-lg:w-auto'
+                )}
+              >
+                <Icon /> {name}
+              </TabsPrimitive.Trigger>
+            ))}
+          </TabsPrimitive.List>
+        </div>
+      </aside>
+
+      {/* All stay mounted: what was typed in one is still there after a look at another. */}
+      {sections.map(({ value, Content }) => (
+        <TabsPrimitive.Content
+          key={value}
+          value={value}
+          forceMount
+          className="flex min-w-0 scroll-pt-14 flex-col px-4 pb-4 -outline-offset-2 data-[state=inactive]:hidden lg:overflow-y-auto lg:px-8 lg:pb-8 [&_:is(a,button,input,textarea)]:scroll-mt-16"
+        >
+          <Content />
+        </TabsPrimitive.Content>
+      ))}
+    </TabsPrimitive.Root>
   );
 };
 

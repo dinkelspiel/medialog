@@ -1,5 +1,3 @@
-/* eslint-disable no-undef */
-/* eslint-disable no-unused-vars */
 import { PrismaClient } from '@/prisma/generated/client';
 import { PrismaMariaDb } from "@prisma/adapter-mariadb"
 

@@ -1,87 +1,143 @@
 'use client';
 
-import Logo from '@/components/icons/logo';
+import ErrorMessage from '@/components/error';
+import CenteredLayout from '@/components/layouts/centered';
 import SubmitButton from '@/components/submitButton';
-import { Input } from '@/components/ui/input';
+import { Input, InputProps } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { api } from '@/trpc/react';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+/** A labelled field with what is wrong with it underneath. */
+const Field = ({
+  id,
+  label,
+  error,
+  ...props
+}: InputProps & { id: string; label: string; error?: string }) => (
+  <div className="flex flex-col gap-1.5">
+    <Label htmlFor={id}>{label}</Label>
+    <Input
+      id={id}
+      name={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? `${id}-error` : undefined}
+      {...props}
+    />
+    {error && (
+      <p id={`${id}-error`} role="alert" className="text-small text-danger">
+        {error}
+      </p>
+    )}
+  </div>
+);
+
 const SignUpForm = ({ redirectTo }: { redirectTo: string | null }) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const signUp = api.auth.signUp.useMutation({
     onSuccess(data) {
+      // Whoever used this tab before may have been signed out from elsewhere, with their answers still in it.
+      queryClient.clear();
       toast.success(data.message);
       router.push(redirectTo ?? '/dashboard');
       router.refresh();
-    },
-    onError(error) {
-      toast.error(error.message);
     },
   });
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  // What the server's checks say about each field. Zod's own words for email and password are unreadable.
+  const fields = signUp.error?.data?.zodError?.fieldErrors as
+    | Partial<Record<'username' | 'email' | 'password', string[]>>
+    | undefined;
+  const errors = {
+    username: fields?.username?.join('. '),
+    email: fields?.email && 'Enter a valid email address',
+    password: fields?.password && 'Password must be at least 8 characters long',
+  };
+
   return (
-    <main className="grid h-dvh w-full items-center justify-center bg-base-100">
+    <CenteredLayout
+      title="Sign up for Medialog"
+      description={
+        <>
+          Welcome to <i>your</i> website for rating movies, books and TV shows
+        </>
+      }
+    >
       <form
-        className="grid w-[350px] gap-8"
+        className="flex flex-col gap-4"
+        noValidate
         onSubmit={e => {
           e.preventDefault();
           signUp.mutate({
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             username,
             email,
             password,
           });
         }}
       >
-        <div className="grid gap-2">
-          <Logo className="mb-2" />
-          <h3 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">
-            Sign up to Medialog
-          </h3>
-          <p className="text-sm text-base-500">
-            Welcome to <i>your</i> website for rating Movies, Books, and TV
-            Shows
-          </p>
-        </div>
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Input
-              value={username}
-              onChange={e => setUsername(e.target.value)}
-              placeholder="Username"
-              name="username"
-            />
-            <Input
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="Email"
-              name="email"
-            />
-            <Input
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Password"
-              type="password"
-              name="password"
-            />
-          </div>
-          <SubmitButton isPending={signUp.isPending}>
-            Create my account
-          </SubmitButton>
-          <p className="text-sm text-base-500">
-            Already have an account?{' '}
-            <Link href={redirectTo ? `/auth/login?redirect=${encodeURIComponent(redirectTo)}` : '/auth/login'} className="text-primary">
-              Log in
-            </Link>
-          </p>
-        </div>
+        {signUp.error && !fields && (
+          <ErrorMessage title="Couldn’t create your account">
+            {signUp.error.message ===
+            'User already exists with same email or username'
+              ? 'An account with that email or username already exists. Use others, or log in.'
+              : signUp.error.message}
+          </ErrorMessage>
+        )}
+        <Field
+          id="username"
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          error={errors.username}
+        />
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          error={errors.email}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <SubmitButton size="lg" className="mt-2" isPending={signUp.isPending}>
+          Create my account
+        </SubmitButton>
       </form>
-    </main>
+      <p className="text-center text-small text-fg-secondary">
+        Already have an account?{' '}
+        <Link
+          href={
+            redirectTo
+              ? `/auth/login?redirect=${encodeURIComponent(redirectTo)}`
+              : '/auth/login'
+          }
+          className="rounded-tag text-accent-fg underline underline-offset-4"
+        >
+          Log in
+        </Link>
+      </p>
+    </CenteredLayout>
   );
 };
 
