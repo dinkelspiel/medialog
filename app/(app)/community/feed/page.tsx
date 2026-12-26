@@ -6,7 +6,7 @@ import { api, HydrateClient } from '@/trpc/server';
 import { Metadata } from 'next';
 import Community from './community';
 
-export const metadata: Metadata = { title: 'Community · Medialog', robots: { index: false } };
+export const metadata: Metadata = { title: 'Community | Medialog', robots: { index: false } };
 
 const Page = async () => {
   const user = await validateSessionToken();

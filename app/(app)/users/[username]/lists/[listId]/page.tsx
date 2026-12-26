@@ -24,7 +24,7 @@ const find = async ({ params }: Props) => {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const list = await prisma.userList.findFirst({ where: await find(props), select: { name: true, user: { select: { username: true } } } });
-  return { title: list ? `${list.name} by ${list.user.username} · Medialog` : 'List not found · Medialog', robots: { index: false } };
+  return { title: list ? `${list.name} by ${list.user.username} | Medialog` : 'List not found | Medialog', robots: { index: false } };
 }
 
 const Page = async (props: Props) => {

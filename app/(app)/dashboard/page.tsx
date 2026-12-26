@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation';
 import Dashboard from './_components/dashboard';
 import { NO_FILTERS } from './state';
 
-export const metadata: Metadata = { title: 'Home · Medialog' };
+export const metadata: Metadata = { title: 'Home | Medialog' };
 
 const Page = async () => {
   const user = await validateSessionToken();

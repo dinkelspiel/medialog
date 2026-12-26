@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import Client from './client';
 
 export const metadata: Metadata = {
-  title: 'Reset password · Medialog',
+  title: 'Reset password | Medialog',
   // The address of this page is the secret: it isn't sent to the next page.
   referrer: 'no-referrer',
 };

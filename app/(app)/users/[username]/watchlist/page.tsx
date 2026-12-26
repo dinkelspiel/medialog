@@ -13,7 +13,7 @@ import Library from './library';
 type Props = { params: Promise<{ username: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `${decodeURIComponent((await params).username)}'s media · Medialog`, robots: { index: false } };
+  return { title: `${decodeURIComponent((await params).username)}'s media | Medialog`, robots: { index: false } };
 }
 
 const Page = async ({ params }: Props) => {

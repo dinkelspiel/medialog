@@ -25,10 +25,10 @@ const load = cache(async (logId: string) => getLog(Number(logId) || 0, await val
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const log = await load((await params).logId);
-  if (!log) return { title: 'Not found · Medialog', robots: { index: false } };
+  if (!log) return { title: 'Not found | Medialog', robots: { index: false } };
   const title = `${log.user.username} on ${getUserTitleFromEntry(log.entry)}`;
   // A card is made for whoever isn't signed in, so what is in it is public.
-  return { title: `${title} · Medialog`, robots: { index: false }, openGraph: { title, description: log.notes.slice(0, 200) || undefined, siteName: 'Medialog' } };
+  return { title: `${title} | Medialog`, robots: { index: false }, openGraph: { title, description: log.notes.slice(0, 200) || undefined, siteName: 'Medialog' } };
 }
 
 /** One thing somebody logged: what they wrote in full, and what others say about it. */

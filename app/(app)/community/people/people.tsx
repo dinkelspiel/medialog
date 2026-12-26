@@ -45,7 +45,7 @@ const People = () => {
             <PersonRow
               key={person.id}
               person={person}
-              detail={[person.titles > 0 && `${person.titles} ${person.titles === 1 ? 'title' : 'titles'}`, person.followsYou && 'follows you'].filter(Boolean).join(' · ')}
+              detail={[person.titles > 0 && `${person.titles} ${person.titles === 1 ? 'title' : 'titles'}`, person.followsYou && 'follows you'].filter(Boolean).join(' | ')}
             />
           ))}
         </ul>

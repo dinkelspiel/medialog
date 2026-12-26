@@ -6,7 +6,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Importer from './_components/importer';
 
-export const metadata: Metadata = { title: 'Import and export · Medialog' };
+export const metadata: Metadata = { title: 'Import and export | Medialog' };
 
 const Page = async () => {
   if (!(await validateSessionToken())) redirect('/auth/login?redirect=/import');

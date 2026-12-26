@@ -102,7 +102,7 @@ const EarlierImports = () => {
             <div className="min-w-0 flex-1">
               <p className="font-medium">{sourceNames[item.source] ?? item.source}</p>
               <p className="text-small text-fg-secondary">
-                <span className="font-mono">{formatDay(item.createdAt, zone)}</span> · {count(item.entries, 'entry', 'entries')}
+                <span className="font-mono">{formatDay(item.createdAt, zone)}</span> | {count(item.entries, 'entry', 'entries')}
               </p>
             </div>
             <UndoButton

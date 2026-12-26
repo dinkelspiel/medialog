@@ -6,7 +6,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Discover from './_components/discover';
 
-export const metadata: Metadata = { title: 'Discover · Medialog' };
+export const metadata: Metadata = { title: 'Discover | Medialog' };
 
 const Page = async () => {
   const user = await validateSessionToken();

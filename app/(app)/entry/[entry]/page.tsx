@@ -22,13 +22,13 @@ const load = cache(async (param: string) => {
 /** The card of a shared link. Whoever makes one isn't signed in, and there is nobody's name in it. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await load(decodeURIComponent((await params).entry));
-  if (!page) return { title: 'Title not found · Medialog' };
+  if (!page) return { title: 'Title not found | Medialog' };
   const { entry } = page;
   const year = releaseYear(entry.releaseDate);
   const title = `${entry.title}${year ? ` (${year})` : ''}`;
   const description = entry.overview.slice(0, 200) || 'Films, series and books, logged with friends.';
   return {
-    title: `${title} · Medialog`,
+    title: `${title} | Medialog`,
     description,
     // Search engines would keep what people wrote here after they took it back.
     robots: { index: false },

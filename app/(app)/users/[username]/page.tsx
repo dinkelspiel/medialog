@@ -23,7 +23,7 @@ type Props = { params: Promise<{ username: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
-    title: `${decodeURIComponent((await params).username)} · Medialog`,
+    title: `${decodeURIComponent((await params).username)} | Medialog`,
     robots: { index: false },
   };
 }

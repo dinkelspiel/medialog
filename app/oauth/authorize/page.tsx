@@ -11,7 +11,7 @@ import { decide } from './actions';
 import Decision from './decision';
 import { backTo, checkClient, pickParams, requestError } from './request';
 
-export const metadata: Metadata = { title: 'Connect an app · Medialog' };
+export const metadata: Metadata = { title: 'Connect an app | Medialog' };
 
 const Page = async ({
   searchParams,

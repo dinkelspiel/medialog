@@ -689,7 +689,7 @@ test('an entry: begun, finished, a rating taken away, and what is typed while it
   await expect(editor(page).getByText(/Started \w+ \d+, \d+$/)).toBeVisible();
   await setStatus(page, 'Completed');
   await editor(page).getByRole('tab', { name: 'Status' }).click();
-  await expect(editor(page).getByText(/Started .* · Finished /)).toBeVisible();
+  await expect(editor(page).getByText(/Started .* \| Finished /)).toBeVisible();
 
   await review(page, { stars: 2, notes: 'One' });
   await editor(page).getByRole('button', { name: 'Remove the rating' }).click();

@@ -5,7 +5,7 @@ import { validateSessionToken } from '@/server/auth/validateSession';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Notifications · Medialog' };
+export const metadata: Metadata = { title: 'Notifications | Medialog' };
 
 const Page = async () => {
   if (!(await validateSessionToken())) redirect('/auth/login?redirect=/notifications');

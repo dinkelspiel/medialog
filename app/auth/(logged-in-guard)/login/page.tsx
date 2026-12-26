@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import LoginForm from './form';
 
-export const metadata: Metadata = { title: 'Log in · Medialog' };
+export const metadata: Metadata = { title: 'Log in | Medialog' };
 
 // Signed in already: straight on to where they were going (?redirect=, same-site paths only) or the dashboard.
 const Page = async ({

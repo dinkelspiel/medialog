@@ -30,7 +30,7 @@ const loadPublic = cache((username: string, year: string) => getYear(username, y
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username, year } = await params;
   const shared = await loadPublic(decodeURIComponent(username), year);
-  if (!shared) return { title: 'Not found · Medialog', robots: { index: false } };
+  if (!shared) return { title: 'Not found | Medialog', robots: { index: false } };
 
   const title = `${shared.user.username}’s ${shared.year}`;
   const { films, seasons, books } = shared.counts;
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const picture = address && origin && { url: `${origin}${address}`, ...CARD, type: 'image/png', alt: `${title} on Medialog: ${description}` };
 
   return {
-    title: `${title} · Medialog`,
+    title: `${title} | Medialog`,
     description,
     robots: { index: false },
     openGraph: { title, description, siteName: 'Medialog', ...(picture && { images: [picture] }) },

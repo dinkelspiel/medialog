@@ -226,7 +226,7 @@ const Loaded = ({
             </EntryLink>
           </DialogTitle>
           <p className="truncate text-small text-on-poster-secondary">
-            {[releaseYear(entry.releaseDate), entry.tagline].filter(Boolean).join(' · ')}
+            {[releaseYear(entry.releaseDate), entry.tagline].filter(Boolean).join(' | ')}
           </p>
           <p className="line-clamp-2 text-small text-on-poster-secondary">
             {entry.overview}
@@ -380,7 +380,7 @@ const Loaded = ({
               {[
                 userEntry.startedAt && `Started ${format(userEntry.startedAt, 'MMM d, yyyy')}`,
                 finished && userEntry.watchedAt && `Finished ${format(userEntry.watchedAt, 'MMM d, yyyy')}`,
-              ].filter(Boolean).join(' · ')}
+              ].filter(Boolean).join(' | ')}
             </p>
           )}
         </TabsContent>
